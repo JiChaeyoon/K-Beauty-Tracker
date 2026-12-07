@@ -80,7 +80,7 @@ kbd{font-family:"Roboto Mono",monospace;font-size:11px;border:1px solid var(--li
 .status{font-size:13px;color:var(--muted);margin-top:8px;min-height:20px}
 .bar{height:4px;background:var(--line);border-radius:2px;overflow:hidden;margin-top:6px}
 .bar > div{height:100%;width:0;background:var(--accent);transition:width .2s}
-.alert{border-radius:6px;padding:10px 12px;font-size:13px;margin-top:10px;display:none}
+.alert{border-radius:6px;padding:10px 12px;font-size:13px;margin-top:10px;display:none;overflow-wrap:anywhere;max-height:220px;overflow-y:auto}
 .alert.err{display:block;background:var(--err-bg);color:var(--err);border:1px solid var(--err-line)}
 .alert.warn{display:block;background:var(--warn-bg);color:var(--warn);border:1px solid var(--warn-line)}
 
@@ -381,11 +381,16 @@ async function fetchOne(t, key){
   try { res = await fetch(buildUrl(key, t)); }
   catch(err){ const e = new Error('네트워크 차단'); e.kind = 'network'; throw e; }
   const text = await res.text();
-  if (!res.ok) throw new Error(`HTTP ${res.status} ${text.slice(0,150)}`);
   const doc = new DOMParser().parseFromString(text, 'application/xml');
-  if (doc.querySelector('parsererror')) throw new Error('응답 해석 실패: ' + text.slice(0,150));
-  const auth = doc.querySelector('returnAuthMsg');
-  if (auth){ const e = new Error('인증 오류: ' + auth.textContent.trim()); e.kind = 'auth'; e.world = t.c === WORLD; throw e; }
+  const parsed = !doc.querySelector('parsererror');
+  // 인증 오류는 HTTP 403 + XML(returnAuthMsg / errMsg)로 오기도 함
+  const authEl = parsed && (doc.querySelector('returnAuthMsg') || doc.querySelector('errMsg'));
+  const authTxt = authEl ? authEl.textContent.trim() : (/SERVICE_KEY|SERVICE_ACCESS_DENIED|LIMITED_NUMBER/.test(text) ? (text.match(/[A-Z_]{8,}_ERROR|SERVICE_[A-Z_]+/) || [''])[0] : '');
+  if (authTxt && /KEY|ACCESS|LIMIT|AUTH|REGIST/i.test(authTxt)){
+    const e = new Error(authTxt); e.kind = /LIMIT/.test(authTxt) ? 'limit' : 'auth'; e.world = t.c === WORLD; throw e;
+  }
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  if (!parsed) throw new Error('응답 해석 실패');
   const rc = doc.querySelector('resultCode');
   if (rc && rc.textContent.trim() !== '00'){
     const msg = doc.querySelector('resultMsg');
@@ -450,12 +455,17 @@ async function run(){
 
   if (errors.length){
     const auth = errors.filter(x => x.err.kind === 'auth');
+    const limit = errors.some(x => x.err.kind === 'limit');
     const net = errors.filter(x => x.err.kind === 'network').length;
-    if (auth.length){
-      const worldOnly = auth.every(x => x.err.world);
-      showAlert('err', worldOnly
-        ? `전세계 조회만 인증 오류가 났어요. data.go.kr에서 <b>관세청_품목별 수출입실적(GW)</b>도 활용신청해 주세요 (국가별 API와 별도 신청).`
-        : `${esc(auth[0].err.message)}<br>키가 맞는지, data.go.kr에서 <b>관세청_품목별 국가별 수출입실적(GW)</b> 활용신청이 승인됐는지 확인해 주세요. 신청 직후엔 반영까지 시간이 걸릴 수 있어요.`);
+    if (limit){
+      showAlert('err', '오늘 API 호출 한도(개발계정 하루 10,000건)를 넘었어요. 내일 다시 시도하거나 조회 범위를 줄여 주세요.');
+    } else if (auth.length){
+      const worldAuth = auth.some(x => x.err.world), cntyAuth = auth.some(x => !x.err.world);
+      const msgs = [];
+      if (cntyAuth) msgs.push(`국가별 조회 인증 오류 — 키가 맞는지, data.go.kr에서 <b>관세청_품목별 국가별 수출입실적(GW)</b> 활용신청이 승인됐는지 확인해 주세요.`);
+      if (worldAuth) msgs.push(`전세계 조회 인증 오류 — data.go.kr에서 <b>관세청_품목별 수출입실적(GW)</b>을 따로 활용신청해 주세요 (같은 키로 사용).`);
+      msgs.push('신청 직후엔 반영까지 시간이 걸릴 수 있어요.');
+      showAlert(rows.length ? 'warn' : 'err', msgs.join('<br>'));
     } else if (net === errors.length && !rows.length){
       showAlert('err', '관세청 API 응답을 받지 못했어요. 네트워크 상태나 브라우저 직접 호출 차단 여부를 확인해 주세요.');
     } else {
