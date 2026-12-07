@@ -1,0 +1,662 @@
+<!doctype html>
+<html lang="ko" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Customs Helper</title>
+<script>try{var t=localStorage.getItem('ch_theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f3f5f8;--panel:#ffffff;--card:#ffffff;--ink:#16202b;--muted:#5d6b7b;--line:#dce2e8;--soft:#eef2f6;
+  --input:#ffffff;--accent:#7399c6;--accent-ink:#1f4e79;--btn:#1f4e79;--btn-ink:#ffffff;--head:#1f4e79;--head-ink:#ffffff;
+  --on:#1f4e79;--on-ink:#ffffff;--err:#b42318;--err-bg:#fef3f2;--err-line:#fecdca;--warn:#93370d;--warn-bg:#fffaeb;--warn-line:#fedf89;
+  --row-hover:#f6f8fb;
+}
+[data-theme="dark"]{
+  --bg:#0d1218;--panel:#131a22;--card:#151d26;--ink:#e2e8ef;--muted:#8a98a9;--line:#26313d;--soft:#1b2430;
+  --input:#0f151c;--accent:#7399c6;--accent-ink:#9dbde3;--btn:#2d5f91;--btn-ink:#ffffff;--head:#0f171f;--head-ink:#e2e8ef;
+  --on:#2d5f91;--on-ink:#ffffff;--err:#ff9b8f;--err-bg:#2a1414;--err-line:#5b2620;--warn:#fbcf7e;--warn-bg:#2a2112;--warn-line:#5a4520;
+  --row-hover:#1a2330;
+}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Roboto,system-ui,sans-serif}
+header{background:var(--head);color:var(--head-ink);padding:12px 20px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line)}
+header h1{margin:0;font-size:18px;font-weight:500}
+header .sub{font-size:12px;opacity:.7}
+header .sp{flex:1}
+.iconbtn{background:transparent;border:1px solid rgba(127,140,155,.45);color:inherit;border-radius:6px;padding:5px 10px;font:inherit;font-size:12px;cursor:pointer}
+
+.layout{display:grid;grid-template-columns:360px minmax(0,1fr);gap:16px;padding:16px;max-width:1600px;margin:0 auto}
+@media (max-width:960px){.layout{grid-template-columns:1fr}}
+aside{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;align-self:start;position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto}
+@media (max-width:960px){aside{position:static;max-height:none}}
+.results{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}
+.sec{padding-bottom:14px;margin-bottom:14px;border-bottom:1px solid var(--line)}
+.sec:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0}
+.runsec{position:sticky;bottom:-16px;background:var(--panel);margin:0 -16px -16px !important;padding:12px 16px 16px !important;border-top:1px solid var(--line);z-index:2}
+.sec h3{margin:0 0 8px;font-size:12px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;display:flex;justify-content:space-between;align-items:center}
+.sec h3 .count{font-weight:400;text-transform:none;letter-spacing:0}
+
+input,select,textarea{font:inherit;color:var(--ink);background:var(--input);border:1px solid var(--line);border-radius:6px;padding:7px 10px}
+input:focus,select:focus{outline:2px solid var(--accent);outline-offset:-1px}
+button{font:inherit;cursor:pointer}
+.btn{font-weight:500;border:1px solid var(--btn);background:var(--btn);color:var(--btn-ink);border-radius:6px;padding:8px 16px}
+.btn.ghost{background:transparent;color:var(--accent-ink);border-color:var(--line)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.big{width:100%;padding:10px;font-size:15px}
+.link{border:none;background:none;color:var(--accent-ink);padding:2px 0;font-size:13px}
+.hint{font-size:12px;color:var(--muted);margin-top:6px}
+kbd{font-family:"Roboto Mono",monospace;font-size:11px;border:1px solid var(--line);border-radius:4px;padding:0 4px}
+
+/* key */
+.keyrow{display:flex;gap:6px}
+.keyrow input{flex:1;min-width:0}
+.keysaved{display:flex;justify-content:space-between;align-items:center;font-size:13px}
+.keysaved .ok{color:var(--muted)}
+.chk{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--muted);margin-top:6px}
+
+/* lists */
+.list{display:grid;gap:5px}
+.item{display:grid;grid-template-columns:96px 1fr 28px;gap:8px;align-items:center}
+.item input{width:100%;font-family:"Roboto Mono",monospace;font-size:13px;text-transform:uppercase;padding:6px 8px}
+.item input.bad{border-color:var(--err)}
+.item .desc{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .rm{border:1px solid var(--line);background:transparent;color:var(--muted);height:28px;width:28px;border-radius:6px;padding:0;font-size:15px;line-height:1}
+.item .rm:hover{color:var(--err);border-color:var(--err-line)}
+.item.world .desc{color:var(--accent-ink)}
+.listfoot{display:flex;gap:14px;margin-top:6px;flex-wrap:wrap}
+
+/* period */
+.period{display:grid;grid-template-columns:34px 1fr 1fr;gap:6px;align-items:center}
+.period span{font-size:12px;color:var(--muted)}
+.period select{width:100%;padding:6px 8px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chip{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:3px 10px;font-size:12px}
+.chip:hover{border-color:var(--accent)}
+
+.status{font-size:13px;color:var(--muted);margin-top:8px;min-height:20px}
+.bar{height:4px;background:var(--line);border-radius:2px;overflow:hidden;margin-top:6px}
+.bar > div{height:100%;width:0;background:var(--accent);transition:width .2s}
+.alert{border-radius:6px;padding:10px 12px;font-size:13px;margin-top:10px;display:none}
+.alert.err{display:block;background:var(--err-bg);color:var(--err);border:1px solid var(--err-line)}
+.alert.warn{display:block;background:var(--warn-bg);color:var(--warn);border:1px solid var(--warn-line)}
+
+/* results */
+.rhead{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.rhead h2{margin:0;font-size:16px;font-weight:500}
+.rhead .summary{font-size:13px;color:var(--muted)}
+.rhead .sp{flex:1}
+.toolbar{display:flex;gap:14px 22px;flex-wrap:wrap;align-items:flex-end;padding:12px;background:var(--soft);border-radius:8px}
+.tgroup .lbl{font-size:11px;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.4px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--input)}
+.seg button{border:none;background:transparent;color:var(--ink);padding:6px 11px;font-size:13px;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:none}
+.seg button.on{background:var(--on);color:var(--on-ink)}
+.tgroup.off{opacity:.4;pointer-events:none}
+.note{font-size:12px;color:var(--muted);margin-top:8px;min-height:18px}
+.tablewrap{overflow:auto;max-height:calc(100vh - 290px);min-height:200px;border:1px solid var(--line);border-radius:8px;margin-top:8px}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:13px;white-space:nowrap}
+th{position:sticky;top:0;z-index:2;background:var(--soft);text-align:left;font-weight:500;padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:6px 10px;border-bottom:1px solid var(--line)}
+tbody tr:hover td{background:var(--row-hover)}
+th:first-child,td:first-child{position:sticky;left:0;background:var(--card);z-index:1;border-right:1px solid var(--line)}
+th:first-child{z-index:3;background:var(--soft)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+th .s{display:block;font-size:11px;font-weight:400;color:var(--muted)}
+td.wrap{white-space:normal;min-width:220px}
+.empty{padding:40px 20px;color:var(--muted);text-align:center;line-height:1.9}
+.empty b{color:var(--ink);font-weight:500}
+details.fallback{margin-top:10px}
+details.fallback summary{cursor:pointer;font-size:12px;color:var(--muted)}
+#copyOut{width:100%;height:120px;margin-top:6px;font-family:"Roboto Mono",monospace;font-size:12px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--on);color:var(--on-ink);padding:9px 16px;border-radius:8px;font-size:13px;opacity:0;transition:.2s;pointer-events:none;z-index:10}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Customs Helper</h1>
+  <span class="sub">관세청 품목별·국가별 수출입실적</span>
+  <span class="sp"></span>
+  <button class="iconbtn" id="themeBtn" type="button"></button>
+</header>
+
+<div class="layout">
+<aside>
+  <div class="sec">
+    <h3>인증키</h3>
+    <div id="keySaved" class="keysaved" hidden>
+      <span class="ok">저장된 키 사용 중</span>
+      <button class="link" id="keyEdit" type="button">변경</button>
+    </div>
+    <div id="keyEditBox">
+      <div class="keyrow">
+        <input id="apiKey" type="password" autocomplete="off" placeholder="data.go.kr Decoding 키">
+        <button class="btn ghost" id="toggleKey" type="button" style="padding:6px 10px">보기</button>
+      </div>
+      <label class="chk"><input id="saveKey" type="checkbox" checked> 이 브라우저에 저장</label>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h3>HS코드 <span class="count" id="hsCount"></span></h3>
+    <div class="list" id="hsBox"></div>
+    <div class="listfoot">
+      <button class="link" type="button" data-add="hs">+ 추가</button>
+      <button class="link" type="button" data-reset="hs">화장품 기본값</button>
+      <button class="link" type="button" data-clear="hs">모두 지우기</button>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h3>국가 <span class="count" id="cnCount"></span></h3>
+    <div class="list" id="cnBox"></div>
+    <div class="listfoot">
+      <button class="link" type="button" data-add="cn">+ 추가</button>
+      <button class="link" type="button" id="addWorld">+ 전세계</button>
+      <button class="link" type="button" data-reset="cn">기본값</button>
+      <button class="link" type="button" data-clear="cn">모두 지우기</button>
+    </div>
+    <datalist id="cntyOptions"></datalist>
+  </div>
+
+  <div class="sec">
+    <h3>기간</h3>
+    <div class="period">
+      <span>시작</span><select id="sY" aria-label="시작 연도"></select><select id="sM" aria-label="시작 월"></select>
+      <span>종료</span><select id="eY" aria-label="종료 연도"></select><select id="eM" aria-label="종료 월"></select>
+    </div>
+    <div class="chips">
+      <button class="chip" type="button" data-range="12">최근 12개월</button>
+      <button class="chip" type="button" data-range="ytd">올해</button>
+      <button class="chip" type="button" data-range="24">최근 2년</button>
+      <button class="chip" type="button" data-range="36">최근 3년</button>
+      <button class="chip" type="button" data-range="60">최근 5년</button>
+    </div>
+  </div>
+
+  <div class="sec runsec">
+    <button class="btn big" id="runBtn" type="button">조회</button>
+    <div class="hint" id="callHint"></div>
+    <div class="status" id="status"></div>
+    <div class="bar"><div id="barFill"></div></div>
+    <div class="alert" id="alert"></div>
+  </div>
+</aside>
+
+<main class="results">
+  <div class="rhead">
+    <h2>결과</h2>
+    <span class="summary" id="summary"></span>
+    <span class="sp"></span>
+    <button class="btn" id="copyBtn" type="button" disabled>표 복사</button>
+    <button class="btn ghost" id="xlsxBtn" type="button" disabled>엑셀 다운로드</button>
+  </div>
+  <div class="toolbar">
+    <div class="tgroup"><div class="lbl">보기</div>
+      <div class="seg" data-key="view"><button data-v="pivot">피벗</button><button data-v="long">원자료</button></div></div>
+    <div class="tgroup" data-pivot><div class="lbl">지표</div>
+      <div class="seg" data-key="metric"><button data-v="expDlr">수출액</button><button data-v="expWgt">수출중량</button><button data-v="impDlr">수입액</button><button data-v="impWgt">수입중량</button><button data-v="balPayments">무역수지</button></div></div>
+    <div class="tgroup" data-pivot><div class="lbl">열 기준</div>
+      <div class="seg" data-key="group"><button data-v="hs_cnty">HS × 국가</button><button data-v="hs">HS별</button><button data-v="cnty">국가별</button><button data-v="total">합계</button></div></div>
+    <div class="tgroup"><div class="lbl">금액 단위</div>
+      <div class="seg" data-key="unit"><button data-v="1">US$</button><button data-v="1000">US$ k</button><button data-v="1000000">US$ mn</button></div></div>
+  </div>
+  <div class="note" id="note"></div>
+  <div class="tablewrap" id="tableWrap"></div>
+  <details class="fallback">
+    <summary>복사 버튼이 안 되면: 아래 텍스트 전체선택(Ctrl+A) → 복사 → 엑셀에 붙여넣기</summary>
+    <textarea id="copyOut" readonly></textarea>
+  </details>
+</main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const EP_COUNTRY = 'https://apis.data.go.kr/1220000/nitemtrade/getNitemtradeList'; // 품목별 국가별 수출입실적
+const EP_WORLD   = 'https://apis.data.go.kr/1220000/Itemtrade/getItemtradeList';   // 품목별 수출입실적 (전세계)
+const WORLD = 'ALL';
+const CONCURRENCY = 4;
+const FIRST_YEAR = 2000;
+const DEFAULTS = { hs: ['330300','330410','330420','330430','330491','330499'], cn: [WORLD,'CN','US','JP','HK','VN'] };
+const HS_NAMES = {
+  '3303':'향수·화장수','330300':'향수·화장수','3304':'미용·기초화장품','330410':'입술화장품','330420':'눈화장품',
+  '330430':'매니큐어·페디큐어','330491':'파우더','330499':'기타(기초화장품 등)','3305':'두발용 제품','3307':'면도·탈취·목욕용품'
+};
+const COUNTRIES = {
+  ALL:'전세계',CN:'중국',US:'미국',JP:'일본',HK:'홍콩',VN:'베트남',TW:'대만',TH:'태국',SG:'싱가포르',MY:'말레이시아',ID:'인도네시아',
+  PH:'필리핀',IN:'인도',MN:'몽골',KZ:'카자흐스탄',RU:'러시아',AE:'아랍에미리트',SA:'사우디아라비아',AU:'호주',CA:'캐나다',
+  MX:'멕시코',BR:'브라질',GB:'영국',DE:'독일',FR:'프랑스',NL:'네덜란드',ES:'스페인',IT:'이탈리아',PL:'폴란드',KG:'키르기스스탄',UZ:'우즈베키스탄'
+};
+const METRICS = { expDlr:'수출금액', expWgt:'수출중량 (kg)', impDlr:'수입금액', impWgt:'수입중량 (kg)', balPayments:'무역수지' };
+const USD_FIELDS = new Set(['expDlr','impDlr','balPayments']);
+const $ = id => document.getElementById(id);
+const store = {
+  get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
+  set(k,v){ try { localStorage.setItem(k,v); } catch(e){} },
+  del(k){ try { localStorage.removeItem(k); } catch(e){} }
+};
+let rows = [];
+let lastQuery = null;
+const apiNames = {};
+const ui = Object.assign({view:'pivot', metric:'expDlr', group:'hs_cnty', unit:'1000'}, (() => { try { return JSON.parse(store.get('ch_ui')) || {}; } catch(e){ return {}; } })());
+
+/* ---------- theme ---------- */
+function applyThemeBtn(){ const dark = document.documentElement.dataset.theme === 'dark'; $('themeBtn').textContent = dark ? '☀ 라이트 모드' : '☾ 다크 모드'; }
+$('themeBtn').onclick = () => {
+  const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = next; store.set('ch_theme', next); applyThemeBtn();
+};
+applyThemeBtn();
+
+/* ---------- toast ---------- */
+let toastTimer;
+function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 1600); }
+
+/* ---------- key ---------- */
+function showKeyState(){
+  const saved = !!store.get('ch_key');
+  $('keySaved').hidden = !saved; $('keyEditBox').hidden = saved;
+}
+$('keyEdit').onclick = () => { $('keySaved').hidden = true; $('keyEditBox').hidden = false; $('apiKey').focus(); };
+$('toggleKey').onclick = () => { const k = $('apiKey'), show = k.type === 'password'; k.type = show ? 'text' : 'password'; $('toggleKey').textContent = show ? '숨기기' : '보기'; };
+$('saveKey').onchange = () => { if (!$('saveKey').checked) store.del('ch_key'); };
+function currentKey(){ return $('apiKey').value.trim() || store.get('ch_key') || ''; }
+
+/* ---------- list inputs ---------- */
+function validCode(kind, v){ return kind === 'hs' ? /^\d{2,10}$/.test(v) : (v === WORLD || /^[A-Z]{2}$/.test(v)); }
+function descOf(kind, v){
+  if (!v) return '';
+  if (kind === 'cn') return v === WORLD ? '전세계 합계' : (COUNTRIES[v] || (validCode('cn', v) ? '' : '2자리 영문 코드'));
+  return HS_NAMES[v] || apiNames[v] || (validCode('hs', v) ? '' : '숫자 2~10자리');
+}
+function updateDesc(kind, row){
+  const inp = row.querySelector('input'), desc = row.querySelector('.desc');
+  const v = inp.value.trim().toUpperCase();
+  desc.textContent = descOf(kind, v); desc.title = desc.textContent;
+  inp.classList.toggle('bad', !!v && !validCode(kind, v));
+  row.classList.toggle('world', v === WORLD);
+}
+function addItem(kind, val = ''){
+  const row = document.createElement('div'); row.className = 'item';
+  row.innerHTML = `<input maxlength="${kind === 'hs' ? 10 : 3}" placeholder="${kind === 'hs' ? '330499' : 'US'}" ${kind === 'cn' ? 'list="cntyOptions"' : 'inputmode="numeric"'}><span class="desc"></span><button type="button" class="rm" title="삭제">×</button>`;
+  const inp = row.querySelector('input'); inp.value = val;
+  row.querySelector('.rm').onclick = () => { row.remove(); listChanged(); };
+  inp.addEventListener('input', () => { updateDesc(kind, row); listChanged(); });
+  inp.addEventListener('paste', e => {
+    const parts = (e.clipboardData.getData('text') || '').split(/[\s,;]+/).filter(Boolean);
+    if (parts.length < 2) return;
+    e.preventDefault();
+    inp.value = parts[0].toUpperCase(); updateDesc(kind, row);
+    parts.slice(1).forEach(p => addItem(kind, p.toUpperCase()));
+    listChanged();
+  });
+  inp.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey){ e.preventDefault(); addItem(kind).focus(); }
+    if (e.key === 'Backspace' && !inp.value && $(kind + 'Box').children.length > 1){
+      e.preventDefault(); const prev = row.previousElementSibling || row.nextElementSibling; row.remove(); listChanged();
+      if (prev) prev.querySelector('input').focus();
+    }
+  });
+  $(kind + 'Box').append(row); updateDesc(kind, row);
+  return inp;
+}
+function setList(kind, vals){ $(kind + 'Box').innerHTML = ''; (vals.length ? vals : ['']).forEach(v => addItem(kind, v)); listChanged(); }
+function getList(kind){ return [...new Set([...$(kind + 'Box').querySelectorAll('input')].map(i => i.value.trim().toUpperCase()).filter(Boolean))]; }
+function listChanged(){
+  const hs = getList('hs'), cn = getList('cn');
+  store.set('ch_hs', JSON.stringify(hs)); store.set('ch_cn', JSON.stringify(cn));
+  $('hsCount').textContent = hs.length ? `${hs.length}개` : '';
+  $('cnCount').textContent = cn.length ? `${cn.length}개` : '';
+  updateCallHint();
+}
+document.querySelectorAll('[data-add]').forEach(b => b.onclick = () => addItem(b.dataset.add).focus());
+document.querySelectorAll('[data-reset]').forEach(b => b.onclick = () => setList(b.dataset.reset, DEFAULTS[b.dataset.reset]));
+document.querySelectorAll('[data-clear]').forEach(b => b.onclick = () => { setList(b.dataset.clear, []); $(b.dataset.clear + 'Box').querySelector('input').focus(); });
+$('addWorld').onclick = () => {
+  if (getList('cn').includes(WORLD)) return toast('전세계가 이미 있어요');
+  const box = $('cnBox'), empty = [...box.querySelectorAll('input')].find(i => !i.value.trim());
+  if (empty){ empty.value = WORLD; updateDesc('cn', empty.closest('.item')); } else addItem('cn', WORLD);
+  box.prepend([...box.children].find(r => r.querySelector('input').value === WORLD));
+  listChanged();
+};
+$('cntyOptions').innerHTML = Object.entries(COUNTRIES).map(([c,n]) => `<option value="${c}">${n}</option>`).join('');
+
+/* ---------- period ---------- */
+function ymToIdx(ym){ return +ym.slice(0,4)*12 + (+ym.slice(4,6) - 1); }
+function idxToYm(i){ const y = Math.floor(i/12), m = i%12 + 1; return String(y) + String(m).padStart(2,'0'); }
+function latestIdx(){ const d = new Date(); return d.getFullYear()*12 + d.getMonth() - 1; }
+function fillPeriod(){
+  const lastYear = Math.floor(latestIdx()/12);
+  let years = ''; for (let y = lastYear; y >= FIRST_YEAR; y--) years += `<option value="${y}">${y}년</option>`;
+  let months = ''; for (let m = 1; m <= 12; m++) months += `<option value="${String(m).padStart(2,'0')}">${m}월</option>`;
+  ['sY','eY'].forEach(id => $(id).innerHTML = years); ['sM','eM'].forEach(id => $(id).innerHTML = months);
+}
+function setYm(p, ym){ $(p+'Y').value = ym.slice(0,4); $(p+'M').value = ym.slice(4,6); }
+function getYm(p){ return $(p+'Y').value + $(p+'M').value; }
+function setRange(r){
+  const end = latestIdx(), start = r === 'ytd' ? Math.floor(end/12)*12 : end - (+r - 1);
+  setYm('s', idxToYm(Math.max(start, FIRST_YEAR*12))); setYm('e', idxToYm(end)); updateCallHint();
+}
+document.querySelectorAll('[data-range]').forEach(b => b.onclick = () => setRange(b.dataset.range));
+['sY','sM','eY','eM'].forEach(id => $(id).addEventListener('change', updateCallHint));
+
+/* ---------- helpers ---------- */
+function chunks(s,e){
+  const out = []; let a = ymToIdx(s); const b = ymToIdx(e);
+  while (a <= b){ const c = Math.min(a+11, b); out.push([idxToYm(a), idxToYm(c)]); a = c + 1; }
+  return out;
+}
+function buildTasks(){
+  const hs = getList('hs'), cn = getList('cn'), s = getYm('s'), e = getYm('e');
+  if (ymToIdx(s) > ymToIdx(e)) return [];
+  const tasks = [];
+  for (const [cs, ce] of chunks(s, e)) for (const h of hs) for (const c of cn) tasks.push({s:cs, e:ce, hs:h, c});
+  return tasks;
+}
+function updateCallHint(){
+  if (!$('sY').value) return;
+  const n = buildTasks().length;
+  $('callHint').innerHTML = n ? `API ${n.toLocaleString()}회 호출 · <kbd>Ctrl</kbd>+<kbd>Enter</kbd>로 조회` : '';
+}
+function encKey(k){ k = k.trim(); return k.includes('%') ? k : encodeURIComponent(k); }
+function buildUrl(key, t){
+  const q = `serviceKey=${encKey(key)}&strtYymm=${t.s}&endYymm=${t.e}&hsSgn=${encodeURIComponent(t.hs)}`;
+  return t.c === WORLD ? `${EP_WORLD}?${q}` : `${EP_COUNTRY}?${q}&cntyCd=${encodeURIComponent(t.c)}`;
+}
+function num(v){ const n = parseFloat(String(v ?? '').replace(/,/g,'')); return isFinite(n) ? n : 0; }
+function setStatus(t){ $('status').textContent = t; }
+function setBar(d,n){ $('barFill').style.width = n ? (d/n*100).toFixed(1)+'%' : '0'; }
+function showAlert(kind, html){ const a = $('alert'); a.className = 'alert ' + kind; a.innerHTML = html; }
+function clearAlert(){ const a = $('alert'); a.className = 'alert'; a.innerHTML = ''; }
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function cName(c){ return COUNTRIES[c] || c; }
+
+/* ---------- fetch ---------- */
+async function fetchOne(t, key){
+  let res;
+  try { res = await fetch(buildUrl(key, t)); }
+  catch(err){ const e = new Error('네트워크 차단'); e.kind = 'network'; throw e; }
+  const text = await res.text();
+  if (!res.ok) throw new Error(`HTTP ${res.status} ${text.slice(0,150)}`);
+  const doc = new DOMParser().parseFromString(text, 'application/xml');
+  if (doc.querySelector('parsererror')) throw new Error('응답 해석 실패: ' + text.slice(0,150));
+  const auth = doc.querySelector('returnAuthMsg');
+  if (auth){ const e = new Error('인증 오류: ' + auth.textContent.trim()); e.kind = 'auth'; e.world = t.c === WORLD; throw e; }
+  const rc = doc.querySelector('resultCode');
+  if (rc && rc.textContent.trim() !== '00'){
+    const msg = doc.querySelector('resultMsg');
+    throw new Error(`API 오류 ${rc.textContent.trim()}: ${msg ? msg.textContent.trim() : ''}`);
+  }
+  const out = [];
+  doc.querySelectorAll('item').forEach(it => {
+    const g = n => { const el = it.getElementsByTagName(n)[0]; return el ? el.textContent.trim() : ''; };
+    const year = g('year');
+    if (!/^\d{4}\.\d{2}$/.test(year)) return; // '총계' 행 제외
+    const world = t.c === WORLD;
+    out.push({
+      period: year.replace('.','-'),
+      cnty: world ? WORLD : (g('statCd') || t.c),
+      cntyNm: world ? '전세계' : (g('statCdCntnKor1') || cName(t.c)),
+      hs: t.hs,                       // 묶음 기준 = 요청한 HS
+      hsDetail: g('hsCd') || t.hs,    // 응답 HS (세부코드일 수 있음)
+      name: g('statKor'),
+      expDlr: num(g('expDlr')), expWgt: num(g('expWgt')), impDlr: num(g('impDlr')), impWgt: num(g('impWgt')),
+      balPayments: num(g('balPayments'))
+    });
+  });
+  return out;
+}
+async function runPool(tasks, limit, fn, onProgress){
+  let i = 0, done = 0;
+  const worker = async () => { while (i < tasks.length){ const t = tasks[i++]; await fn(t); onProgress(++done, tasks.length); } };
+  await Promise.all(Array.from({length: Math.min(limit, tasks.length)}, worker));
+}
+
+async function run(){
+  if ($('runBtn').disabled) return;
+  clearAlert();
+  const key = currentKey();
+  const hsList = getList('hs'), cList = getList('cn');
+  const bad = [...hsList.filter(v => !validCode('hs', v)), ...cList.filter(v => !validCode('cn', v))];
+  if (!key) return showAlert('err', '인증키를 입력해 주세요.');
+  if (!hsList.length) return showAlert('err', 'HS코드를 하나 이상 입력해 주세요.');
+  if (!cList.length) return showAlert('err', '국가를 하나 이상 입력해 주세요.');
+  if (bad.length) return showAlert('err', `형식이 잘못된 코드가 있어요: ${esc(bad.join(', '))}`);
+  if (ymToIdx(getYm('s')) > ymToIdx(getYm('e'))) return showAlert('err', '시작 시점이 종료 시점보다 늦어요.');
+  if ($('apiKey').value.trim() && $('saveKey').checked){ store.set('ch_key', key); $('apiKey').value = ''; showKeyState(); }
+
+  const tasks = buildTasks();
+  if (tasks.length > 300 && !confirm(`API를 ${tasks.length}번 호출합니다. 계속할까요?`)) return;
+
+  $('runBtn').disabled = true; $('runBtn').textContent = '조회 중…';
+  const collected = [], errors = [];
+  setStatus(`0 / ${tasks.length}`); setBar(0, tasks.length);
+  await runPool(tasks, CONCURRENCY, async t => {
+    try { collected.push(...await fetchOne(t, key)); } catch(err){ errors.push({t, err}); }
+  }, (d, n) => { setStatus(`${d} / ${n}`); setBar(d, n); });
+  $('runBtn').disabled = false; $('runBtn').textContent = '조회';
+
+  const seen = new Map();
+  collected.forEach(r => seen.set([r.period, r.cnty, r.hs, r.hsDetail].join('|'), r));
+  rows = [...seen.values()].sort((a,b) => a.period.localeCompare(b.period) || a.hs.localeCompare(b.hs) || a.cnty.localeCompare(b.cnty));
+  rows.forEach(r => { if (r.name && r.hsDetail === r.hs) apiNames[r.hs] = r.name; });
+  $('hsBox').querySelectorAll('.item').forEach(r => updateDesc('hs', r));
+  lastQuery = {s: getYm('s'), e: getYm('e'), hs: hsList.length, cn: cList.length};
+  setStatus(`완료 · ${rows.length.toLocaleString()}행${errors.length ? ` · 오류 ${errors.length}건` : ''}`);
+
+  if (errors.length){
+    const auth = errors.filter(x => x.err.kind === 'auth');
+    const net = errors.filter(x => x.err.kind === 'network').length;
+    if (auth.length){
+      const worldOnly = auth.every(x => x.err.world);
+      showAlert('err', worldOnly
+        ? `전세계 조회만 인증 오류가 났어요. data.go.kr에서 <b>관세청_품목별 수출입실적(GW)</b>도 활용신청해 주세요 (국가별 API와 별도 신청).`
+        : `${esc(auth[0].err.message)}<br>키가 맞는지, data.go.kr에서 <b>관세청_품목별 국가별 수출입실적(GW)</b> 활용신청이 승인됐는지 확인해 주세요. 신청 직후엔 반영까지 시간이 걸릴 수 있어요.`);
+    } else if (net === errors.length && !rows.length){
+      showAlert('err', '관세청 API 응답을 받지 못했어요. 네트워크 상태나 브라우저 직접 호출 차단 여부를 확인해 주세요.');
+    } else {
+      showAlert('warn', `일부 호출 실패 (${errors.length}건):<br>` + errors.slice(0,5).map(x => `${x.t.hs}·${cName(x.t.c)}·${x.t.s}-${x.t.e}: ${esc(x.err.message)}`).join('<br>'));
+    }
+  } else if (!rows.length){
+    showAlert('warn', '조회는 성공했지만 해당 조건의 데이터가 없어요.');
+  }
+  render();
+}
+$('runBtn').onclick = run;
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)){ e.preventDefault(); run(); } });
+
+/* ---------- segmented controls ---------- */
+function syncSegs(){
+  document.querySelectorAll('.seg').forEach(seg => seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', ui[seg.dataset.key] === b.dataset.v)));
+  document.querySelectorAll('[data-pivot]').forEach(g => g.classList.toggle('off', ui.view !== 'pivot'));
+}
+document.querySelectorAll('.seg').forEach(seg => seg.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  ui[seg.dataset.key] = b.dataset.v; store.set('ch_ui', JSON.stringify(ui)); syncSegs(); render();
+}));
+
+/* ---------- table ---------- */
+function unitDiv(){ return +ui.unit; }
+function unitLabel(){ return {1:'US$', 1000:'US$ k', 1000000:'US$ mn'}[ui.unit]; }
+function decimals(f){ return USD_FIELDS.has(f) ? {1:0, 1000:1, 1000000:2}[ui.unit] : 0; }
+function scale(f, v){ return USD_FIELDS.has(f) ? v / unitDiv() : v; }
+function metricLabel(m){ return USD_FIELDS.has(m) ? `${METRICS[m]} (${unitLabel()})` : METRICS[m]; }
+const cntyOrder = c => c === WORLD ? '' : c;
+
+function getTable(){
+  if (!rows.length) return {table: null, note: ''};
+  if (ui.view === 'long'){
+    const fields = ['expDlr','expWgt','impDlr','impWgt','balPayments'];
+    const headers = ['기간','국가코드','국가','HS코드','품목명', ...fields.map(metricLabel)];
+    const body = rows.map(r => [r.period, r.cnty, r.cntyNm, r.hsDetail, r.name, ...fields.map(f => ({v: scale(f, r[f]), d: decimals(f)}))]);
+    return {table: {headers, sub: [], body, numStart: 5, wrapCol: 4}, note: ''};
+  }
+  const m = ui.metric, g = ui.group;
+  const hasWorld = rows.some(r => r.cnty === WORLD);
+  let src = rows, note = '';
+  if (g === 'hs' || g === 'total'){
+    src = hasWorld ? rows.filter(r => r.cnty === WORLD) : rows.filter(r => r.cnty !== WORLD);
+    note = hasWorld ? '전세계 기준 (관세청 품목별 수출입실적)' : '선택한 국가 합산 기준 — 국가 목록에 "전세계"를 추가하면 전세계 기준으로 바뀌어요.';
+  } else if (g === 'cnty' && rows.length){
+    note = '선택한 HS코드 합산 기준';
+  }
+  const colOf = r => g === 'hs_cnty' ? {k:`${r.hs}|${r.cnty}`, h:r.hs, c:r.cnty}
+                   : g === 'hs' ? {k:r.hs, h:r.hs} : g === 'cnty' ? {k:r.cnty, c:r.cnty} : {k:'T'};
+  const colMap = new Map(); src.forEach(r => { const c = colOf(r); if (!colMap.has(c.k)) colMap.set(c.k, c); });
+  const cols = [...colMap.values()].sort((a,b) => (a.h||'').localeCompare(b.h||'') || cntyOrder(a.c||'').localeCompare(cntyOrder(b.c||'')));
+  const label = c => g === 'total' ? (hasWorld ? '전세계 합계' : '합계')
+                   : g === 'hs' ? c.h : g === 'cnty' ? cName(c.c) : `${c.h} ${c.c === WORLD ? '전세계' : c.c}`;
+  const subLabel = c => (g === 'hs' || g === 'hs_cnty') ? (HS_NAMES[c.h] || apiNames[c.h] || '') : '';
+  const periods = [...new Set(src.map(r => r.period))].sort();
+  const grid = new Map(periods.map(p => [p, new Map()]));
+  src.forEach(r => { const mm = grid.get(r.period), k = colOf(r).k; mm.set(k, (mm.get(k) || 0) + r[m]); });
+  const headers = [`기간 / ${metricLabel(m)}`, ...cols.map(label)];
+  const sub = ['', ...cols.map(subLabel)];
+  const body = periods.map(p => [p, ...cols.map(c => { const v = grid.get(p).get(c.k); return v === undefined ? {v:null} : {v: scale(m, v), d: decimals(m)}; })]);
+  return {table: {headers, sub, body, numStart: 1}, note};
+}
+function isNumCell(c){ return c !== null && typeof c === 'object'; }
+function fmt(c){
+  if (!isNumCell(c)) return esc(c ?? '');
+  if (c.v === null) return '';
+  const s = c.v.toLocaleString('en-US', {minimumFractionDigits: c.d, maximumFractionDigits: c.d});
+  return c.v < 0 ? `(${s.replace('-','')})` : s;
+}
+function raw(c){
+  if (!isNumCell(c)) return String(c ?? '').replace(/[\t\r\n]+/g,' ');
+  return c.v === null ? '' : c.v.toFixed(c.d);
+}
+// 내보내기용: 1행 = 열 제목, 데이터, 마지막 행 = Source
+function exportRows(t){
+  return [{bold: true, cells: t.headers}, ...t.body.map(r => ({cells: r})), {cells: ['Source: Korea Customs Service']}];
+}
+function tsvText(t){ return exportRows(t).map(r => r.cells.map(raw).join('\t')).join('\n'); }
+function htmlTable(t){
+  return '<table>' + exportRows(t).map(r => '<tr>' + r.cells.map(c =>
+    `<td style="font-family:Roboto;font-size:10pt${r.bold ? ';font-weight:bold' : ''}">${esc(raw(c))}</td>`).join('') + '</tr>').join('') + '</table>';
+}
+
+function emptyState(){
+  return `<div class="empty"><b>왼쪽에서 조건을 고르고 조회를 누르세요.</b><br>
+    1. data.go.kr 인증키 입력 (한 번만)<br>2. HS코드·국가·기간 선택 — 국가에 "전세계"를 넣으면 품목 전체 합계<br>
+    3. 결과를 <b>표 복사</b> 후 엑셀에 붙여넣거나 <b>엑셀 다운로드</b></div>`;
+}
+function render(){
+  const {table: t, note} = getTable();
+  $('copyBtn').disabled = $('xlsxBtn').disabled = !t;
+  $('note').textContent = note;
+  $('summary').textContent = lastQuery && rows.length
+    ? `${lastQuery.s.slice(0,4)}.${lastQuery.s.slice(4)} – ${lastQuery.e.slice(0,4)}.${lastQuery.e.slice(4)} · HS ${lastQuery.hs}개 × 국가 ${lastQuery.cn}개 · ${rows.length.toLocaleString()}행` : '';
+  if (!t){ $('tableWrap').innerHTML = emptyState(); $('copyOut').value = ''; return; }
+  const th = t.headers.map((h,i) => `<th class="${i >= t.numStart ? 'n' : ''}">${esc(h)}${t.sub[i] ? `<span class="s">${esc(t.sub[i])}</span>` : ''}</th>`).join('');
+  const tr = t.body.map(r => '<tr>' + r.map((c,i) => `<td class="${i >= t.numStart ? 'n' : ''}${i === t.wrapCol ? ' wrap' : ''}">${fmt(c)}</td>`).join('') + '</tr>').join('');
+  $('tableWrap').innerHTML = `<table><thead><tr>${th}</tr></thead><tbody>${tr}</tbody></table>`;
+  $('copyOut').value = tsvText(t);
+}
+
+$('copyBtn').onclick = async () => {
+  const {table: t} = getTable(); if (!t) return;
+  const text = tsvText(t), html = htmlTable(t);
+  try {
+    if (window.ClipboardItem){
+      await navigator.clipboard.write([new ClipboardItem({'text/plain': new Blob([text], {type:'text/plain'}), 'text/html': new Blob([html], {type:'text/html'})})]);
+    } else { await navigator.clipboard.writeText(text); }
+    toast('복사됨 — 엑셀에 붙여넣으세요');
+  } catch(e){
+    const ta = $('copyOut'); ta.closest('details').open = true; ta.focus(); ta.select();
+    let ok = false; try { ok = document.execCommand('copy'); } catch(_){}
+    toast(ok ? '복사됨 — 엑셀에 붙여넣으세요' : '아래 텍스트를 직접 복사해 주세요');
+  }
+};
+$('xlsxBtn').onclick = () => {
+  const {table: t} = getTable(); if (!t) return;
+  const blob = buildXlsx(exportRows(t), ui.view === 'long' ? [10,9,12,12,40] : [22]);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `Customs_helper_${lastQuery ? lastQuery.s + '_' + lastQuery.e : 'data'}.xlsx`;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  toast('엑셀 파일 다운로드');
+};
+
+/* ---------- init ---------- */
+(function init(){
+  const load = kind => { try { const v = JSON.parse(store.get('ch_'+kind)); if (Array.isArray(v) && v.length) return v; } catch(e){} return DEFAULTS[kind]; };
+  fillPeriod(); setRange('12');
+  setList('hs', load('hs')); setList('cn', load('cn'));
+  showKeyState(); syncSegs(); render();
+})();
+
+/*XLSX-START*/
+// 외부 라이브러리 없이 .xlsx 생성 (Roboto 10pt, 그리드라인 없음)
+const CRC_TABLE = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++){ let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(b){ let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC_TABLE[(c ^ b[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function zipStore(files, mime){
+  const enc = new TextEncoder(), parts = [], central = []; let offset = 0;
+  for (const f of files){
+    const name = enc.encode(f.name), d = enc.encode(f.text), crc = crc32(d);
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true);
+    lh.setUint16(8, 0, true); lh.setUint16(10, 0, true); lh.setUint16(12, 0x21, true);
+    lh.setUint32(14, crc, true); lh.setUint32(18, d.length, true); lh.setUint32(22, d.length, true);
+    lh.setUint16(26, name.length, true); lh.setUint16(28, 0, true);
+    parts.push(new Uint8Array(lh.buffer), name, d);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true);
+    ch.setUint16(10, 0, true); ch.setUint16(12, 0, true); ch.setUint16(14, 0x21, true);
+    ch.setUint32(16, crc, true); ch.setUint32(20, d.length, true); ch.setUint32(24, d.length, true);
+    ch.setUint16(28, name.length, true); ch.setUint32(42, offset, true);
+    central.push(new Uint8Array(ch.buffer), name);
+    offset += 30 + name.length + d.length;
+  }
+  const cdSize = central.reduce((s, a) => s + a.length, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true);
+  end.setUint32(12, cdSize, true); end.setUint32(16, offset, true);
+  return new Blob([...parts, ...central, new Uint8Array(end.buffer)], {type: mime});
+}
+function xmlEsc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, ''); }
+function colName(i){ let s = ''; i++; while (i){ const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; }
+// rows: [{bold?, cells:[string | {v:number|null, d:decimals}]}], widths: 앞쪽 열 너비
+function buildXlsx(rows, widths = []){
+  const numStyle = d => d >= 2 ? 4 : d === 1 ? 3 : 2;
+  const nCols = Math.max(...rows.map(r => r.cells.length));
+  const cols = Array.from({length: nCols}, (_, i) => `<col min="${i+1}" max="${i+1}" width="${widths[i] || 14}" customWidth="1"/>`).join('');
+  const sheetRows = rows.map((r, ri) => {
+    const cells = r.cells.map((c, ci) => {
+      const ref = colName(ci) + (ri + 1);
+      if (c !== null && typeof c === 'object'){
+        if (c.v === null || !isFinite(c.v)) return '';
+        return `<c r="${ref}" s="${r.bold ? 1 : numStyle(c.d)}"><v>${c.v}</v></c>`;
+      }
+      const s = String(c ?? ''); if (!s) return '';
+      return `<c r="${ref}" s="${r.bold ? 1 : 0}" t="inlineStr"><is><t xml:space="preserve">${xmlEsc(s)}</t></is></c>`;
+    }).join('');
+    return `<row r="${ri + 1}">${cells}</row>`;
+  }).join('');
+  const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0" showGridLines="0"/></sheetViews><sheetFormatPr defaultRowHeight="13.5"/><cols>${cols}</cols><sheetData>${sheetRows}</sheetData></worksheet>`;
+  const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="3"><numFmt numFmtId="164" formatCode="#,##0"/><numFmt numFmtId="165" formatCode="#,##0.0"/><numFmt numFmtId="166" formatCode="#,##0.00"/></numFmts><fonts count="2"><font><sz val="10"/><name val="Roboto"/></font><font><b/><sz val="10"/><name val="Roboto"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="166" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  const files = [
+    {name: '[Content_Types].xml', text: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`},
+    {name: '_rels/.rels', text: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
+    {name: 'xl/workbook.xml', text: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Data" sheetId="1" r:id="rId1"/></sheets></workbook>`},
+    {name: 'xl/_rels/workbook.xml.rels', text: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`},
+    {name: 'xl/styles.xml', text: styles},
+    {name: 'xl/worksheets/sheet1.xml', text: sheet}
+  ];
+  return zipStore(files, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+}
+/*XLSX-END*/
+</script>
+</body>
+</html>
