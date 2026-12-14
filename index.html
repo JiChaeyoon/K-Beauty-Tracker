@@ -17,7 +17,7 @@ header .wrap{display:flex;align-items:center;gap:12px;padding-top:18px;padding-b
 h1{font-size:28px;font-weight:700;letter-spacing:-.01em;margin:0;line-height:1.1}
 .iconbtn{margin-left:auto;border:1px solid var(--line);background:none;color:var(--mute);border-radius:4px;padding:5px 10px;font:inherit;font-size:12px;cursor:pointer}
 .card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:16px 18px;margin-bottom:16px}
-.q{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(260px,1.4fr) minmax(0,.9fr) auto;gap:14px;align-items:start}
+.q{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1.2fr) minmax(320px,1.2fr) minmax(170px,.9fr) auto;gap:14px;align-items:start}
 @media(max-width:1000px){.q{grid-template-columns:repeat(2,minmax(0,1fr))}.q .go-cell{grid-column:1/-1}}
 @media(max-width:520px){.q{grid-template-columns:minmax(0,1fr)}}
 .f{position:relative}
@@ -133,12 +133,8 @@ tbody tr:hover td{background:var(--hl)}
     <div class="q">
       <div class="f" id="fHs">
         <span class="fl">Products (HS code)</span>
-        <button class="ctl" type="button" aria-expanded="false"><span class="pv"></span><span class="cnt"></span><span class="car">▼</span></button>
-        <div class="pop" hidden>
-          <div class="ps"><input type="search" placeholder="Search code or name"></div>
-          <div class="plist"></div>
-          <div class="pfoot"><input placeholder="Other HS code, e.g. 3305" inputmode="numeric"><button class="btn sm add" type="button">Add</button><button class="link clr" type="button">Clear</button></div>
-        </div>
+        <div class="chipbox"><span id="hsChips" style="display:contents"></span><input id="hsIn" placeholder="+ Add product" autocomplete="off"></div>
+        <div class="sugg" id="hsSugg" hidden></div>
       </div>
       <div class="f" id="fCn">
         <span class="fl">Countries</span>
@@ -562,45 +558,51 @@ document.querySelectorAll('[data-xlsx]').forEach(b => b.onclick = () => {
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 });
 
-/* ---------- products: toggle list ---------- */
-const hsEl = $('fHs');
+/* ---------- products: chips + grouped suggestions ---------- */
+const hsIn = $('hsIn'), hsSugg = $('hsSugg');
+let hsItems = [], hsHi = 0;
 const hsCat = () => [...HS_CAT, ...(custom.hs.length ? [{g:'Added', items: custom.hs.map(c => [c, cache.names[c] || ''])}] : [])];
-function hsSummary(){
-  const list = sel.hs, btn = hsEl.querySelector('.ctl');
-  btn.querySelector('.pv').textContent = list.length ? list.map(hsName).slice(0, 2).join(', ') + (list.length > 2 ? ` +${list.length - 2}` : '') : 'None selected';
-  btn.querySelector('.cnt').textContent = list.length; btn.querySelector('.cnt').hidden = !list.length;
+function hsChips(){
+  $('hsChips').innerHTML = sel.hs.map(c => `<span class="chip">${esc(hsName(c))}${hsName(c) === `HS ${c}` ? '' : `<span style="color:var(--mute);margin-left:5px;font-size:11.5px">${esc(c)}</span>`}<button type="button" data-rm="${esc(c)}" title="Remove">×</button></span>`).join('');
+  hsIn.placeholder = sel.hs.length ? '+ Add' : '+ Add product';
 }
-function hsList(){
-  const q = hsEl.querySelector('.ps input').value.trim().toLowerCase();
-  hsEl.querySelector('.plist').innerHTML = hsCat().map(g => {
-    const rows = g.items.filter(([c, n]) => !q || c.includes(q) || (n || '').toLowerCase().includes(q));
-    if (!rows.length) return '';
-    return `<div class="pg">${esc(g.g)}</div>` + rows.map(([c, n, sub]) =>
-      `<label class="prow${sub ? ' sub' : ''}"><input type="checkbox" class="sw" data-c="${esc(c)}" ${sel.hs.includes(c) ? 'checked' : ''}><code>${esc(c)}</code><span class="nm">${esc(n || '')}</span></label>`).join('');
-  }).join('') || '<div class="pg">No match — add it below</div>';
-}
-function hsOpen(open){
-  hsEl.querySelector('.pop').hidden = !open; hsEl.querySelector('.ctl').setAttribute('aria-expanded', open);
-  if (open){ hsEl.querySelector('.ps input').value = ''; hsList(); hsEl.querySelector('.ps input').focus(); }
+function hsShow(){
+  const q = hsIn.value.trim().toLowerCase(), v = hsIn.value.trim();
+  const match = ([c, n]) => !sel.hs.includes(c) && (!q || c.startsWith(q) || (n || '').toLowerCase().includes(q));
+  const groups = hsCat().map(g => ({g: g.g, items: g.items.filter(match)})).filter(g => g.items.length);
+  const isCustom = /^\d{4,10}$/.test(v) && !sel.hs.includes(v) && !hsCat().some(g => g.items.some(i => i[0] === v));
+  hsItems = [...(isCustom ? [[v]] : []), ...groups.flatMap(g => g.items)]; hsHi = 0;
+  let i = 0;
+  const btn = (c, n, sub) => `<button type="button" data-c="${esc(c)}" class="${i++ === hsHi ? 'hi' : ''}"${sub ? ' style="padding-left:28px"' : ''}><span>${esc(n)}</span><span class="cd">${esc(c)}</span></button>`;
+  let h = isCustom ? btn(v, `Add HS ${v}`) : '';
+  groups.forEach(g => { h += `<div class="pg">${esc(g.g)}</div>` + g.items.map(([c, n, sub]) => btn(c, (n || `HS ${c}`).replace(' (total)', ' (total)'), sub)).join(''); });
+  hsSugg.innerHTML = h || '<div class="empty">Type a 4–10 digit HS code to add it</div>';
+  hsSugg.hidden = false;
 }
 function hsSort(){ const order = hsCat().flatMap(g => g.items.map(i => i[0])); sel.hs.sort((a,b) => order.indexOf(a) - order.indexOf(b)); }
-hsEl.querySelector('.ctl').onclick = () => hsOpen(hsEl.querySelector('.pop').hidden);
-hsEl.querySelector('.ps input').oninput = hsList;
-hsEl.querySelector('.plist').onchange = e => {
-  const c = e.target.dataset.c; if (!c) return;
-  sel.hs = e.target.checked ? [...sel.hs, c] : sel.hs.filter(x => x !== c);
-  hsSort(); selChanged();
+function hsAdd(c){
+  if (!c || sel.hs.includes(c)) return;
+  if (!hsCat().some(g => g.items.some(i => i[0] === c))) custom.hs.push(c);
+  sel.hs.push(c); hsSort();
+  hsIn.value = ''; hsShow(); selChanged();
+}
+hsIn.onfocus = hsShow; hsIn.oninput = hsShow;
+hsIn.onkeydown = e => {
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp'){
+    e.preventDefault(); hsHi = Math.max(0, Math.min(hsItems.length - 1, hsHi + (e.key === 'ArrowDown' ? 1 : -1)));
+    hsSugg.querySelectorAll('button').forEach((b,i) => { b.classList.toggle('hi', i === hsHi); if (i === hsHi) b.scrollIntoView({block:'nearest'}); });
+  }
+  if (e.key === 'Enter' && hsItems[hsHi]){ e.preventDefault(); hsAdd(hsItems[hsHi][0]); }
+  if (e.key === 'Backspace' && !hsIn.value && sel.hs.length){ sel.hs.pop(); hsShow(); selChanged(); }
+  if (e.key === 'Escape'){ hsSugg.hidden = true; hsIn.blur(); }
 };
-const hsAdd = () => {
-  const inp = hsEl.querySelector('.pfoot input'), v = inp.value.trim();
-  if (!/^\d{4,10}$/.test(v)) return toast('HS code: 4–10 digits');
-  if (!hsCat().some(g => g.items.some(i => i[0] === v))) custom.hs.push(v);
-  if (!sel.hs.includes(v)) sel.hs.push(v);
-  inp.value = ''; hsSort(); hsList(); selChanged();
+hsSugg.onmousedown = e => { const b = e.target.closest('button'); if (b){ e.preventDefault(); hsAdd(b.dataset.c); } };
+document.querySelector('#fHs .chipbox').onclick = e => {
+  const rm = e.target.closest('[data-rm]');
+  if (rm){ sel.hs = sel.hs.filter(x => x !== rm.dataset.rm); selChanged(); if (!hsSugg.hidden) hsShow(); return; }
+  hsIn.focus();
 };
-hsEl.querySelector('.add').onclick = hsAdd;
-hsEl.querySelector('.pfoot input').onkeydown = e => { if (e.key === 'Enter') hsAdd(); };
-hsEl.querySelector('.clr').onclick = () => { sel.hs = []; hsList(); selChanged(); };
+hsIn.onblur = () => setTimeout(() => { if (document.activeElement !== hsIn) hsSugg.hidden = true; }, 120);
 
 /* ---------- countries: chips + ranked suggestions ---------- */
 const cnIn = $('cnIn'), cnSugg = $('cnSugg');
@@ -649,10 +651,8 @@ document.querySelector('#fCn .chipbox').onclick = e => {
   cnIn.focus();
 };
 cnIn.onblur = () => setTimeout(() => { if (document.activeElement !== cnIn) cnSugg.hidden = true; }, 120);
-document.addEventListener('mousedown', e => { if (!e.target.closest('#fHs')) hsOpen(false); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') hsOpen(false); });
 
-function selChanged(){ saveSel(); hsSummary(); cnChips(); footer(); render(); }
+function selChanged(){ saveSel(); hsChips(); cnChips(); footer(); render(); }
 
 /* ---------- API key ---------- */
 const getKey = () => store.get('ch_key') || '';
@@ -705,7 +705,7 @@ function yearChunks(from, to){
 let busy = false;
 async function load(force){
   if (busy) return;
-  hsOpen(false); cnSugg.hidden = true; showAlert(null);
+  hsSugg.hidden = true; cnSugg.hidden = true; showAlert(null);
   const key = getKey(), from = $('pFrom').value, to = $('pTo').value;
   if (!key){ keyEditView(); return showAlert('err', 'Enter your data.go.kr API key first.'); }
   if (!sel.hs.length || !sel.cn.length) return showAlert('err', 'Pick at least one product and one country.');
@@ -804,7 +804,7 @@ function render(){
   const per = store.json('ch2_period', null), d = new Date(), last = idxYm(d.getFullYear() * 12 + d.getMonth() - 1);
   $('pFrom').value = per && per.from || cache.from || idxYm(ymIdx(last) - 59);
   $('pTo').value = per && per.to || cache.to || last;
-  trimMonths(); hsSummary(); cnChips(); keyView(); footer(); applyTheme(); render();
+  trimMonths(); hsChips(); cnChips(); keyView(); footer(); applyTheme(); render();
 })();
 
 /*XLSX-START*/
