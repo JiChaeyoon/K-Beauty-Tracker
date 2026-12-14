@@ -1,604 +1,810 @@
 <!doctype html>
-<html lang="ko" data-theme="dark">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Customs Helper</title>
 <script>try{var t=localStorage.getItem('ch_theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
-<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-:root{
-  --bg:#f3f5f8;--panel:#ffffff;--card:#ffffff;--ink:#16202b;--muted:#5d6b7b;--line:#dce2e8;--soft:#eef2f6;
-  --input:#ffffff;--accent:#7399c6;--accent-ink:#1f4e79;--btn:#1f4e79;--btn-ink:#ffffff;--head:#1f4e79;--head-ink:#ffffff;
-  --on:#1f4e79;--on-ink:#ffffff;--err:#b42318;--err-bg:#fef3f2;--err-line:#fecdca;--warn:#93370d;--warn-bg:#fffaeb;--warn-line:#fedf89;
-  --row-hover:#f6f8fb;
-}
-[data-theme="dark"]{
-  --bg:#0d1218;--panel:#131a22;--card:#151d26;--ink:#e2e8ef;--muted:#8a98a9;--line:#26313d;--soft:#1b2430;
-  --input:#0f151c;--accent:#7399c6;--accent-ink:#9dbde3;--btn:#2d5f91;--btn-ink:#ffffff;--head:#0f171f;--head-ink:#e2e8ef;
-  --on:#2d5f91;--on-ink:#ffffff;--err:#ff9b8f;--err-bg:#2a1414;--err-line:#5b2620;--warn:#fbcf7e;--warn-bg:#2a2112;--warn-line:#5a4520;
-  --row-hover:#1a2330;
-}
-*{box-sizing:border-box}
-[hidden]{display:none !important}
-html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Roboto,system-ui,sans-serif}
-header{background:var(--head);color:var(--head-ink);padding:12px 20px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line)}
-header h1{margin:0;font-size:18px;font-weight:500}
-header .sub{font-size:12px;opacity:.7}
-header .sp{flex:1}
-.iconbtn{background:transparent;border:1px solid rgba(127,140,155,.45);color:inherit;border-radius:6px;padding:5px 10px;font:inherit;font-size:12px;cursor:pointer}
-
-.layout{display:grid;grid-template-columns:360px minmax(0,1fr);gap:16px;padding:16px;max-width:1600px;margin:0 auto}
-@media (max-width:960px){.layout{grid-template-columns:1fr}}
-aside{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;align-self:start;position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto}
-@media (max-width:960px){aside{position:static;max-height:none}}
-.results{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}
-.sec{padding-bottom:14px;margin-bottom:14px;border-bottom:1px solid var(--line)}
-.sec:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0}
-.runsec{position:sticky;bottom:-16px;background:var(--panel);margin:0 -16px -16px !important;padding:12px 16px 16px !important;border-top:1px solid var(--line);z-index:2}
-.sec h3{margin:0 0 8px;font-size:12px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;display:flex;justify-content:space-between;align-items:center}
-.sec h3 .count{font-weight:400;text-transform:none;letter-spacing:0}
-
-input,select,textarea{font:inherit;color:var(--ink);background:var(--input);border:1px solid var(--line);border-radius:6px;padding:7px 10px}
-input:focus,select:focus{outline:2px solid var(--accent);outline-offset:-1px}
-button{font:inherit;cursor:pointer}
-.btn{font-weight:500;border:1px solid var(--btn);background:var(--btn);color:var(--btn-ink);border-radius:6px;padding:8px 16px}
-.btn.ghost{background:transparent;color:var(--accent-ink);border-color:var(--line)}
-.btn:disabled{opacity:.45;cursor:not-allowed}
-.btn.big{width:100%;padding:10px;font-size:15px}
-.link{border:none;background:none;color:var(--accent-ink);padding:2px 0;font-size:13px}
-.hint{font-size:12px;color:var(--muted);margin-top:6px}
-kbd{font-family:"Roboto Mono",monospace;font-size:11px;border:1px solid var(--line);border-radius:4px;padding:0 4px}
-
-/* key */
-.keyrow{display:flex;gap:6px}
-.keyrow input{flex:1;min-width:0}
-.keysaved{display:flex;justify-content:space-between;align-items:center;font-size:13px}
-.keysaved .ok{color:var(--muted)}
-.chk{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--muted);margin-top:6px}
-
-/* lists */
-.list{display:grid;gap:5px}
-.item{display:grid;grid-template-columns:96px 1fr 28px;gap:8px;align-items:center}
-.item input{width:100%;font-family:"Roboto Mono",monospace;font-size:13px;text-transform:uppercase;padding:6px 8px}
-.item input.bad{border-color:var(--err)}
-.item .desc{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.item .rm{border:1px solid var(--line);background:transparent;color:var(--muted);height:28px;width:28px;border-radius:6px;padding:0;font-size:15px;line-height:1}
-.item .rm:hover{color:var(--err);border-color:var(--err-line)}
-.item.world .desc{color:var(--accent-ink)}
-.listfoot{display:flex;gap:14px;margin-top:6px;flex-wrap:wrap}
-
-/* period */
-.period{display:grid;grid-template-columns:34px 1fr 1fr;gap:6px;align-items:center}
-.period span{font-size:12px;color:var(--muted)}
-.period select{width:100%;padding:6px 8px}
-.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
-.chip{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:3px 10px;font-size:12px}
-.chip:hover{border-color:var(--accent)}
-
-.status{font-size:13px;color:var(--muted);margin-top:8px;min-height:20px}
-.bar{height:4px;background:var(--line);border-radius:2px;overflow:hidden;margin-top:6px}
-.bar > div{height:100%;width:0;background:var(--accent);transition:width .2s}
-.alert{border-radius:6px;padding:10px 12px;font-size:13px;margin-top:10px;display:none;overflow-wrap:anywhere;max-height:220px;overflow-y:auto}
-.alert.err{display:block;background:var(--err-bg);color:var(--err);border:1px solid var(--err-line)}
-.alert.warn{display:block;background:var(--warn-bg);color:var(--warn);border:1px solid var(--warn-line)}
-
-/* results */
-.rhead{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
-.rhead h2{margin:0;font-size:16px;font-weight:500}
-.rhead .summary{font-size:13px;color:var(--muted)}
-.rhead .sp{flex:1}
-.toolbar{display:flex;gap:14px 22px;flex-wrap:wrap;align-items:flex-end;padding:12px;background:var(--soft);border-radius:8px}
-.tgroup .lbl{font-size:11px;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.4px}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--input)}
-.seg button{border:none;background:transparent;color:var(--ink);padding:6px 11px;font-size:13px;border-right:1px solid var(--line)}
-.seg button:last-child{border-right:none}
-.seg button.on{background:var(--on);color:var(--on-ink)}
-.tgroup.off{opacity:.4;pointer-events:none}
-.note{font-size:12px;color:var(--muted);margin-top:8px;min-height:18px}
-.tablewrap{overflow:auto;max-height:calc(100vh - 290px);min-height:200px;border:1px solid var(--line);border-radius:8px;margin-top:8px}
-table{border-collapse:separate;border-spacing:0;width:100%;font-size:13px;white-space:nowrap}
-th{position:sticky;top:0;z-index:2;background:var(--soft);text-align:left;font-weight:500;padding:8px 10px;border-bottom:1px solid var(--line)}
-td{padding:6px 10px;border-bottom:1px solid var(--line)}
-tbody tr:hover td{background:var(--row-hover)}
-th:first-child,td:first-child{position:sticky;left:0;background:var(--card);z-index:1;border-right:1px solid var(--line)}
-th:first-child{z-index:3;background:var(--soft)}
-td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
-th .s{display:block;font-size:11px;font-weight:400;color:var(--muted)}
-td.wrap{white-space:normal;min-width:220px}
-.empty{padding:40px 20px;color:var(--muted);text-align:center;line-height:1.9}
-.empty b{color:var(--ink);font-weight:500}
-details.fallback{margin-top:10px}
-details.fallback summary{cursor:pointer;font-size:12px;color:var(--muted)}
-#copyOut{width:100%;height:120px;margin-top:6px;font-family:"Roboto Mono",monospace;font-size:12px}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--on);color:var(--on-ink);padding:9px 16px;border-radius:8px;font-size:13px;opacity:0;transition:.2s;pointer-events:none;z-index:10}
-.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+:root{--bg:#0e1116;--card:#161a22;--card2:#1c212b;--ink:#e4e7ec;--mute:#8a92a2;--line:#2a303c;--acc:#4c8dff;--yoy:#f0a640;--pos:#4cc38a;--neg:#e5646e;--tipbg:#05070a;--hl:rgba(76,141,255,.10);--pop:#1a1f29;--errbg:#2a1414;--errline:#5b2620;--warnbg:#2a2112;--warnline:#5a4520;color-scheme:dark}
+:root[data-theme=light]{--bg:#f4f6f9;--card:#ffffff;--card2:#f0f3f7;--ink:#151a22;--mute:#5f6b7c;--line:#dde2ea;--acc:#2f6fe0;--yoy:#d0820f;--pos:#1f9a63;--neg:#d23f4a;--tipbg:#151a22;--hl:rgba(47,111,224,.08);--pop:#ffffff;--errbg:#fef3f2;--errline:#fecdca;--warnbg:#fffaeb;--warnline:#fedf89;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Segoe UI","Malgun Gothic",Arial,sans-serif;overflow-x:clip}
+.wrap{max-width:1280px;margin:0 auto;padding-left:max(28px,env(safe-area-inset-left,0px));padding-right:max(28px,env(safe-area-inset-right,0px))}
+@media(max-width:600px){.wrap{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}}
+header .wrap{display:flex;align-items:center;gap:12px;padding-top:18px;padding-bottom:14px}
+h1{font-size:28px;font-weight:700;letter-spacing:-.01em;margin:0;line-height:1.1}
+.iconbtn{margin-left:auto;border:1px solid var(--line);background:none;color:var(--mute);border-radius:4px;padding:5px 10px;font:inherit;font-size:12px;cursor:pointer}
+.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:16px 18px;margin-bottom:16px}
+.q{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(260px,1.4fr) minmax(0,.9fr) auto;gap:14px;align-items:start}
+@media(max-width:1000px){.q{grid-template-columns:repeat(2,minmax(0,1fr))}.q .go-cell{grid-column:1/-1}}
+@media(max-width:520px){.q{grid-template-columns:minmax(0,1fr)}}
+.f{position:relative}
+.f .fl{display:block;color:var(--mute);font-size:12px;margin-bottom:5px}
+.ctl{display:flex;align-items:center;gap:8px;height:36px;width:100%;padding:0 10px;border:1px solid var(--line);border-radius:4px;background:var(--card2);color:var(--ink);font:inherit;text-align:left}
+button.ctl{cursor:pointer}
+button.ctl:hover,button.ctl[aria-expanded=true]{border-color:var(--acc)}
+.ctl .pv{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ctl .cnt{background:var(--acc);color:#fff;border-radius:9px;font-size:11.5px;padding:0 7px;line-height:18px}
+.ctl .car{color:var(--mute);font-size:10px}
+.per{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:6px;align-items:center}
+.per input{height:36px;width:100%}
+.per span{color:var(--mute);font-size:12px}
+input{font:inherit;font-size:13.5px;padding:5px 8px;border:1px solid var(--line);border-radius:4px;background:var(--card2);color:var(--ink)}
+input:focus{outline:2px solid var(--acc);outline-offset:-1px}
+.ctl.key .ok{color:var(--pos)}
+.ctl.key .no{color:var(--yoy)}
+.link{border:0;background:none;color:var(--acc);font:inherit;font-size:13px;cursor:pointer;padding:0;margin-left:auto}
+.go-cell{display:flex;flex-direction:column;align-items:stretch}
+.btn{font:inherit;padding:6px 12px;border:1px solid var(--line);border-radius:4px;background:var(--card2);color:var(--ink);cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--acc);color:var(--acc)}
+.btn.go{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600;height:36px;padding:0 22px}
+.btn.go:hover{opacity:.9;color:#fff}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.sm{font-size:12px;padding:4px 9px}
+.qfoot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:12px;color:var(--mute)}
+.qfoot .pend{color:var(--yoy)}
+.qfoot .link{font-size:12px;margin-left:8px}
+.prog{height:3px;background:var(--line);border-radius:2px;overflow:hidden;margin-top:10px}
+.prog>div{height:100%;width:0;background:var(--acc);transition:width .15s}
+.alert{border-radius:6px;padding:9px 12px;font-size:13px;margin-top:10px;overflow-wrap:anywhere;max-height:200px;overflow-y:auto}
+.alert.err{background:var(--errbg);color:var(--neg);border:1px solid var(--errline)}
+.alert.warn{background:var(--warnbg);color:var(--yoy);border:1px solid var(--warnline)}
+.pop{position:absolute;top:calc(100% + 6px);left:0;z-index:20;width:min(340px,calc(100vw - 32px));background:var(--pop);border:1px solid var(--line);border-radius:6px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.pop .ps{padding:10px 10px 6px}
+.pop .ps input{width:100%}
+.plist{max-height:320px;overflow-y:auto;padding:0 4px 6px}
+.pg{font-size:11.5px;color:var(--mute);padding:10px 8px 4px}
+.prow{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:4px;cursor:pointer}
+.prow:hover{background:var(--hl)}
+.prow code{font-family:Consolas,"Malgun Gothic",monospace;font-size:12.5px;min-width:56px;color:var(--ink)}
+.prow .nm{flex:1;color:var(--mute);font-size:13px}
+.prow.sub{padding-left:22px}
+.sw{appearance:none;-webkit-appearance:none;padding:0;border:0;width:30px;height:17px;border-radius:9px;background:var(--line);position:relative;cursor:pointer;flex:none;margin:0;transition:background .15s}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;background:#fff;transition:left .15s}
+.sw:checked{background:var(--acc)}
+.sw:checked::after{left:15px}
+.pfoot{display:flex;gap:6px;align-items:center;padding:8px 10px;border-top:1px solid var(--line)}
+.pfoot input{flex:1;width:0}
+.pfoot .link{margin-left:6px;font-size:12px}
+.chipbox{display:flex;flex-wrap:wrap;gap:5px;align-items:center;min-height:36px;padding:4px 6px;border:1px solid var(--line);border-radius:4px;background:var(--card2);cursor:text}
+.chipbox:focus-within{border-color:var(--acc)}
+.chip{display:inline-flex;align-items:center;gap:2px;background:var(--hl);border:1px solid var(--line);border-radius:3px;padding:1px 2px 1px 8px;font-size:12.5px;white-space:nowrap}
+.chip button{border:0;background:none;color:var(--mute);cursor:pointer;font-size:14px;line-height:1;padding:1px 5px;border-radius:3px}
+.chip button:hover{color:var(--neg)}
+.chipbox input{flex:1;min-width:100px;border:0;background:none;padding:3px 4px;font-size:13px}
+.chipbox input:focus{outline:0}
+.sugg{position:absolute;top:calc(100% + 6px);left:0;right:0;min-width:260px;z-index:20;background:var(--pop);border:1px solid var(--line);border-radius:6px;max-height:360px;overflow-y:auto;box-shadow:0 10px 30px rgba(0,0,0,.35);padding:4px 0}
+.sugg .pg{padding:8px 12px 4px}
+.sugg button{display:flex;align-items:center;width:100%;gap:10px;border:0;background:none;color:var(--ink);font:inherit;font-size:13.5px;padding:6px 12px;cursor:pointer;text-align:left}
+.sugg button:hover,.sugg button.hi{background:var(--hl)}
+.sugg .rk{width:18px;text-align:right;color:var(--mute);font-size:12px}
+.sugg .cd{margin-left:auto;font-family:Consolas,"Malgun Gothic",monospace;font-size:12px;color:var(--mute)}
+.sugg .empty{padding:8px 12px;color:var(--mute);font-size:12.5px}
+nav{border-bottom:1px solid var(--line);display:flex;gap:4px;margin-bottom:14px}
+nav button{border:0;background:none;padding:9px 14px;font:inherit;color:var(--mute);cursor:pointer;border-bottom:2px solid transparent}
+nav button:hover{color:var(--ink)}
+nav button.on{color:var(--acc);border-bottom-color:var(--acc);font-weight:600}
+main{padding-bottom:40px}
+.bar{display:flex;gap:10px 16px;align-items:center;flex-wrap:wrap;margin:0 0 10px}
+.seg{display:inline-flex;flex-wrap:wrap;gap:2px;border:1px solid var(--line);border-radius:4px;padding:2px;background:var(--card2)}
+.seg:empty{display:none}
+.seg button{border:0;background:none;padding:5px 11px;font:inherit;font-weight:500;cursor:pointer;color:var(--mute);border-radius:3px;white-space:nowrap}
+.seg button:hover{color:var(--ink)}
+.seg button.on{background:var(--acc);color:#fff}
+.seg button small{opacity:.7;font-weight:400;margin-left:4px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;margin:14px 0 2px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.legend .ln{height:3px;width:14px;border-radius:2px;vertical-align:2px}
+.fig{position:relative;height:360px}
+@media(max-width:600px){.fig{height:280px}}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.fig .nodata{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--mute);border:1px dashed var(--line);border-radius:6px;text-align:center;padding:20px}
+svg text{font-size:11.5px;fill:var(--mute);font-family:inherit}
+.tip{position:absolute;pointer-events:none;background:var(--tipbg);border:1px solid var(--line);color:#fff;padding:6px 9px;border-radius:6px;font-size:12px;white-space:nowrap;display:none;z-index:5;line-height:1.5}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mute);font-weight:600;vertical-align:bottom}
+th small{display:block;font-weight:400}
+tbody tr:hover td{background:var(--hl)}
+.pos{color:var(--pos)}.neg{color:var(--neg)}
+.morebtn{margin-top:8px}
+.tools{display:flex;gap:8px 12px;flex-wrap:wrap;align-items:center;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.src{color:var(--mute);font-size:11.5px;margin-left:auto}
+.two{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;align-items:start;margin-top:4px}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+#copyOut{position:fixed;left:-9999px;top:0;width:10px;height:10px}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--acc);color:#fff;padding:9px 16px;border-radius:6px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:30}
+.toast.show{opacity:1}
+@media(max-width:600px){h1{font-size:24px}th,td{padding:6px 6px}}
 </style>
 </head>
 <body>
-<header>
+<header><div class="wrap">
   <h1>Customs Helper</h1>
-  <span class="sub">관세청 품목별·국가별 수출입실적</span>
-  <span class="sp"></span>
-  <button class="iconbtn" id="themeBtn" type="button"></button>
-</header>
+  <button class="iconbtn" id="themeBtn" type="button">Light</button>
+</div></header>
 
-<div class="layout">
-<aside>
-  <div class="sec">
-    <h3>인증키</h3>
-    <div id="keySaved" class="keysaved" hidden>
-      <span class="ok">저장된 키 사용 중</span>
-      <button class="link" id="keyEdit" type="button">변경</button>
-    </div>
-    <div id="keyEditBox">
-      <div class="keyrow">
-        <input id="apiKey" type="password" autocomplete="off" placeholder="data.go.kr Decoding 키">
-        <button class="btn ghost" id="toggleKey" type="button" style="padding:6px 10px">보기</button>
+<main class="wrap">
+  <section class="card">
+    <div class="q">
+      <div class="f" id="fHs">
+        <span class="fl">Products (HS code)</span>
+        <button class="ctl" type="button" aria-expanded="false"><span class="pv"></span><span class="cnt"></span><span class="car">▼</span></button>
+        <div class="pop" hidden>
+          <div class="ps"><input type="search" placeholder="Search code or name"></div>
+          <div class="plist"></div>
+          <div class="pfoot"><input placeholder="Other HS code, e.g. 3305" inputmode="numeric"><button class="btn sm add" type="button">Add</button><button class="link clr" type="button">Clear</button></div>
+        </div>
       </div>
-      <label class="chk"><input id="saveKey" type="checkbox" checked> 이 브라우저에 저장</label>
+      <div class="f" id="fCn">
+        <span class="fl">Countries</span>
+        <div class="chipbox"><span id="cnChips" style="display:contents"></span><input id="cnIn" placeholder="+ Add country" autocomplete="off"></div>
+        <div class="sugg" id="cnSugg" hidden></div>
+      </div>
+      <div class="f">
+        <span class="fl">Period</span>
+        <div class="per"><input type="month" id="pFrom" aria-label="From"><span>to</span><input type="month" id="pTo" aria-label="To"></div>
+      </div>
+      <div class="f">
+        <span class="fl">API key</span>
+        <div id="keyBox"></div>
+      </div>
+      <div class="f go-cell">
+        <span class="fl">&nbsp;</span>
+        <button class="btn go" id="loadBtn" type="button">Load</button>
+      </div>
     </div>
-  </div>
+    <div class="prog" id="prog" hidden><div></div></div>
+    <div class="alert" id="alert" hidden></div>
+    <div class="qfoot"><span id="qSel"></span><span><span id="qStat"></span><button class="link" id="refreshAll" type="button" hidden>Reload all</button></span></div>
+  </section>
 
-  <div class="sec">
-    <h3>HS코드 <span class="count" id="hsCount"></span></h3>
-    <div class="list" id="hsBox"></div>
-    <div class="listfoot">
-      <button class="link" type="button" data-add="hs">+ 추가</button>
-      <button class="link" type="button" data-reset="hs">화장품 기본값</button>
-      <button class="link" type="button" data-clear="hs">모두 지우기</button>
+  <nav id="tabs">
+    <button data-tab="trend" class="on" type="button">Trend</button>
+    <button data-tab="compare" type="button">Compare</button>
+    <button data-tab="data" type="button">Table</button>
+  </nav>
+
+  <section id="v-trend" class="card">
+    <div class="bar">
+      <div class="seg" data-k="flow"></div>
+      <div class="seg" data-k="cn"></div>
     </div>
-  </div>
-
-  <div class="sec">
-    <h3>국가 <span class="count" id="cnCount"></span></h3>
-    <div class="list" id="cnBox"></div>
-    <div class="listfoot">
-      <button class="link" type="button" data-add="cn">+ 추가</button>
-      <button class="link" type="button" id="addWorld">+ 전세계</button>
-      <button class="link" type="button" data-reset="cn">기본값</button>
-      <button class="link" type="button" data-clear="cn">모두 지우기</button>
+    <div class="bar"><div class="seg" data-k="hs"></div></div>
+    <div class="bar">
+      <div class="seg" data-k="per"></div>
+      <div class="seg" data-k="freq"></div>
+      <div class="seg" data-k="unit"></div>
     </div>
-    <datalist id="cntyOptions"></datalist>
-  </div>
-
-  <div class="sec">
-    <h3>기간</h3>
-    <div class="period">
-      <span>시작</span><select id="sY" aria-label="시작 연도"></select><select id="sM" aria-label="시작 월"></select>
-      <span>종료</span><select id="eY" aria-label="종료 연도"></select><select id="eM" aria-label="종료 월"></select>
+    <div class="legend" id="tLegend"></div>
+    <div class="fig" id="tFig"><div class="tip"></div></div>
+    <div class="scroll" style="margin-top:14px"><table id="tTable"></table></div>
+    <button class="btn sm morebtn" id="tMore" type="button"></button>
+    <div class="tools">
+      <button class="btn sm" data-copy="trend" type="button">Copy table</button>
+      <button class="btn sm" data-xlsx="trend" type="button">Download Excel</button>
+      <span class="src">Source: Korea Customs Service</span>
     </div>
-    <div class="chips">
-      <button class="chip" type="button" data-range="12">최근 12개월</button>
-      <button class="chip" type="button" data-range="ytd">올해</button>
-      <button class="chip" type="button" data-range="24">최근 2년</button>
-      <button class="chip" type="button" data-range="36">최근 3년</button>
-      <button class="chip" type="button" data-range="60">최근 5년</button>
+  </section>
+
+  <section id="v-compare" class="card" hidden>
+    <div class="bar">
+      <div class="seg" data-k="cby"></div>
+      <div class="seg" data-k="flow"></div>
+      <div class="seg" data-k="cmode"></div>
     </div>
-  </div>
+    <div class="bar"><div class="seg" id="cPick"></div></div>
+    <div class="bar">
+      <div class="seg" data-k="per"></div>
+      <div class="seg" data-k="freq"></div>
+      <div class="seg" data-k="unit"></div>
+    </div>
+    <div class="two">
+      <div>
+        <div class="legend" id="cLegend"></div>
+        <div class="fig" id="cFig"><div class="tip"></div></div>
+      </div>
+      <div class="scroll" style="margin-top:14px"><table id="cTable"></table></div>
+    </div>
+    <div class="tools">
+      <button class="btn sm" data-copy="compare" type="button">Copy table</button>
+      <button class="btn sm" data-xlsx="compare" type="button">Download Excel</button>
+      <span class="src">Source: Korea Customs Service</span>
+    </div>
+  </section>
 
-  <div class="sec runsec">
-    <button class="btn big" id="runBtn" type="button">조회</button>
-    <div class="hint" id="callHint"></div>
-    <div class="status" id="status"></div>
-    <div class="bar"><div id="barFill"></div></div>
-    <div class="alert" id="alert"></div>
-  </div>
-</aside>
-
-<main class="results">
-  <div class="rhead">
-    <h2>결과</h2>
-    <span class="summary" id="summary"></span>
-    <span class="sp"></span>
-    <button class="btn" id="copyBtn" type="button" disabled>표 복사</button>
-    <button class="btn ghost" id="xlsxBtn" type="button" disabled>엑셀 다운로드</button>
-  </div>
-  <div class="toolbar">
-    <div class="tgroup"><div class="lbl">보기</div>
-      <div class="seg" data-key="view"><button data-v="pivot">피벗</button><button data-v="long">원자료</button></div></div>
-    <div class="tgroup" data-pivot><div class="lbl">지표</div>
-      <div class="seg" data-key="metric"><button data-v="expDlr">수출액</button><button data-v="expWgt">수출중량</button><button data-v="impDlr">수입액</button><button data-v="impWgt">수입중량</button><button data-v="balPayments">무역수지</button></div></div>
-    <div class="tgroup" data-pivot><div class="lbl">열 기준</div>
-      <div class="seg" data-key="group"><button data-v="hs_cnty">HS × 국가</button><button data-v="hs">HS별</button><button data-v="cnty">국가별</button><button data-v="total">합계</button></div></div>
-    <div class="tgroup"><div class="lbl">금액 단위</div>
-      <div class="seg" data-key="unit"><button data-v="1">US$</button><button data-v="1000">US$ k</button><button data-v="1000000">US$ mn</button></div></div>
-  </div>
-  <div class="note" id="note"></div>
-  <div class="tablewrap" id="tableWrap"></div>
-  <details class="fallback">
-    <summary>복사 버튼이 안 되면: 아래 텍스트 전체선택(Ctrl+A) → 복사 → 엑셀에 붙여넣기</summary>
-    <textarea id="copyOut" readonly></textarea>
-  </details>
+  <section id="v-data" class="card" hidden>
+    <div class="bar">
+      <div class="seg" data-k="metric"></div>
+      <div class="seg" data-k="dby"></div>
+    </div>
+    <div class="bar"><div class="seg" id="dPick"></div></div>
+    <div class="bar">
+      <div class="seg" data-k="per"></div>
+      <div class="seg" data-k="freq"></div>
+      <div class="seg" data-k="unit"></div>
+      <div class="seg" data-k="order"></div>
+    </div>
+    <div class="scroll"><table id="dTable"></table></div>
+    <div class="tools">
+      <button class="btn sm" data-copy="data" type="button">Copy table</button>
+      <button class="btn sm" data-xlsx="data" type="button">Download Excel</button>
+      <span class="src">Source: Korea Customs Service</span>
+    </div>
+  </section>
 </main>
-</div>
+<textarea id="copyOut" readonly aria-hidden="true" tabindex="-1"></textarea>
 <div class="toast" id="toast"></div>
 
 <script>
+{
 const EP_COUNTRY = 'https://apis.data.go.kr/1220000/nitemtrade/getNitemtradeList'; // 품목별 국가별 수출입실적
 const EP_WORLD   = 'https://apis.data.go.kr/1220000/Itemtrade/getItemtradeList';   // 품목별 수출입실적 (전세계)
-const WORLD = 'ALL';
 const CONCURRENCY = 4;
-const FIRST_YEAR = 2000;
-const DEFAULTS = { hs: ['330300','330410','330420','330430','330491','330499'], cn: [WORLD,'CN','US','JP','HK','VN'] };
-const HS_NAMES = {
-  '3303':'향수·화장수','330300':'향수·화장수','3304':'미용·기초화장품','330410':'입술화장품','330420':'눈화장품',
-  '330430':'매니큐어·페디큐어','330491':'파우더','330499':'기타(기초화장품 등)','3305':'두발용 제품','3307':'면도·탈취·목욕용품'
-};
-const COUNTRIES = {
-  ALL:'전세계',CN:'중국',US:'미국',JP:'일본',HK:'홍콩',VN:'베트남',TW:'대만',TH:'태국',SG:'싱가포르',MY:'말레이시아',ID:'인도네시아',
-  PH:'필리핀',IN:'인도',MN:'몽골',KZ:'카자흐스탄',RU:'러시아',AE:'아랍에미리트',SA:'사우디아라비아',AU:'호주',CA:'캐나다',
-  MX:'멕시코',BR:'브라질',GB:'영국',DE:'독일',FR:'프랑스',NL:'네덜란드',ES:'스페인',IT:'이탈리아',PL:'폴란드',KG:'키르기스스탄',UZ:'우즈베키스탄'
-};
-const METRICS = { expDlr:'수출금액', expWgt:'수출중량 (kg)', impDlr:'수입금액', impWgt:'수입중량 (kg)', balPayments:'무역수지' };
-const USD_FIELDS = new Set(['expDlr','impDlr','balPayments']);
+const HS_CAT = [
+  {g:'Cosmetics & perfume (3303–3304)', items:[
+    ['3304','Cosmetics (total)'],['330410','Lip makeup',1],['330420','Eye makeup',1],['330430','Nail',1],['330491','Powder',1],['330499','Skincare & other',1],
+    ['330300','Perfume']]},
+  {g:'Personal care', items:[['3305','Hair care'],['3306','Oral care'],['3307','Shaving, bath & deodorant'],['3401','Soap'],['9616','Sprayers & powder puffs']]},
+  {g:'Food', items:[['190230','Instant noodles']]}
+];
+// Korean cosmetics export markets, 2025 rank (MFDS / press); ranks 10, 13–17 not published
+const CN_TOP = [['US','United States',1],['CN','China',2],['JP','Japan',3],['HK','Hong Kong',4],['VN','Vietnam',5],['RU','Russia',6],['TW','Taiwan',7],['AE','UAE',8],['PL','Poland',9],['GB','United Kingdom',11],['CA','Canada',12],['FR','France',18]];
+const CN_OTHER = [['AU','Australia'],['BR','Brazil'],['DE','Germany'],['IN','India'],['ID','Indonesia'],['IT','Italy'],['KZ','Kazakhstan'],['KG','Kyrgyzstan'],['MY','Malaysia'],['MX','Mexico'],['MN','Mongolia'],['NL','Netherlands'],['PH','Philippines'],['SA','Saudi Arabia'],['SG','Singapore'],['ES','Spain'],['TH','Thailand'],['TR','Türkiye']];
+const CN_ALL = [['ALL','World (total)'], ...CN_TOP, ...CN_OTHER];
+const SHORT = {ALL:'World', US:'US', CN:'China', JP:'Japan', GB:'UK', AE:'UAE', HK:'Hong Kong', ROW:'Rest of world'};
+const PAL = ['#4c8dff','#f0a640','#4cc38a','#c678dd','#5fc4d6','#e5646e','#d4c35a','#7f8898'];
+const FLOW = {exp:'Exports',imp:'Imports',bal:'Trade balance'};
 const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store = {
   get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
-  set(k,v){ try { localStorage.setItem(k,v); } catch(e){} },
-  del(k){ try { localStorage.removeItem(k); } catch(e){} }
+  set(k,v){ try { localStorage.setItem(k,v); return true; } catch(e){ return false; } },
+  del(k){ try { localStorage.removeItem(k); } catch(e){} },
+  json(k, d){ try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch(e){ return d; } }
 };
-let rows = [];
-let lastQuery = null;
-const apiNames = {};
-const ui = Object.assign({view:'pivot', metric:'expDlr', group:'hs_cnty', unit:'1000'}, (() => { try { return JSON.parse(store.get('ch_ui')) || {}; } catch(e){ return {}; } })());
 
-/* ---------- theme ---------- */
-function applyThemeBtn(){ const dark = document.documentElement.dataset.theme === 'dark'; $('themeBtn').textContent = dark ? '☀ 라이트 모드' : '☾ 다크 모드'; }
-$('themeBtn').onclick = () => {
-  const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-  document.documentElement.dataset.theme = next; store.set('ch_theme', next); applyThemeBtn();
-};
-applyThemeBtn();
+/* ---------- state ---------- */
+const DEF_SEL = {hs: ['3304','330410','330420','330430','330491','330499','330300'], cn: ['ALL','US','CN','JP']};
+const saved = store.json('ch2_sel', null);
+const custom = Object.assign({hs: [], cn: []}, store.json('ch2_custom', {}));
+const sel = saved && Array.isArray(saved.hs) && Array.isArray(saved.cn) ? saved : JSON.parse(JSON.stringify(DEF_SEL));
+// cache: {from, to, months:[...], s:{'hs|cn':[[exp k$],[imp k$]]}, names:{hs:name}, at}
+let cache = store.json('ch2_cache', null);
+if (!cache || !cache.s) cache = {from: '', to: '', months: [], s: {}, names: {}, at: 0};
+let M = [];
+const st = Object.assign({tab:'trend', flow:'exp', cn:'ALL', hs:'3304', per:'3Y', freq:'M', unit:'mn', cby:'cn', cmode:'amt', cpickHs:'3304', cpickCn:'ALL', metric:'exp', dby:'hs', dpickCn:'ALL', dpickHs:'3304', order:'asc'}, store.json('ch2_view', {}), {more:false});
+const saveSel = () => { store.set('ch2_sel', JSON.stringify(sel)); store.set('ch2_custom', JSON.stringify(custom)); };
+const saveView = () => { const {more, ...v} = st; store.set('ch2_view', JSON.stringify(v)); };
 
-/* ---------- toast ---------- */
-let toastTimer;
-function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 1600); }
+const allHs = () => [...HS_CAT.flatMap(g => g.items), ...custom.hs.map(c => [c, cache.names[c] || ''])];
+const hsName = c => { const n = ((allHs().find(x => x[0] === c) || [c, ''])[1] || cache.names[c] || '').replace(' (total)', ''); return n || `HS ${c}`; };
+const cnName = c => SHORT[c] || (CN_ALL.find(x => x[0] === c) || [c, c])[1];
+const loadedHs = () => [...new Set(Object.keys(cache.s).map(k => k.split('|')[0]))];
+const loadedCn = () => [...new Set(Object.keys(cache.s).map(k => k.split('|')[1]))];
 
-/* ---------- key ---------- */
-function showKeyState(){
-  const saved = !!store.get('ch_key');
-  $('keySaved').hidden = !saved; $('keyEditBox').hidden = saved;
+/* ---------- months ---------- */
+const ymIdx = ym => +ym.slice(0,4) * 12 + (+ym.slice(5,7) - 1);
+const idxYm = i => `${Math.floor(i/12)}-${String(i%12 + 1).padStart(2,'0')}`;
+function monthRange(a, b){ const out = []; for (let i = ymIdx(a); i <= ymIdx(b); i++) out.push(idxYm(i)); return out; }
+function trimMonths(){
+  // drop trailing months that have no data yet in any series (customs publishes with a lag)
+  const n = cache.months.length; let last = -1;
+  Object.values(cache.s).forEach(s => { for (let i = n - 1; i > last; i--) if (s[0][i] || s[1][i]){ last = i; break; } });
+  M = cache.months.slice(0, last + 1);
 }
-$('keyEdit').onclick = () => { $('keySaved').hidden = true; $('keyEditBox').hidden = false; $('apiKey').focus(); };
-$('toggleKey').onclick = () => { const k = $('apiKey'), show = k.type === 'password'; k.type = show ? 'text' : 'password'; $('toggleKey').textContent = show ? '숨기기' : '보기'; };
-$('saveKey').onchange = () => { if (!$('saveKey').checked) store.del('ch_key'); };
-function currentKey(){ return $('apiKey').value.trim() || store.get('ch_key') || ''; }
 
-/* ---------- list inputs ---------- */
-function validCode(kind, v){ return kind === 'hs' ? /^\d{2,10}$/.test(v) : (v === WORLD || /^[A-Z]{2}$/.test(v)); }
-function descOf(kind, v){
-  if (!v) return '';
-  if (kind === 'cn') return v === WORLD ? '전세계 합계' : (COUNTRIES[v] || (validCode('cn', v) ? '' : '2자리 영문 코드'));
-  return HS_NAMES[v] || apiNames[v] || (validCode('hs', v) ? '' : '숫자 2~10자리');
+/* ---------- data access ---------- */
+function viewCountries(withRow = true){
+  const lc = loadedCn(), order = [...CN_ALL.map(x => x[0]), ...custom.cn];
+  const c = sel.cn.filter(x => x !== 'ALL' && lc.includes(x)).sort((a,b) => order.indexOf(a) - order.indexOf(b));
+  const hasW = sel.cn.includes('ALL') && lc.includes('ALL');
+  const out = hasW ? ['ALL', ...c] : c;
+  if (!withRow) return c;
+  return hasW && c.length ? [...out, 'ROW'] : out;
 }
-function updateDesc(kind, row){
-  const inp = row.querySelector('input'), desc = row.querySelector('.desc');
-  const v = inp.value.trim().toUpperCase();
-  desc.textContent = descOf(kind, v); desc.title = desc.textContent;
-  inp.classList.toggle('bad', !!v && !validCode(kind, v));
-  row.classList.toggle('world', v === WORLD);
+const viewHs = () => { const lh = loadedHs(); return allHs().map(x => x[0]).filter(c => sel.hs.includes(c) && lh.includes(c)); };
+function has(hs, cn){
+  if (cn === 'ROW') return has(hs, 'ALL') && viewCountries(false).every(c => has(hs, c));
+  return !!cache.s[hs + '|' + cn];
 }
-function addItem(kind, val = ''){
-  const row = document.createElement('div'); row.className = 'item';
-  row.innerHTML = `<input maxlength="${kind === 'hs' ? 10 : 3}" placeholder="${kind === 'hs' ? '330499' : 'US'}" ${kind === 'cn' ? 'list="cntyOptions"' : 'inputmode="numeric"'}><span class="desc"></span><button type="button" class="rm" title="삭제">×</button>`;
-  const inp = row.querySelector('input'); inp.value = val;
-  row.querySelector('.rm').onclick = () => { row.remove(); listChanged(); };
-  inp.addEventListener('input', () => { updateDesc(kind, row); listChanged(); });
-  inp.addEventListener('paste', e => {
-    const parts = (e.clipboardData.getData('text') || '').split(/[\s,;]+/).filter(Boolean);
-    if (parts.length < 2) return;
-    e.preventDefault();
-    inp.value = parts[0].toUpperCase(); updateDesc(kind, row);
-    parts.slice(1).forEach(p => addItem(kind, p.toUpperCase()));
-    listChanged();
+function raw(hs, cn, fi){ return cache.s[hs + '|' + cn][fi].slice(0, M.length); }
+function monthly(hs, cn, flow){
+  if (cn === 'ROW'){
+    const t = monthly(hs, 'ALL', flow), parts = viewCountries(false).map(c => monthly(hs, c, flow));
+    return t.map((v,i) => v - parts.reduce((a,p) => a + p[i], 0));
+  }
+  if (flow === 'bal'){ const e = raw(hs, cn, 0), m = raw(hs, cn, 1); return e.map((v,i) => v - m[i]); }
+  return raw(hs, cn, flow === 'exp' ? 0 : 1);
+}
+function agg(vals, freq){
+  if (freq === 'M') return {labels: M.slice(), v: vals.slice()};
+  const map = new Map();
+  M.forEach((m,i) => {
+    const y = m.slice(0,4), q = Math.ceil(+m.slice(5,7)/3), k = freq === 'Q' ? `${y}-Q${q}` : y;
+    const o = map.get(k) || {n:0, s:0}; o.n++; o.s += vals[i]; map.set(k, o);
   });
-  inp.addEventListener('keydown', e => {
-    if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey){ e.preventDefault(); addItem(kind).focus(); }
-    if (e.key === 'Backspace' && !inp.value && $(kind + 'Box').children.length > 1){
-      e.preventDefault(); const prev = row.previousElementSibling || row.nextElementSibling; row.remove(); listChanged();
-      if (prev) prev.querySelector('input').focus();
+  const need = freq === 'Q' ? 3 : 12, labels = [], v = [];
+  map.forEach((o,k) => { if (o.n === need){ labels.push(k); v.push(o.s); } });
+  return {labels, v};
+}
+const lagOf = f => f === 'M' ? 12 : f === 'Q' ? 4 : 1;
+function pctChg(a, b){ return b && isFinite(b) && a !== null ? (a / b - 1) * 100 : null; }
+function startIdx(n, freq){
+  const len = {M:{'1Y':12,'3Y':36,'5Y':60}, Q:{'1Y':4,'3Y':12,'5Y':20}, Y:{'1Y':3,'3Y':3,'5Y':5}}[freq][st.per];
+  return len ? Math.max(0, n - len) : 0;
+}
+function seriesFor(hs, cn, flow){
+  if (!M.length || !has(hs, cn)) return null;
+  const a = agg(monthly(hs, cn, flow), st.freq), lag = lagOf(st.freq);
+  if (!a.labels.length) return null;
+  const yoy = a.v.map((x,i) => i >= lag ? pctChg(x, a.v[i-lag]) : null);
+  const pop = a.v.map((x,i) => i >= 1 ? pctChg(x, a.v[i-1]) : null);
+  const s = startIdx(a.labels.length, st.freq);
+  return {labels: a.labels.slice(s), v: a.v.slice(s), yoy: yoy.slice(s), pop: pop.slice(s)};
+}
+
+/* ---------- format ---------- */
+const div = () => st.unit === 'mn' ? 1000 : 1;
+const dec = () => st.unit === 'mn' ? 1 : 0;
+const uLab = () => st.unit === 'mn' ? 'US$ mn' : 'US$ k';
+function fmtV(v){ if (v === null || v === undefined || !isFinite(v)) return '–'; const x = v / div(); const s = Math.abs(x).toLocaleString('en-US',{minimumFractionDigits:dec(),maximumFractionDigits:dec()}); return x < 0 ? `(${s})` : s; }
+function fmtP(p){ return p === null || !isFinite(p) ? '–' : (p >= 0 ? '+' : '') + p.toFixed(1) + '%'; }
+const cls = p => p === null ? '' : p >= 0 ? 'pos' : 'neg';
+const popName = () => st.freq === 'Q' ? 'QoQ' : 'MoM';
+const perName = () => ({M:'Month', Q:'Quarter', Y:'Year'})[st.freq];
+const numCell = v => v === null || v === undefined || !isFinite(v) ? null : {v: v / div(), d: dec()};
+const pctCell = p => p === null || !isFinite(p) ? null : {v: p, d: 1};
+
+/* ---------- segs ---------- */
+const OPTS = {
+  flow: () => [['exp','Exports'],['imp','Imports'],['bal','Balance']],
+  cn: () => viewCountries().map(c => [c, cnName(c)]),
+  hs: () => viewHs().map(c => [c, hsName(c), c]),
+  per: () => [['1Y','1Y'],['3Y','3Y'],['5Y','5Y'],['All','All']],
+  freq: () => [['M','Monthly'],['Q','Quarterly'],['Y','Annual']],
+  unit: () => [['k','US$ k'],['mn','US$ mn']],
+  cby: () => [['cn','By country'],['hs','By product']],
+  cmode: () => [['amt','Value'],['share','Share %']],
+  metric: () => [['exp','Exports'],['imp','Imports'],['bal','Balance']],
+  dby: () => [['hs','Products as columns'],['cn','Countries as columns']],
+  order: () => [['asc','Oldest first'],['desc','Newest first']]
+};
+function segHtml(opts, cur){ return opts.map(o => `<button type="button" data-v="${esc(o[0])}" class="${o[0] === cur ? 'on' : ''}">${esc(o[1])}${o[2] ? `<small>${esc(o[2])}</small>` : ''}</button>`).join(''); }
+function fix(key, list){ if (!list.includes(st[key]) && list.length) st[key] = list[0]; }
+function syncSegs(){
+  const hs = viewHs(), cn = viewCountries();
+  fix('hs', hs); fix('cn', cn); fix('cpickHs', hs); fix('dpickHs', hs); fix('dpickCn', cn); fix('cpickCn', cn.filter(c => c !== 'ROW'));
+  document.querySelectorAll('.seg[data-k]').forEach(el => { el.innerHTML = segHtml(OPTS[el.dataset.k](), st[el.dataset.k]); });
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('.seg button'); if (!b) return;
+  const seg = b.parentElement;
+  if (seg.dataset.k){ st[seg.dataset.k] = b.dataset.v; st.more = false; }
+  else if (seg.id === 'cPick'){ if (st.cby === 'cn') st.cpickHs = b.dataset.v; else st.cpickCn = b.dataset.v; }
+  else if (seg.id === 'dPick'){ if (st.dby === 'hs') st.dpickCn = b.dataset.v; else st.dpickHs = b.dataset.v; }
+  else return;
+  saveView(); render();
+});
+
+/* ---------- chart ---------- */
+function niceTicks(lo, hi, n){
+  if (hi === lo) hi = lo + 1;
+  const r = (hi - lo) / n, p = 10 ** Math.floor(Math.log10(r)), f = r / p;
+  const step = (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p;
+  const a = Math.floor(lo / step) * step, b = Math.ceil(hi / step) * step, t = [];
+  for (let x = a; x <= b + step / 2; x += step) t.push(+x.toFixed(10));
+  return t;
+}
+const charts = {};
+function noData(id, msg){
+  const host = $(id); charts[id] = null;
+  const svg = host.querySelector('svg'); if (svg) svg.remove();
+  let nd = host.querySelector('.nodata'); if (!nd){ nd = document.createElement('div'); nd.className = 'nodata'; host.append(nd); }
+  nd.textContent = msg; nd.hidden = false;
+}
+function chart(id, cfg){ const nd = $(id).querySelector('.nodata'); if (nd) nd.hidden = true; charts[id] = cfg; drawChart(id); }
+function drawChart(id){
+  const host = $(id), cfg = charts[id]; if (!host || !cfg) return;
+  const W = host.clientWidth, H = host.clientHeight; if (!W) return;
+  const L = cfg.labels, n = L.length, hasLine = !!cfg.line;
+  const ml = 54, mr = hasLine ? 50 : 12, mt = 22, mb = 26, iw = W - ml - mr, ih = H - mt - mb;
+  const sums = L.map((_,i) => cfg.stacks.reduce((a,s) => a + Math.max(0, s.v[i] || 0), 0));
+  const negs = L.map((_,i) => cfg.stacks.reduce((a,s) => a + Math.min(0, s.v[i] || 0), 0));
+  const yt = niceTicks(Math.min(0, ...negs), Math.max(0, ...sums), H < 300 ? 4 : 5);
+  const y0 = yt[0], y1 = yt[yt.length-1], Y = v => mt + ih - (v - y0) / (y1 - y0) * ih;
+  const bw = iw / n, X = i => ml + bw * i + bw / 2, barW = Math.max(1, Math.min(28, bw * .72));
+  let s = '';
+  yt.forEach(t => { s += `<line x1="${ml}" x2="${W-mr}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--line)" stroke-width="${t === 0 ? 1.2 : .6}"/><text x="${ml-8}" y="${Y(t)+4}" text-anchor="end">${esc(cfg.yFmt(t))}</text>`; });
+  s += `<text x="${ml-8}" y="${mt-9}" text-anchor="end">${esc(cfg.yUnit)}</text>`;
+  L.forEach((_,i) => {
+    let up = 0, dn = 0;
+    cfg.stacks.forEach(sk => { const v = sk.v[i] || 0; if (!v) return;
+      const a = v >= 0 ? up : dn, b = a + v; if (v >= 0) up = b; else dn = b;
+      s += `<rect x="${X(i)-barW/2}" y="${Math.min(Y(a),Y(b))}" width="${barW}" height="${Math.max(.5,Math.abs(Y(a)-Y(b)))}" fill="${sk.color}"/>`; });
+  });
+  if (hasLine){
+    const lv = cfg.line.v.filter(v => v !== null && isFinite(v));
+    if (lv.length){
+      const lt = niceTicks(Math.min(0, ...lv), Math.max(...lv), H < 300 ? 4 : 5), l0 = lt[0], l1 = lt[lt.length-1];
+      const LY = v => mt + ih - (v - l0) / (l1 - l0) * ih;
+      lt.forEach(t => { s += `<text x="${W-mr+8}" y="${LY(t)+4}">${t}%</text>`; });
+      s += `<text x="${W-mr+8}" y="${mt-9}">YoY</text>`;
+      let d = '', pen = false;
+      cfg.line.v.forEach((v,i) => { if (v === null || !isFinite(v)){ pen = false; return; } d += `${pen ? 'L' : 'M'}${X(i).toFixed(1)},${LY(v).toFixed(1)}`; pen = true; });
+      s += `<path d="${d}" fill="none" stroke="${cfg.line.color}" stroke-width="2" stroke-linejoin="round"/>`;
+      if (n <= 40) cfg.line.v.forEach((v,i) => { if (v !== null && isFinite(v)) s += `<circle cx="${X(i)}" cy="${LY(v)}" r="2.6" fill="${cfg.line.color}"/>`; });
     }
-  });
-  $(kind + 'Box').append(row); updateDesc(kind, row);
-  return inp;
+  }
+  const every = Math.max(1, Math.ceil(n / Math.max(2, Math.floor(iw / 74))));
+  L.forEach((l,i) => { if ((n - 1 - i) % every === 0) s += `<text x="${X(i)}" y="${H-6}" text-anchor="middle">${esc(l)}</text>`; });
+  s += `<rect x="${ml}" y="${mt}" width="${iw}" height="${ih}" fill="transparent" class="hit"/>`;
+  s += `<line class="cross" x1="0" x2="0" y1="${mt}" y2="${mt+ih}" stroke="var(--mute)" stroke-dasharray="3 3" opacity="0"/>`;
+  let svg = host.querySelector('svg');
+  if (!svg){ svg = document.createElementNS('http://www.w3.org/2000/svg','svg'); host.prepend(svg); }
+  svg.innerHTML = s;
+  const tip = host.querySelector('.tip'), hit = svg.querySelector('.hit'), cross = svg.querySelector('.cross');
+  hit.onmousemove = e => {
+    const r = svg.getBoundingClientRect(), i = Math.max(0, Math.min(n-1, Math.floor((e.clientX - r.left - ml) / bw)));
+    cross.setAttribute('x1', X(i)); cross.setAttribute('x2', X(i)); cross.setAttribute('opacity', .6);
+    tip.innerHTML = `<b>${esc(L[i])}</b><br>` + cfg.tipRows(i).map(esc).join('<br>');
+    tip.style.display = 'block';
+    const tx = X(i) + 14 + tip.offsetWidth > W ? X(i) - 14 - tip.offsetWidth : X(i) + 14;
+    tip.style.left = tx + 'px'; tip.style.top = (mt + 4) + 'px';
+  };
+  hit.onmouseleave = () => { tip.style.display = 'none'; cross.setAttribute('opacity', 0); };
 }
-function setList(kind, vals){ $(kind + 'Box').innerHTML = ''; (vals.length ? vals : ['']).forEach(v => addItem(kind, v)); listChanged(); }
-function getList(kind){ return [...new Set([...$(kind + 'Box').querySelectorAll('input')].map(i => i.value.trim().toUpperCase()).filter(Boolean))]; }
-function listChanged(){
-  const hs = getList('hs'), cn = getList('cn');
-  store.set('ch_hs', JSON.stringify(hs)); store.set('ch_cn', JSON.stringify(cn));
-  $('hsCount').textContent = hs.length ? `${hs.length}개` : '';
-  $('cnCount').textContent = cn.length ? `${cn.length}개` : '';
-  updateCallHint();
+const ro = new ResizeObserver(() => Object.keys(charts).forEach(drawChart));
+['tFig','cFig'].forEach(id => ro.observe($(id)));
+const yFmt = t => { const x = t / div(); return x.toLocaleString('en-US', {maximumFractionDigits: Math.abs(x) < 100 ? 1 : 0}); };
+const nod = () => M.length ? 'No data for this selection yet — press Load.' : 'Pick products and countries above, then press Load.';
+
+/* ---------- trend ---------- */
+const grids = {};
+function renderTrend(){
+  const s = seriesFor(st.hs, st.cn, st.flow), showLine = st.flow !== 'bal';
+  $('tLegend').innerHTML = `<span><i style="background:${PAL[0]}"></i>${esc(FLOW[st.flow])} (${esc(uLab())})</span>` + (showLine ? `<span><i class="ln" style="background:${PAL[1]}"></i>YoY %</span>` : '');
+  if (!s){ noData('tFig', nod()); $('tTable').innerHTML = ''; $('tMore').hidden = true; grids.trend = null; return; }
+  chart('tFig', {labels: s.labels, stacks: [{color: PAL[0], v: s.v}], line: showLine ? {color: PAL[1], v: s.yoy} : null,
+    yUnit: uLab(), yFmt, tipRows: i => [`${FLOW[st.flow]} ${fmtV(s.v[i])}`, `YoY ${fmtP(s.yoy[i])}`, st.freq !== 'Y' ? `${popName()} ${fmtP(s.pop[i])}` : ''].filter(Boolean)});
+  const rows = s.labels.map((l,i) => i).reverse(), lim = st.more ? rows.length : 12, showPop = st.freq !== 'Y';
+  $('tTable').innerHTML = `<thead><tr><th>${perName()}</th><th>${esc(FLOW[st.flow])}<small>${uLab()}</small></th><th>YoY</th>${showPop ? `<th>${popName()}</th>` : ''}</tr></thead><tbody>`
+    + rows.slice(0, lim).map(i => `<tr><td>${esc(s.labels[i])}</td><td>${fmtV(s.v[i])}</td><td class="${cls(s.yoy[i])}">${fmtP(s.yoy[i])}</td>${showPop ? `<td class="${cls(s.pop[i])}">${fmtP(s.pop[i])}</td>` : ''}</tr>`).join('') + '</tbody>';
+  $('tMore').hidden = rows.length <= 12;
+  $('tMore').textContent = st.more ? 'Show less' : `Show all ${rows.length}`;
+  grids.trend = {name: `${st.hs}_${st.cn}`, head: [perName(), `${hsName(st.hs)} ${st.hs} ${FLOW[st.flow]}, ${cnName(st.cn)} (${uLab()})`, 'YoY %', ...(showPop ? [`${popName()} %`] : [])],
+    rows: s.labels.map((l,i) => [l, numCell(s.v[i]), pctCell(s.yoy[i]), ...(showPop ? [pctCell(s.pop[i])] : [])])};
 }
-document.querySelectorAll('[data-add]').forEach(b => b.onclick = () => addItem(b.dataset.add).focus());
-document.querySelectorAll('[data-reset]').forEach(b => b.onclick = () => setList(b.dataset.reset, DEFAULTS[b.dataset.reset]));
-document.querySelectorAll('[data-clear]').forEach(b => b.onclick = () => { setList(b.dataset.clear, []); $(b.dataset.clear + 'Box').querySelector('input').focus(); });
-$('addWorld').onclick = () => {
-  if (getList('cn').includes(WORLD)) return toast('전세계가 이미 있어요');
-  const box = $('cnBox'), empty = [...box.querySelectorAll('input')].find(i => !i.value.trim());
-  if (empty){ empty.value = WORLD; updateDesc('cn', empty.closest('.item')); } else addItem('cn', WORLD);
-  box.prepend([...box.children].find(r => r.querySelector('input').value === WORLD));
-  listChanged();
+$('tMore').onclick = () => { st.more = !st.more; renderTrend(); };
+
+/* ---------- compare ---------- */
+function renderCompare(){
+  const byCn = st.cby === 'cn';
+  let items, tot;
+  if (byCn){
+    $('cPick').innerHTML = segHtml(viewHs().map(c => [c, hsName(c), c]), st.cpickHs);
+    items = viewCountries().filter(c => c !== 'ALL').map(c => ({key:c, name:cnName(c), s:seriesFor(st.cpickHs, c, st.flow)}));
+    tot = seriesFor(st.cpickHs, 'ALL', st.flow);
+  } else {
+    $('cPick').innerHTML = segHtml(viewCountries().filter(c => c !== 'ROW').map(c => [c, cnName(c)]), st.cpickCn);
+    const hs = viewHs(), parent = hs.find(p => hs.some(c => c !== p && c.startsWith(p)));
+    const kids = parent ? hs.filter(c => c !== parent && c.startsWith(parent)) : [];
+    items = kids.map(h => ({key:h, name:`${hsName(h)} ${h}`, s:seriesFor(h, st.cpickCn, st.flow)}));
+    tot = parent ? seriesFor(parent, st.cpickCn, st.flow) : null;
+  }
+  items = items.filter(it => it.s);
+  if (!items.length || !tot){
+    const msg = !M.length ? nod() : byCn ? 'Add World and at least one country, then Load, to compare countries.' : 'Add a parent HS code with its sub-codes (e.g. 3304 and 330410…), then Load, to compare products.';
+    noData('cFig', msg); $('cLegend').innerHTML = ''; $('cTable').innerHTML = ''; grids.compare = null; return;
+  }
+  const labels = tot.labels, last = labels.length - 1, lag = lagOf(st.freq), share = st.cmode === 'share';
+  items.forEach((it,j) => { it.color = it.key === 'ROW' ? PAL[7] : PAL[j % 7]; });
+  $('cLegend').innerHTML = items.map(it => `<span><i style="background:${it.color}"></i>${esc(it.name)}</span>`).join('');
+  const stacks = items.map(it => ({color: it.color, v: it.s.v.map((v,i) => share ? (tot.v[i] ? v / tot.v[i] * 100 * div() : 0) : v)}));
+  chart('cFig', {labels, stacks, line: null, yUnit: share ? '%' : uLab(), yFmt: share ? (t => (t / div()).toFixed(0)) : yFmt,
+    tipRows: i => items.map(it => `${it.name}  ${fmtV(it.s.v[i])}  (${tot.v[i] ? (it.s.v[i] / tot.v[i] * 100).toFixed(1) : '–'}%)`)});
+  const ranked = items.map(it => ({...it, v: it.s.v[last], sh: tot.v[last] ? it.s.v[last] / tot.v[last] * 100 : null, yoy: it.s.yoy[last]})).sort((a,b) => b.v - a.v);
+  const prevSh = it => { const i = last - lag; return i >= 0 && tot.v[i] ? it.s.v[i] / tot.v[i] * 100 : null; };
+  $('cTable').innerHTML = `<thead><tr><th>${esc(labels[last])}</th><th>${esc(FLOW[st.flow])}<small>${uLab()}</small></th><th>YoY</th><th>Share</th><th>Share chg<small>vs last year, %p</small></th></tr></thead><tbody>`
+    + ranked.map(r => { const ps = prevSh(r), d = r.sh !== null && ps !== null ? r.sh - ps : null;
+      return `<tr><td><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:${r.color};margin-right:7px"></i>${esc(r.name)}</td><td>${fmtV(r.v)}</td><td class="${cls(r.yoy)}">${fmtP(r.yoy)}</td><td>${r.sh === null ? '–' : r.sh.toFixed(1) + '%'}</td><td class="${cls(d)}">${d === null ? '–' : (d >= 0 ? '+' : '') + d.toFixed(1)}</td></tr>`; }).join('')
+    + `<tr><td><b>Total</b></td><td><b>${fmtV(tot.v[last])}</b></td><td class="${cls(tot.yoy[last])}">${fmtP(tot.yoy[last])}</td><td>100%</td><td></td></tr></tbody>`;
+  grids.compare = {name: byCn ? `${st.cpickHs}_by_country` : `${st.cpickCn}_by_product`,
+    head: [perName(), ...items.map(it => `${it.name} (${share ? '%' : uLab()})`), `Total (${uLab()})`],
+    rows: labels.map((l,i) => [l, ...items.map(it => share ? (tot.v[i] ? {v: it.s.v[i] / tot.v[i] * 100, d: 1} : null) : numCell(it.s.v[i])), numCell(tot.v[i])])};
+}
+
+/* ---------- table ---------- */
+function renderData(){
+  const byHs = st.dby === 'hs';
+  $('dPick').innerHTML = byHs ? segHtml(viewCountries().map(c => [c, cnName(c)]), st.dpickCn) : segHtml(viewHs().map(c => [c, hsName(c), c]), st.dpickHs);
+  const cols = (byHs ? viewHs().map(h => ({head: h, sub: hsName(h), s: seriesFor(h, st.dpickCn, st.metric)}))
+                     : viewCountries().map(c => ({head: cnName(c), sub: c === 'ROW' ? '' : c === 'ALL' ? '' : c, s: seriesFor(st.dpickHs, c, st.metric)})));
+  const ref = cols.find(c => c.s);
+  if (!ref){ $('dTable').innerHTML = `<tbody><tr><td style="text-align:left;color:var(--mute);padding:24px 0">${esc(nod())}</td></tr></tbody>`; grids.data = null; return; }
+  const labels = ref.s.labels, idx = labels.map((_,i) => i);
+  if (st.order === 'desc') idx.reverse();
+  const metricLab = `${FLOW[st.metric]} (${uLab()})`, scope = byHs ? cnName(st.dpickCn) : `${hsName(st.dpickHs)} ${st.dpickHs}`;
+  $('dTable').innerHTML = `<thead><tr><th>${esc(metricLab)}<small>${esc(scope)}</small></th>${cols.map(c => `<th>${esc(c.head)}<small>${esc(c.sub)}</small></th>`).join('')}</tr></thead><tbody>`
+    + idx.map(i => `<tr><td>${esc(labels[i])}</td>${cols.map(c => `<td>${c.s ? fmtV(c.s.v[i]) : '–'}</td>`).join('')}</tr>`).join('') + '</tbody>';
+  grids.data = {name: byHs ? `${st.dpickCn}_products` : `${st.dpickHs}_countries`,
+    head: [`${metricLab}, ${scope}`, ...cols.map(c => byHs ? `${c.head} ${c.sub}` : c.head)], rows: idx.map(i => [labels[i], ...cols.map(c => c.s ? numCell(c.s.v[i]) : null)])};
+}
+
+/* ---------- copy / excel ---------- */
+let tt;
+function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('show'), 2200); }
+const cellTxt = c => c === null || c === undefined ? '' : typeof c === 'object' ? c.v.toFixed(c.d) : String(c).replace(/[\t\r\n]+/g, ' ');
+function exportRows(g){ return [{bold: true, cells: g.head}, ...g.rows.map(r => ({cells: r})), {cells: ['Source: Korea Customs Service']}]; }
+document.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
+  const g = grids[b.dataset.copy]; if (!g) return toast('Nothing to copy yet');
+  const rows = exportRows(g), text = rows.map(r => r.cells.map(cellTxt).join('\t')).join('\n');
+  const html = '<table>' + rows.map(r => '<tr>' + r.cells.map(c => `<td style="font-family:Roboto;font-size:10pt${r.bold ? ';font-weight:bold' : ''}">${esc(cellTxt(c))}</td>`).join('') + '</tr>').join('') + '</table>';
+  try {
+    if (window.ClipboardItem) await navigator.clipboard.write([new ClipboardItem({'text/plain': new Blob([text], {type:'text/plain'}), 'text/html': new Blob([html], {type:'text/html'})})]);
+    else await navigator.clipboard.writeText(text);
+    toast('Copied — paste into Excel');
+  } catch(e){
+    const ta = $('copyOut'); ta.value = text; ta.focus(); ta.select();
+    let ok = false; try { ok = document.execCommand('copy'); } catch(_){}
+    toast(ok ? 'Copied — paste into Excel' : 'Copy was blocked by the browser');
+  }
+});
+document.querySelectorAll('[data-xlsx]').forEach(b => b.onclick = () => {
+  const g = grids[b.dataset.xlsx]; if (!g) return toast('Nothing to download yet');
+  const blob = buildXlsx(exportRows(g), [12]);
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = `Customs_${g.name}_${M[0] || ''}_${M[M.length-1] || ''}.xlsx`.replace(/[^\w.-]+/g, '_');
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+});
+
+/* ---------- products: toggle list ---------- */
+const hsEl = $('fHs');
+const hsCat = () => [...HS_CAT, ...(custom.hs.length ? [{g:'Added', items: custom.hs.map(c => [c, cache.names[c] || ''])}] : [])];
+function hsSummary(){
+  const list = sel.hs, btn = hsEl.querySelector('.ctl');
+  btn.querySelector('.pv').textContent = list.length ? list.map(hsName).slice(0, 2).join(', ') + (list.length > 2 ? ` +${list.length - 2}` : '') : 'None selected';
+  btn.querySelector('.cnt').textContent = list.length; btn.querySelector('.cnt').hidden = !list.length;
+}
+function hsList(){
+  const q = hsEl.querySelector('.ps input').value.trim().toLowerCase();
+  hsEl.querySelector('.plist').innerHTML = hsCat().map(g => {
+    const rows = g.items.filter(([c, n]) => !q || c.includes(q) || (n || '').toLowerCase().includes(q));
+    if (!rows.length) return '';
+    return `<div class="pg">${esc(g.g)}</div>` + rows.map(([c, n, sub]) =>
+      `<label class="prow${sub ? ' sub' : ''}"><input type="checkbox" class="sw" data-c="${esc(c)}" ${sel.hs.includes(c) ? 'checked' : ''}><code>${esc(c)}</code><span class="nm">${esc(n || '')}</span></label>`).join('');
+  }).join('') || '<div class="pg">No match — add it below</div>';
+}
+function hsOpen(open){
+  hsEl.querySelector('.pop').hidden = !open; hsEl.querySelector('.ctl').setAttribute('aria-expanded', open);
+  if (open){ hsEl.querySelector('.ps input').value = ''; hsList(); hsEl.querySelector('.ps input').focus(); }
+}
+function hsSort(){ const order = hsCat().flatMap(g => g.items.map(i => i[0])); sel.hs.sort((a,b) => order.indexOf(a) - order.indexOf(b)); }
+hsEl.querySelector('.ctl').onclick = () => hsOpen(hsEl.querySelector('.pop').hidden);
+hsEl.querySelector('.ps input').oninput = hsList;
+hsEl.querySelector('.plist').onchange = e => {
+  const c = e.target.dataset.c; if (!c) return;
+  sel.hs = e.target.checked ? [...sel.hs, c] : sel.hs.filter(x => x !== c);
+  hsSort(); selChanged();
 };
-$('cntyOptions').innerHTML = Object.entries(COUNTRIES).map(([c,n]) => `<option value="${c}">${n}</option>`).join('');
+const hsAdd = () => {
+  const inp = hsEl.querySelector('.pfoot input'), v = inp.value.trim();
+  if (!/^\d{4,10}$/.test(v)) return toast('HS code: 4–10 digits');
+  if (!hsCat().some(g => g.items.some(i => i[0] === v))) custom.hs.push(v);
+  if (!sel.hs.includes(v)) sel.hs.push(v);
+  inp.value = ''; hsSort(); hsList(); selChanged();
+};
+hsEl.querySelector('.add').onclick = hsAdd;
+hsEl.querySelector('.pfoot input').onkeydown = e => { if (e.key === 'Enter') hsAdd(); };
+hsEl.querySelector('.clr').onclick = () => { sel.hs = []; hsList(); selChanged(); };
 
-/* ---------- period ---------- */
-function ymToIdx(ym){ return +ym.slice(0,4)*12 + (+ym.slice(4,6) - 1); }
-function idxToYm(i){ const y = Math.floor(i/12), m = i%12 + 1; return String(y) + String(m).padStart(2,'0'); }
-function latestIdx(){ const d = new Date(); return d.getFullYear()*12 + d.getMonth() - 1; }
-function fillPeriod(){
-  const lastYear = Math.floor(latestIdx()/12);
-  let years = ''; for (let y = lastYear; y >= FIRST_YEAR; y--) years += `<option value="${y}">${y}년</option>`;
-  let months = ''; for (let m = 1; m <= 12; m++) months += `<option value="${String(m).padStart(2,'0')}">${m}월</option>`;
-  ['sY','eY'].forEach(id => $(id).innerHTML = years); ['sM','eM'].forEach(id => $(id).innerHTML = months);
+/* ---------- countries: chips + ranked suggestions ---------- */
+const cnIn = $('cnIn'), cnSugg = $('cnSugg');
+let cnItems = [], cnHi = 0;
+function cnChips(){
+  $('cnChips').innerHTML = sel.cn.map(c => `<span class="chip">${esc(cnName(c))}<button type="button" data-rm="${esc(c)}" title="Remove">×</button></span>`).join('');
+  cnIn.placeholder = sel.cn.length ? '+ Add' : '+ Add country';
 }
-function setYm(p, ym){ $(p+'Y').value = ym.slice(0,4); $(p+'M').value = ym.slice(4,6); }
-function getYm(p){ return $(p+'Y').value + $(p+'M').value; }
-function setRange(r){
-  const end = latestIdx(), start = r === 'ytd' ? Math.floor(end/12)*12 : end - (+r - 1);
-  setYm('s', idxToYm(Math.max(start, FIRST_YEAR*12))); setYm('e', idxToYm(end)); updateCallHint();
+function cnShow(){
+  const q = cnIn.value.trim().toLowerCase(), v = cnIn.value.trim().toUpperCase();
+  const match = ([c, n]) => !sel.cn.includes(c) && (!q || c.toLowerCase().includes(q) || n.toLowerCase().includes(q));
+  const world = [['ALL','World (total)']].filter(match), top = CN_TOP.filter(match), other = CN_OTHER.filter(match);
+  const isCustom = /^[A-Z]{2}$/.test(v) && !sel.cn.includes(v) && !CN_ALL.some(x => x[0] === v);
+  cnItems = [...(isCustom ? [[v, `Add code ${v}`]] : []), ...world, ...top, ...other]; cnHi = 0;
+  let i = 0;
+  const btn = (x, rk) => `<button type="button" data-c="${esc(x[0])}" class="${i++ === cnHi ? 'hi' : ''}"><span class="rk">${rk || ''}</span><span>${esc(x[1])}</span><span class="cd">${x[0] === 'ALL' ? '' : esc(x[0])}</span></button>`;
+  let h = '';
+  if (isCustom) h += btn([v, `Add code ${v}`]);
+  h += world.map(x => btn(x)).join('');
+  if (top.length) h += `<div class="pg">Top markets · Korean cosmetics exports 2025</div>` + top.map(x => btn(x, x[2])).join('');
+  if (other.length) h += `<div class="pg">Other countries (A–Z)</div>` + other.map(x => btn(x)).join('');
+  cnSugg.innerHTML = h || '<div class="empty">Type a 2-letter country code to add it</div>';
+  cnSugg.hidden = false;
 }
-document.querySelectorAll('[data-range]').forEach(b => b.onclick = () => setRange(b.dataset.range));
-['sY','sM','eY','eM'].forEach(id => $(id).addEventListener('change', updateCallHint));
+function cnSort(){ const order = [...CN_ALL.map(x => x[0]), ...custom.cn]; sel.cn.sort((a,b) => order.indexOf(a) - order.indexOf(b)); }
+function cnAdd(c){
+  if (!c || sel.cn.includes(c)) return;
+  if (!CN_ALL.some(x => x[0] === c) && !custom.cn.includes(c)) custom.cn.push(c);
+  sel.cn.push(c); cnSort();
+  cnIn.value = ''; cnShow(); selChanged();
+}
+cnIn.onfocus = cnShow; cnIn.oninput = cnShow;
+cnIn.onkeydown = e => {
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp'){
+    e.preventDefault(); cnHi = Math.max(0, Math.min(cnItems.length - 1, cnHi + (e.key === 'ArrowDown' ? 1 : -1)));
+    cnSugg.querySelectorAll('button').forEach((b,i) => { b.classList.toggle('hi', i === cnHi); if (i === cnHi) b.scrollIntoView({block:'nearest'}); });
+  }
+  if (e.key === 'Enter' && cnItems[cnHi]){ e.preventDefault(); cnAdd(cnItems[cnHi][0]); }
+  if (e.key === 'Backspace' && !cnIn.value && sel.cn.length){ sel.cn.pop(); cnShow(); selChanged(); }
+  if (e.key === 'Escape'){ cnSugg.hidden = true; cnIn.blur(); }
+};
+cnSugg.onmousedown = e => { const b = e.target.closest('button'); if (b){ e.preventDefault(); cnAdd(b.dataset.c); } };
+document.querySelector('#fCn .chipbox').onclick = e => {
+  const rm = e.target.closest('[data-rm]');
+  if (rm){ sel.cn = sel.cn.filter(x => x !== rm.dataset.rm); selChanged(); if (!cnSugg.hidden) cnShow(); return; }
+  cnIn.focus();
+};
+cnIn.onblur = () => setTimeout(() => { if (document.activeElement !== cnIn) cnSugg.hidden = true; }, 120);
+document.addEventListener('mousedown', e => { if (!e.target.closest('#fHs')) hsOpen(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') hsOpen(false); });
 
-/* ---------- helpers ---------- */
-function chunks(s,e){
-  const out = []; let a = ymToIdx(s); const b = ymToIdx(e);
-  while (a <= b){ const c = Math.min(a+11, b); out.push([idxToYm(a), idxToYm(c)]); a = c + 1; }
-  return out;
+function selChanged(){ saveSel(); hsSummary(); cnChips(); footer(); render(); }
+
+/* ---------- API key ---------- */
+const getKey = () => store.get('ch_key') || '';
+function keyView(){
+  if (getKey()){ $('keyBox').innerHTML = '<div class="ctl key"><span class="ok">✓ Saved</span><button class="link" type="button" id="keyEdit">Change</button></div>'; $('keyEdit').onclick = keyEditView; }
+  else keyEditView(true);
 }
-function buildTasks(){
-  const hs = getList('hs'), cn = getList('cn'), s = getYm('s'), e = getYm('e');
-  if (ymToIdx(s) > ymToIdx(e)) return [];
-  const tasks = [];
-  for (const [cs, ce] of chunks(s, e)) for (const h of hs) for (const c of cn) tasks.push({s:cs, e:ce, hs:h, c});
-  return tasks;
+function keyEditView(first){
+  $('keyBox').innerHTML = '<div class="ctl key" style="padding:0 0 0 2px"><input id="keyIn" type="password" placeholder="data.go.kr Decoding key" style="border:0;background:none;flex:1;height:32px" autocomplete="off"><button class="link" type="button" id="keySave" style="margin-right:10px">Save</button></div>';
+  const inp = $('keyIn'), save = () => { const v = inp.value.trim(); if (!v) return toast('Paste your data.go.kr key first'); store.set('ch_key', v); keyView(); toast('Key saved in this browser'); };
+  $('keySave').onclick = save; inp.onkeydown = e => { if (e.key === 'Enter') save(); };
+  if (first !== true) inp.focus();
 }
-function updateCallHint(){
-  if (!$('sY').value) return;
-  const n = buildTasks().length;
-  $('callHint').innerHTML = n ? `API ${n.toLocaleString()}회 호출 · <kbd>Ctrl</kbd>+<kbd>Enter</kbd>로 조회` : '';
-}
-function encKey(k){ k = k.trim(); return k.includes('%') ? k : encodeURIComponent(k); }
+
+/* ---------- loading ---------- */
+const encKey = k => k.includes('%') ? k : encodeURIComponent(k);
 function buildUrl(key, t){
   const q = `serviceKey=${encKey(key)}&strtYymm=${t.s}&endYymm=${t.e}&hsSgn=${encodeURIComponent(t.hs)}`;
-  return t.c === WORLD ? `${EP_WORLD}?${q}` : `${EP_COUNTRY}?${q}&cntyCd=${encodeURIComponent(t.c)}`;
+  return t.cn === 'ALL' ? `${EP_WORLD}?${q}` : `${EP_COUNTRY}?${q}&cntyCd=${encodeURIComponent(t.cn)}`;
 }
-function num(v){ const n = parseFloat(String(v ?? '').replace(/,/g,'')); return isFinite(n) ? n : 0; }
-function setStatus(t){ $('status').textContent = t; }
-function setBar(d,n){ $('barFill').style.width = n ? (d/n*100).toFixed(1)+'%' : '0'; }
-function showAlert(kind, html){ const a = $('alert'); a.className = 'alert ' + kind; a.innerHTML = html; }
-function clearAlert(){ const a = $('alert'); a.className = 'alert'; a.innerHTML = ''; }
-function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
-function cName(c){ return COUNTRIES[c] || c; }
-
-/* ---------- fetch ---------- */
-async function fetchOne(t, key){
+const num = v => { const n = parseFloat(String(v ?? '').replace(/,/g, '')); return isFinite(n) ? n : 0; };
+async function fetchOne(key, t){
   let res;
   try { res = await fetch(buildUrl(key, t)); }
-  catch(err){ const e = new Error('네트워크 차단'); e.kind = 'network'; throw e; }
+  catch(err){ const e = new Error('network'); e.kind = 'network'; throw e; }
   const text = await res.text();
   const doc = new DOMParser().parseFromString(text, 'application/xml');
   const parsed = !doc.querySelector('parsererror');
-  // 인증 오류는 HTTP 403 + XML(returnAuthMsg / errMsg)로 오기도 함
   const authEl = parsed && (doc.querySelector('returnAuthMsg') || doc.querySelector('errMsg'));
-  const authTxt = authEl ? authEl.textContent.trim() : (/SERVICE_KEY|SERVICE_ACCESS_DENIED|LIMITED_NUMBER/.test(text) ? (text.match(/[A-Z_]{8,}_ERROR|SERVICE_[A-Z_]+/) || [''])[0] : '');
-  if (authTxt && /KEY|ACCESS|LIMIT|AUTH|REGIST/i.test(authTxt)){
-    const e = new Error(authTxt); e.kind = /LIMIT/.test(authTxt) ? 'limit' : 'auth'; e.world = t.c === WORLD; throw e;
-  }
+  const authTxt = authEl ? authEl.textContent.trim() : (text.match(/SERVICE_[A-Z_]+|LIMITED_NUMBER[A-Z_]*/) || [''])[0];
+  if (authTxt && /KEY|ACCESS|LIMIT|AUTH|REGIST/i.test(authTxt)){ const e = new Error(authTxt); e.kind = /LIMIT/.test(authTxt) ? 'limit' : 'auth'; throw e; }
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  if (!parsed) throw new Error('응답 해석 실패');
+  if (!parsed) throw new Error('Unreadable response');
   const rc = doc.querySelector('resultCode');
-  if (rc && rc.textContent.trim() !== '00'){
-    const msg = doc.querySelector('resultMsg');
-    throw new Error(`API 오류 ${rc.textContent.trim()}: ${msg ? msg.textContent.trim() : ''}`);
-  }
+  if (rc && !/^0+$/.test(rc.textContent.trim())){ const m = doc.querySelector('resultMsg'); throw new Error(`API ${rc.textContent.trim()} ${m ? m.textContent.trim() : ''}`); }
   const out = [];
   doc.querySelectorAll('item').forEach(it => {
     const g = n => { const el = it.getElementsByTagName(n)[0]; return el ? el.textContent.trim() : ''; };
-    const year = g('year');
-    if (!/^\d{4}\.\d{2}$/.test(year)) return; // '총계' 행 제외
-    const world = t.c === WORLD;
-    out.push({
-      period: year.replace('.','-'),
-      cnty: world ? WORLD : (g('statCd') || t.c),
-      cntyNm: world ? '전세계' : (g('statCdCntnKor1') || cName(t.c)),
-      hs: t.hs,                       // 묶음 기준 = 요청한 HS
-      hsDetail: g('hsCd') || t.hs,    // 응답 HS (세부코드일 수 있음)
-      name: g('statKor'),
-      expDlr: num(g('expDlr')), expWgt: num(g('expWgt')), impDlr: num(g('impDlr')), impWgt: num(g('impWgt')),
-      balPayments: num(g('balPayments'))
-    });
+    const y = g('year');
+    if (!/^\d{4}\.\d{2}$/.test(y)) return; // skip 총계 rows
+    out.push({ym: y.replace('.', '-'), exp: num(g('expDlr')), imp: num(g('impDlr')), name: g('statKor'), hsCd: g('hsCd')});
   });
   return out;
 }
-async function runPool(tasks, limit, fn, onProgress){
+function yearChunks(from, to){
+  const out = []; let a = ymIdx(from); const b = ymIdx(to);
+  while (a <= b){ const c = Math.min(a + 11, b); out.push([idxYm(a).replace('-', ''), idxYm(c).replace('-', '')]); a = c + 1; }
+  return out;
+}
+let busy = false;
+async function load(force){
+  if (busy) return;
+  hsOpen(false); cnSugg.hidden = true; showAlert(null);
+  const key = getKey(), from = $('pFrom').value, to = $('pTo').value;
+  if (!key){ keyEditView(); return showAlert('err', 'Enter your data.go.kr API key first.'); }
+  if (!sel.hs.length || !sel.cn.length) return showAlert('err', 'Pick at least one product and one country.');
+  if (!from || !to || ymIdx(from) > ymIdx(to)) return showAlert('err', 'Check the period — the start must be before the end.');
+  store.set('ch2_period', JSON.stringify({from, to}));
+  const samePeriod = cache.from === from && cache.to === to;
+  const keep = force || !samePeriod ? {} : cache.s;
+  const pairs = [];
+  sel.hs.forEach(h => sel.cn.forEach(c => { if (!keep[h + '|' + c]) pairs.push({hs: h, cn: c}); }));
+  const months = monthRange(from, to), idx = Object.fromEntries(months.map((m,i) => [m, i]));
+  const next = {from, to, months, s: {}, names: Object.assign({}, cache.names), at: Date.now()};
+  Object.keys(keep).forEach(k => { const [h, c] = k.split('|'); if (sel.hs.includes(h) && sel.cn.includes(c)) next.s[k] = keep[k]; });
+  const chunks = yearChunks(from, to), tasks = [];
+  pairs.forEach(p => chunks.forEach(([s, e]) => tasks.push({...p, s, e})));
+  if (tasks.length > 1500 && !confirm(`This needs ${tasks.length} API calls (daily limit is 10,000). Continue?`)) return;
+  busy = true; $('loadBtn').disabled = true;
+  const p = $('prog'), bar = p.firstElementChild; p.hidden = !tasks.length; bar.style.width = '0';
+  const acc = {}, failed = new Set(), errors = [];
   let i = 0, done = 0;
-  const worker = async () => { while (i < tasks.length){ const t = tasks[i++]; await fn(t); onProgress(++done, tasks.length); } };
-  await Promise.all(Array.from({length: Math.min(limit, tasks.length)}, worker));
-}
-
-async function run(){
-  if ($('runBtn').disabled) return;
-  clearAlert();
-  const key = currentKey();
-  const hsList = getList('hs'), cList = getList('cn');
-  const bad = [...hsList.filter(v => !validCode('hs', v)), ...cList.filter(v => !validCode('cn', v))];
-  if (!key) return showAlert('err', '인증키를 입력해 주세요.');
-  if (!hsList.length) return showAlert('err', 'HS코드를 하나 이상 입력해 주세요.');
-  if (!cList.length) return showAlert('err', '국가를 하나 이상 입력해 주세요.');
-  if (bad.length) return showAlert('err', `형식이 잘못된 코드가 있어요: ${esc(bad.join(', '))}`);
-  if (ymToIdx(getYm('s')) > ymToIdx(getYm('e'))) return showAlert('err', '시작 시점이 종료 시점보다 늦어요.');
-  if ($('apiKey').value.trim() && $('saveKey').checked){ store.set('ch_key', key); $('apiKey').value = ''; showKeyState(); }
-
-  const tasks = buildTasks();
-  if (tasks.length > 300 && !confirm(`API를 ${tasks.length}번 호출합니다. 계속할까요?`)) return;
-
-  $('runBtn').disabled = true; $('runBtn').textContent = '조회 중…';
-  const collected = [], errors = [];
-  setStatus(`0 / ${tasks.length}`); setBar(0, tasks.length);
-  await runPool(tasks, CONCURRENCY, async t => {
-    try { collected.push(...await fetchOne(t, key)); } catch(err){ errors.push({t, err}); }
-  }, (d, n) => { setStatus(`${d} / ${n}`); setBar(d, n); });
-  $('runBtn').disabled = false; $('runBtn').textContent = '조회';
-
-  const seen = new Map();
-  collected.forEach(r => seen.set([r.period, r.cnty, r.hs, r.hsDetail].join('|'), r));
-  rows = [...seen.values()].sort((a,b) => a.period.localeCompare(b.period) || a.hs.localeCompare(b.hs) || a.cnty.localeCompare(b.cnty));
-  rows.forEach(r => { if (r.name && r.hsDetail === r.hs) apiNames[r.hs] = r.name; });
-  $('hsBox').querySelectorAll('.item').forEach(r => updateDesc('hs', r));
-  lastQuery = {s: getYm('s'), e: getYm('e'), hs: hsList.length, cn: cList.length};
-  setStatus(`완료 · ${rows.length.toLocaleString()}행${errors.length ? ` · 오류 ${errors.length}건` : ''}`);
-
-  if (errors.length){
-    const auth = errors.filter(x => x.err.kind === 'auth');
-    const limit = errors.some(x => x.err.kind === 'limit');
-    const net = errors.filter(x => x.err.kind === 'network').length;
-    if (limit){
-      showAlert('err', '오늘 API 호출 한도(개발계정 하루 10,000건)를 넘었어요. 내일 다시 시도하거나 조회 범위를 줄여 주세요.');
-    } else if (auth.length){
-      const worldAuth = auth.some(x => x.err.world), cntyAuth = auth.some(x => !x.err.world);
-      const msgs = [];
-      if (cntyAuth) msgs.push(`국가별 조회 인증 오류 — 키가 맞는지, data.go.kr에서 <b>관세청_품목별 국가별 수출입실적(GW)</b> 활용신청이 승인됐는지 확인해 주세요.`);
-      if (worldAuth) msgs.push(`전세계 조회 인증 오류 — data.go.kr에서 <b>관세청_품목별 수출입실적(GW)</b>을 따로 활용신청해 주세요 (같은 키로 사용).`);
-      msgs.push('신청 직후엔 반영까지 시간이 걸릴 수 있어요.');
-      showAlert(rows.length ? 'warn' : 'err', msgs.join('<br>'));
-    } else if (net === errors.length && !rows.length){
-      showAlert('err', '관세청 API 응답을 받지 못했어요. 네트워크 상태나 브라우저 직접 호출 차단 여부를 확인해 주세요.');
-    } else {
-      showAlert('warn', `일부 호출 실패 (${errors.length}건):<br>` + errors.slice(0,5).map(x => `${x.t.hs}·${cName(x.t.c)}·${x.t.s}-${x.t.e}: ${esc(x.err.message)}`).join('<br>'));
+  const worker = async () => {
+    while (i < tasks.length){
+      const t = tasks[i++], k = t.hs + '|' + t.cn;
+      try {
+        const rows = await fetchOne(key, t);
+        const a = acc[k] || (acc[k] = [months.map(() => 0), months.map(() => 0)]);
+        rows.forEach(r => { const j = idx[r.ym]; if (j === undefined) return; a[0][j] += r.exp / 1000; a[1][j] += r.imp / 1000; if (r.name && (!r.hsCd || r.hsCd === t.hs) && !next.names[t.hs]) next.names[t.hs] = r.name; });
+      } catch(err){ failed.add(k); errors.push({t, err}); }
+      done++; bar.style.width = (done / tasks.length * 100).toFixed(1) + '%';
+      $('qStat').textContent = `Loading ${done} / ${tasks.length}`;
     }
-  } else if (!rows.length){
-    showAlert('warn', '조회는 성공했지만 해당 조건의 데이터가 없어요.');
+  };
+  await Promise.all(Array.from({length: Math.min(CONCURRENCY, tasks.length)}, worker));
+  Object.keys(acc).forEach(k => { if (!failed.has(k)) next.s[k] = acc[k].map(a => a.map(v => Math.round(v * 1000) / 1000)); });
+  if (samePeriod) failed.forEach(k => { if (cache.s[k]) next.s[k] = cache.s[k]; }); // keep old data when a refresh fails
+  cache = next;
+  if (!store.set('ch2_cache', JSON.stringify(cache))) store.del('ch2_cache');
+  busy = false; $('loadBtn').disabled = false; p.hidden = true;
+  trimMonths(); footer(); render();
+  if (errors.length) reportErrors(errors);
+  else if (tasks.length) toast(`Loaded ${pairs.length} series`);
+  else toast('Already up to date');
+}
+function reportErrors(errors){
+  const limit = errors.some(x => x.err.kind === 'limit');
+  const auth = errors.filter(x => x.err.kind === 'auth');
+  const net = errors.filter(x => x.err.kind === 'network');
+  if (limit) return showAlert('err', 'Daily API limit reached (10,000 calls on a development key). Try again tomorrow or load fewer items.');
+  if (auth.length){
+    const w = auth.some(x => x.t.cn === 'ALL'), c = auth.some(x => x.t.cn !== 'ALL'), msg = [];
+    if (c) msg.push('Country data: key rejected — check the key and that <b>관세청_품목별 국가별 수출입실적(GW)</b> is approved on data.go.kr.');
+    if (w) msg.push('World data: key rejected — apply for <b>관세청_품목별 수출입실적(GW)</b> on data.go.kr (same key).');
+    msg.push('New approvals can take a while to start working.');
+    return showAlert('warn', msg.join('<br>'));
   }
-  render();
+  if (net.length === errors.length) return showAlert('err', 'Could not reach the customs API. Check the connection and try again.');
+  showAlert('warn', `${errors.length} calls failed, e.g. ` + errors.slice(0, 3).map(x => `${esc(x.t.hs)} · ${esc(cnName(x.t.cn))} ${esc(x.t.s)}: ${esc(x.err.message)}`).join('; ') + '. Press Load again to retry them.');
 }
-$('runBtn').onclick = run;
-document.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)){ e.preventDefault(); run(); } });
+function showAlert(kind, html){ const a = $('alert'); a.hidden = !kind; if (kind){ a.className = 'alert ' + kind; a.innerHTML = html; } }
 
-/* ---------- segmented controls ---------- */
-function syncSegs(){
-  document.querySelectorAll('.seg').forEach(seg => seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', ui[seg.dataset.key] === b.dataset.v)));
-  document.querySelectorAll('[data-pivot]').forEach(g => g.classList.toggle('off', ui.view !== 'pivot'));
+/* ---------- footer ---------- */
+function monthsBetween(){ const a = $('pFrom').value, b = $('pTo').value; if (!a || !b) return 12; return Math.max(1, ymIdx(b) - ymIdx(a) + 1); }
+function footer(){
+  const calls = sel.hs.length * sel.cn.length * Math.ceil(monthsBetween() / 12);
+  const lh = loadedHs(), lc = loadedCn();
+  const missing = sel.hs.some(h => sel.cn.some(c => !cache.s[h + '|' + c]));
+  const periodChanged = !!cache.at && (cache.from !== $('pFrom').value || cache.to !== $('pTo').value);
+  const pend = !cache.at ? '' : periodChanged ? 'Period changed — press Load' : missing ? 'New items — press Load' : '';
+  $('qSel').innerHTML = `${sel.hs.length} products × ${sel.cn.length} countries · ${calls.toLocaleString()} API calls for a full load` + (pend ? ` · <span class="pend">${pend}</span>` : '');
+  if (busy) return;
+  if (cache.at){
+    const d = new Date(cache.at), pad = n => String(n).padStart(2, '0');
+    $('qStat').textContent = `Data ${M[0] || '–'} – ${M[M.length-1] || '–'} · loaded ${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    $('refreshAll').hidden = false;
+  } else { $('qStat').textContent = 'Nothing loaded yet'; $('refreshAll').hidden = true; }
 }
-document.querySelectorAll('.seg').forEach(seg => seg.addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
-  ui[seg.dataset.key] = b.dataset.v; store.set('ch_ui', JSON.stringify(ui)); syncSegs(); render();
-}));
+['pFrom','pTo'].forEach(id => $(id).onchange = footer);
+$('loadBtn').onclick = () => load(false);
+$('refreshAll').onclick = () => load(true);
 
-/* ---------- table ---------- */
-function unitDiv(){ return +ui.unit; }
-function unitLabel(){ return {1:'US$', 1000:'US$ k', 1000000:'US$ mn'}[ui.unit]; }
-function decimals(f){ return USD_FIELDS.has(f) ? {1:0, 1000:1, 1000000:2}[ui.unit] : 0; }
-function scale(f, v){ return USD_FIELDS.has(f) ? v / unitDiv() : v; }
-function metricLabel(m){ return USD_FIELDS.has(m) ? `${METRICS[m]} (${unitLabel()})` : METRICS[m]; }
-const cntyOrder = c => c === WORLD ? '' : c;
-
-function getTable(){
-  if (!rows.length) return {table: null, note: ''};
-  if (ui.view === 'long'){
-    const fields = ['expDlr','expWgt','impDlr','impWgt','balPayments'];
-    const headers = ['기간','국가코드','국가','HS코드','품목명', ...fields.map(metricLabel)];
-    const body = rows.map(r => [r.period, r.cnty, r.cntyNm, r.hsDetail, r.name, ...fields.map(f => ({v: scale(f, r[f]), d: decimals(f)}))]);
-    return {table: {headers, sub: [], body, numStart: 5, wrapCol: 4}, note: ''};
-  }
-  const m = ui.metric, g = ui.group;
-  const hasWorld = rows.some(r => r.cnty === WORLD);
-  let src = rows, note = '';
-  if (g === 'hs' || g === 'total'){
-    src = hasWorld ? rows.filter(r => r.cnty === WORLD) : rows.filter(r => r.cnty !== WORLD);
-    note = hasWorld ? '전세계 기준 (관세청 품목별 수출입실적)' : '선택한 국가 합산 기준 — 국가 목록에 "전세계"를 추가하면 전세계 기준으로 바뀌어요.';
-  } else if (g === 'cnty' && rows.length){
-    note = '선택한 HS코드 합산 기준';
-  }
-  const colOf = r => g === 'hs_cnty' ? {k:`${r.hs}|${r.cnty}`, h:r.hs, c:r.cnty}
-                   : g === 'hs' ? {k:r.hs, h:r.hs} : g === 'cnty' ? {k:r.cnty, c:r.cnty} : {k:'T'};
-  const colMap = new Map(); src.forEach(r => { const c = colOf(r); if (!colMap.has(c.k)) colMap.set(c.k, c); });
-  const cols = [...colMap.values()].sort((a,b) => (a.h||'').localeCompare(b.h||'') || cntyOrder(a.c||'').localeCompare(cntyOrder(b.c||'')));
-  const label = c => g === 'total' ? (hasWorld ? '전세계 합계' : '합계')
-                   : g === 'hs' ? c.h : g === 'cnty' ? cName(c.c) : `${c.h} ${c.c === WORLD ? '전세계' : c.c}`;
-  const subLabel = c => (g === 'hs' || g === 'hs_cnty') ? (HS_NAMES[c.h] || apiNames[c.h] || '') : '';
-  const periods = [...new Set(src.map(r => r.period))].sort();
-  const grid = new Map(periods.map(p => [p, new Map()]));
-  src.forEach(r => { const mm = grid.get(r.period), k = colOf(r).k; mm.set(k, (mm.get(k) || 0) + r[m]); });
-  const headers = [`기간 / ${metricLabel(m)}`, ...cols.map(label)];
-  const sub = ['', ...cols.map(subLabel)];
-  const body = periods.map(p => [p, ...cols.map(c => { const v = grid.get(p).get(c.k); return v === undefined ? {v:null} : {v: scale(m, v), d: decimals(m)}; })]);
-  return {table: {headers, sub, body, numStart: 1}, note};
-}
-function isNumCell(c){ return c !== null && typeof c === 'object'; }
-function fmt(c){
-  if (!isNumCell(c)) return esc(c ?? '');
-  if (c.v === null) return '';
-  const s = c.v.toLocaleString('en-US', {minimumFractionDigits: c.d, maximumFractionDigits: c.d});
-  return c.v < 0 ? `(${s.replace('-','')})` : s;
-}
-function raw(c){
-  if (!isNumCell(c)) return String(c ?? '').replace(/[\t\r\n]+/g,' ');
-  return c.v === null ? '' : c.v.toFixed(c.d);
-}
-// 내보내기용: 1행 = 열 제목, 데이터, 마지막 행 = Source
-function exportRows(t){
-  return [{bold: true, cells: t.headers}, ...t.body.map(r => ({cells: r})), {cells: ['Source: Korea Customs Service']}];
-}
-function tsvText(t){ return exportRows(t).map(r => r.cells.map(raw).join('\t')).join('\n'); }
-function htmlTable(t){
-  return '<table>' + exportRows(t).map(r => '<tr>' + r.cells.map(c =>
-    `<td style="font-family:Roboto;font-size:10pt${r.bold ? ';font-weight:bold' : ''}">${esc(raw(c))}</td>`).join('') + '</tr>').join('') + '</table>';
-}
-
-function emptyState(){
-  return `<div class="empty"><b>왼쪽에서 조건을 고르고 조회를 누르세요.</b><br>
-    1. data.go.kr 인증키 입력 (한 번만)<br>2. HS코드·국가·기간 선택 — 국가에 "전세계"를 넣으면 품목 전체 합계<br>
-    3. 결과를 <b>표 복사</b> 후 엑셀에 붙여넣거나 <b>엑셀 다운로드</b></div>`;
-}
+/* ---------- theme, tabs ---------- */
+function applyTheme(){ $('themeBtn').textContent = document.documentElement.dataset.theme === 'light' ? 'Dark' : 'Light'; }
+$('themeBtn').onclick = () => { const r = document.documentElement; r.dataset.theme = r.dataset.theme === 'light' ? 'dark' : 'light'; store.set('ch_theme', r.dataset.theme); applyTheme(); Object.keys(charts).forEach(drawChart); };
+$('tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; st.tab = b.dataset.tab; saveView(); render(); };
 function render(){
-  const {table: t, note} = getTable();
-  $('copyBtn').disabled = $('xlsxBtn').disabled = !t;
-  $('note').textContent = note;
-  $('summary').textContent = lastQuery && rows.length
-    ? `${lastQuery.s.slice(0,4)}.${lastQuery.s.slice(4)} – ${lastQuery.e.slice(0,4)}.${lastQuery.e.slice(4)} · HS ${lastQuery.hs}개 × 국가 ${lastQuery.cn}개 · ${rows.length.toLocaleString()}행` : '';
-  if (!t){ $('tableWrap').innerHTML = emptyState(); $('copyOut').value = ''; return; }
-  const th = t.headers.map((h,i) => `<th class="${i >= t.numStart ? 'n' : ''}">${esc(h)}${t.sub[i] ? `<span class="s">${esc(t.sub[i])}</span>` : ''}</th>`).join('');
-  const tr = t.body.map(r => '<tr>' + r.map((c,i) => `<td class="${i >= t.numStart ? 'n' : ''}${i === t.wrapCol ? ' wrap' : ''}">${fmt(c)}</td>`).join('') + '</tr>').join('');
-  $('tableWrap').innerHTML = `<table><thead><tr>${th}</tr></thead><tbody>${tr}</tbody></table>`;
-  $('copyOut').value = tsvText(t);
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === st.tab));
+  ['trend','compare','data'].forEach(t => $('v-' + t).hidden = t !== st.tab);
+  syncSegs();
+  if (st.tab === 'trend') renderTrend();
+  if (st.tab === 'compare') renderCompare();
+  if (st.tab === 'data') renderData();
+  requestAnimationFrame(() => Object.keys(charts).forEach(drawChart));
 }
-
-$('copyBtn').onclick = async () => {
-  const {table: t} = getTable(); if (!t) return;
-  const text = tsvText(t), html = htmlTable(t);
-  try {
-    if (window.ClipboardItem){
-      await navigator.clipboard.write([new ClipboardItem({'text/plain': new Blob([text], {type:'text/plain'}), 'text/html': new Blob([html], {type:'text/html'})})]);
-    } else { await navigator.clipboard.writeText(text); }
-    toast('복사됨 — 엑셀에 붙여넣으세요');
-  } catch(e){
-    const ta = $('copyOut'); ta.closest('details').open = true; ta.focus(); ta.select();
-    let ok = false; try { ok = document.execCommand('copy'); } catch(_){}
-    toast(ok ? '복사됨 — 엑셀에 붙여넣으세요' : '아래 텍스트를 직접 복사해 주세요');
-  }
-};
-$('xlsxBtn').onclick = () => {
-  const {table: t} = getTable(); if (!t) return;
-  const blob = buildXlsx(exportRows(t), ui.view === 'long' ? [10,9,12,12,40] : [22]);
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `Customs_helper_${lastQuery ? lastQuery.s + '_' + lastQuery.e : 'data'}.xlsx`;
-  document.body.append(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-  toast('엑셀 파일 다운로드');
-};
 
 /* ---------- init ---------- */
 (function init(){
-  const load = kind => { try { const v = JSON.parse(store.get('ch_'+kind)); if (Array.isArray(v) && v.length) return v; } catch(e){} return DEFAULTS[kind]; };
-  fillPeriod(); setRange('12');
-  setList('hs', load('hs')); setList('cn', load('cn'));
-  showKeyState(); syncSegs(); render();
+  const per = store.json('ch2_period', null), d = new Date(), last = idxYm(d.getFullYear() * 12 + d.getMonth() - 1);
+  $('pFrom').value = per && per.from || cache.from || idxYm(ymIdx(last) - 59);
+  $('pTo').value = per && per.to || cache.to || last;
+  trimMonths(); hsSummary(); cnChips(); keyView(); footer(); applyTheme(); render();
 })();
 
 /*XLSX-START*/
@@ -667,6 +873,7 @@ function buildXlsx(rows, widths = []){
   return zipStore(files, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
 }
 /*XLSX-END*/
+}
 </script>
 </body>
 </html>
