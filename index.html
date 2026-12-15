@@ -82,7 +82,8 @@ input:focus{outline:2px solid var(--acc);outline-offset:-1px}
 .sugg .rk{width:18px;text-align:right;color:var(--mute);font-size:12px}
 .sugg .cd{margin-left:auto;font-family:Consolas,"Malgun Gothic",monospace;font-size:12px;color:var(--mute)}
 .sugg .empty{padding:8px 12px;color:var(--mute);font-size:12.5px}
-nav{border-bottom:1px solid var(--line);display:flex;gap:4px;margin-bottom:14px}
+nav{border-bottom:1px solid var(--line);display:flex;gap:4px;margin-bottom:14px;overflow-x:auto;scrollbar-width:none}
+nav button{white-space:nowrap}
 nav button{border:0;background:none;padding:9px 14px;font:inherit;color:var(--mute);cursor:pointer;border-bottom:2px solid transparent}
 nav button:hover{color:var(--ink)}
 nav button.on{color:var(--acc);border-bottom-color:var(--acc);font-weight:600}
@@ -117,6 +118,13 @@ tbody tr:hover td{background:var(--hl)}
 .two{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;align-items:start;margin-top:4px}
 @media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
 #copyOut{position:fixed;left:-9999px;top:0;width:10px;height:10px}
+.card h2{font-size:15px;font-weight:600;margin:0 0 4px}
+.card h3{font-size:13px;font-weight:600;margin:18px 0 6px}
+.sub{color:var(--mute);font-size:12px;margin:0 0 10px}
+.gthead{display:flex;gap:8px 14px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--line);font-size:12px;color:var(--mute)}
+.gthead .link{margin-left:10px;font-size:12px}
+.note{color:var(--mute);font-size:12px;margin-top:8px}
+.tall{max-height:380px;overflow-y:auto}
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--acc);color:#fff;padding:9px 16px;border-radius:6px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:30}
 .toast.show{opacity:1}
 @media(max-width:600px){h1{font-size:24px}th,td{padding:6px 6px}}
@@ -129,7 +137,7 @@ tbody tr:hover td{background:var(--hl)}
 </div></header>
 
 <main class="wrap">
-  <section class="card">
+  <section class="card" id="qCard">
     <div class="q">
       <div class="f" id="fHs">
         <span class="fl">Products (HS code)</span>
@@ -163,6 +171,8 @@ tbody tr:hover td{background:var(--hl)}
     <button data-tab="trend" class="on" type="button">Trend</button>
     <button data-tab="compare" type="button">Compare</button>
     <button data-tab="data" type="button">Table</button>
+    <button data-tab="gt" type="button">Google Trends</button>
+    <button data-tab="sx" type="button">Search vs exports</button>
   </nav>
 
   <section id="v-trend" class="card">
@@ -230,6 +240,58 @@ tbody tr:hover td{background:var(--hl)}
       <button class="btn sm" data-copy="data" type="button">Copy table</button>
       <button class="btn sm" data-xlsx="data" type="button">Download Excel</button>
       <span class="src">Source: Korea Customs Service</span>
+    </div>
+  </section>
+
+  <section id="v-gt" hidden>
+    <div class="card">
+      <div class="gthead"><span id="gtStat">Loading Google Trends data…</span><span><button class="btn sm" id="gtUpBtn" type="button">Upload CSV</button><button class="link" id="gtClear" type="button" hidden>Remove uploads</button><input type="file" id="gtFile" accept=".csv,.txt" multiple hidden></span></div>
+      <div class="alert warn" id="gtAlert" hidden></div>
+      <div class="bar"><div class="seg" data-s="gtP"></div></div>
+      <div class="bar"><div class="seg" data-s="gtG"></div></div>
+      <div class="bar"><div class="seg" data-s="gtR"></div><div class="seg" data-s="gtN"></div><div class="seg" data-s="gtS"></div></div>
+      <div class="sub" id="gtSub"></div>
+      <div class="legend" id="gtLegend"></div>
+      <div class="fig" id="gtFig"><div class="tip"></div></div>
+      <div class="scroll" style="margin-top:14px"><table id="gtTable"></table></div>
+      <div class="tools">
+        <button class="btn sm" data-copy="gt" type="button">Copy data</button>
+        <button class="btn sm" data-xlsx="gt" type="button">Download Excel</button>
+        <span class="src">Source: Google Trends</span>
+      </div>
+    </div>
+    <div class="card" id="gtmCard">
+      <h2>Momentum by brand and region</h2>
+      <div class="sub" id="gtmSub"></div>
+      <div class="bar"><div class="seg" data-s="gtM"></div></div>
+      <div class="scroll"><table id="gtmTable"></table></div>
+      <div class="note">"low base" = the comparison period averaged under 2 index points, where a percentage change means little. Each region has its own scale (100 = that region's peak).</div>
+      <div class="tools">
+        <button class="btn sm" data-copy="gtm" type="button">Copy table</button>
+        <button class="btn sm" data-xlsx="gtm" type="button">Download Excel</button>
+        <span class="src">Source: Google Trends</span>
+      </div>
+    </div>
+  </section>
+
+  <section id="v-sx" class="card" hidden>
+    <h2 id="sxTitle">Search interest and exports</h2>
+    <div class="bar"><div class="seg" data-s="sxC"></div><div class="seg" data-s="sxK"></div></div>
+    <div class="bar"><div class="seg" data-s="sxH"></div></div>
+    <div class="bar"><div class="seg" data-s="sxP"></div><div class="seg" data-k="unit"></div></div>
+    <div class="legend" id="sxLegend"></div>
+    <div class="fig" id="sxFig"><div class="tip"></div></div>
+    <div id="sxMore">
+      <h3 id="sxCorH"></h3>
+      <div class="scroll"><table id="sxCor"></table></div>
+      <div class="note">Pearson r, with the number of months in brackets. Level r is inflated when both series trend up, so read the YoY columns. A higher r under "search earlier" than under "same month" means search moves before exports.</div>
+      <h3>By month</h3>
+      <div class="scroll tall"><table id="sxTable"></table></div>
+    </div>
+    <div class="tools">
+      <button class="btn sm" data-copy="sx" type="button">Copy table</button>
+      <button class="btn sm" data-xlsx="sx" type="button">Download Excel</button>
+      <span class="src">Source: Korea Customs Service, Google Trends</span>
     </div>
   </section>
 </main>
@@ -380,7 +442,7 @@ function syncSegs(){
 document.addEventListener('click', e => {
   const b = e.target.closest('.seg button'); if (!b) return;
   const seg = b.parentElement;
-  if (seg.dataset.k){ st[seg.dataset.k] = b.dataset.v; st.more = false; }
+  if (seg.dataset.k || seg.dataset.s){ st[seg.dataset.k || seg.dataset.s] = b.dataset.v; st.more = false; }
   else if (seg.id === 'cPick'){ if (st.cby === 'cn') st.cpickHs = b.dataset.v; else st.cpickCn = b.dataset.v; }
   else if (seg.id === 'dPick'){ if (st.dby === 'hs') st.dpickCn = b.dataset.v; else st.dpickHs = b.dataset.v; }
   else return;
@@ -407,11 +469,12 @@ function chart(id, cfg){ const nd = $(id).querySelector('.nodata'); if (nd) nd.h
 function drawChart(id){
   const host = $(id), cfg = charts[id]; if (!host || !cfg) return;
   const W = host.clientWidth, H = host.clientHeight; if (!W) return;
-  const L = cfg.labels, n = L.length, hasLine = !!cfg.line;
+  const L = cfg.labels, n = L.length, hasLine = !!cfg.line, lines = cfg.lines || [];
   const ml = 54, mr = hasLine ? 50 : 12, mt = 22, mb = 26, iw = W - ml - mr, ih = H - mt - mb;
   const sums = L.map((_,i) => cfg.stacks.reduce((a,s) => a + Math.max(0, s.v[i] || 0), 0));
   const negs = L.map((_,i) => cfg.stacks.reduce((a,s) => a + Math.min(0, s.v[i] || 0), 0));
-  const yt = niceTicks(Math.min(0, ...negs), Math.max(0, ...sums), H < 300 ? 4 : 5);
+  const lvals = lines.flatMap(l => l.v.filter(v => v !== null && isFinite(v)));
+  const yt = niceTicks(Math.min(0, ...negs, ...lvals), Math.max(0, ...sums, ...lvals), H < 300 ? 4 : 5);
   const y0 = yt[0], y1 = yt[yt.length-1], Y = v => mt + ih - (v - y0) / (y1 - y0) * ih;
   const bw = iw / n, X = i => ml + bw * i + bw / 2, barW = Math.max(1, Math.min(28, bw * .72));
   let s = '';
@@ -423,16 +486,25 @@ function drawChart(id){
       const a = v >= 0 ? up : dn, b = a + v; if (v >= 0) up = b; else dn = b;
       s += `<rect x="${X(i)-barW/2}" y="${Math.min(Y(a),Y(b))}" width="${barW}" height="${Math.max(.5,Math.abs(Y(a)-Y(b)))}" fill="${sk.color}"/>`; });
   });
+  const path = (v, Yf, color, w) => {
+    // the last point is drawn dashed when Google is still counting it (cfg.partial)
+    const cut = cfg.partial ? n - 1 : n; let d = '', pen = false, out = '';
+    v.forEach((x,i) => { if (i >= cut) return; if (x === null || !isFinite(x)){ pen = false; return; } d += `${pen ? 'L' : 'M'}${X(i).toFixed(1)},${Yf(x).toFixed(1)}`; pen = true; });
+    out += `<path d="${d}" fill="none" stroke="${color}" stroke-width="${w}" stroke-linejoin="round"/>`;
+    if (cfg.partial && n > 1 && v[n-1] !== null && v[n-2] !== null && isFinite(v[n-1]) && isFinite(v[n-2]))
+      out += `<path d="M${X(n-2).toFixed(1)},${Yf(v[n-2]).toFixed(1)}L${X(n-1).toFixed(1)},${Yf(v[n-1]).toFixed(1)}" fill="none" stroke="${color}" stroke-width="${w}" stroke-dasharray="3 3"/>`;
+    return out;
+  };
+  lines.forEach(l => { s += path(l.v, Y, l.color, 1.8); });
   if (hasLine){
     const lv = cfg.line.v.filter(v => v !== null && isFinite(v));
     if (lv.length){
       const lt = niceTicks(Math.min(0, ...lv), Math.max(...lv), H < 300 ? 4 : 5), l0 = lt[0], l1 = lt[lt.length-1];
       const LY = v => mt + ih - (v - l0) / (l1 - l0) * ih;
-      lt.forEach(t => { s += `<text x="${W-mr+8}" y="${LY(t)+4}">${t}%</text>`; });
-      s += `<text x="${W-mr+8}" y="${mt-9}">YoY</text>`;
-      let d = '', pen = false;
-      cfg.line.v.forEach((v,i) => { if (v === null || !isFinite(v)){ pen = false; return; } d += `${pen ? 'L' : 'M'}${X(i).toFixed(1)},${LY(v).toFixed(1)}`; pen = true; });
-      s += `<path d="${d}" fill="none" stroke="${cfg.line.color}" stroke-width="2" stroke-linejoin="round"/>`;
+      const lf = cfg.line.fmt || (t => `${t}%`);
+      lt.forEach(t => { s += `<text x="${W-mr+8}" y="${LY(t)+4}">${esc(lf(t))}</text>`; });
+      s += `<text x="${W-mr+8}" y="${mt-9}">${esc(cfg.line.unit || 'YoY')}</text>`;
+      s += path(cfg.line.v, LY, cfg.line.color, 2);
       if (n <= 40) cfg.line.v.forEach((v,i) => { if (v !== null && isFinite(v)) s += `<circle cx="${X(i)}" cy="${LY(v)}" r="2.6" fill="${cfg.line.color}"/>`; });
     }
   }
@@ -455,7 +527,7 @@ function drawChart(id){
   hit.onmouseleave = () => { tip.style.display = 'none'; cross.setAttribute('opacity', 0); };
 }
 const ro = new ResizeObserver(() => Object.keys(charts).forEach(drawChart));
-['tFig','cFig'].forEach(id => ro.observe($(id)));
+['tFig','cFig','gtFig','sxFig'].forEach(id => ro.observe($(id)));
 const yFmt = t => { const x = t / div(); return x.toLocaleString('en-US', {maximumFractionDigits: Math.abs(x) < 100 ? 1 : 0}); };
 const nod = () => M.length ? 'No data for this selection yet — press Load.' : 'Pick products and countries above, then press Load.';
 
@@ -535,7 +607,7 @@ function renderData(){
 let tt;
 function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('show'), 2200); }
 const cellTxt = c => c === null || c === undefined ? '' : typeof c === 'object' ? c.v.toFixed(c.d) : String(c).replace(/[\t\r\n]+/g, ' ');
-function exportRows(g){ return [{bold: true, cells: g.head}, ...g.rows.map(r => ({cells: r})), {cells: ['Source: Korea Customs Service']}]; }
+function exportRows(g){ return [{bold: true, cells: g.head}, ...g.rows.map(r => ({cells: r})), {cells: [`Source: ${g.src || 'Korea Customs Service'}`]}]; }
 document.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
   const g = grids[b.dataset.copy]; if (!g) return toast('Nothing to copy yet');
   const rows = exportRows(g), text = rows.map(r => r.cells.map(cellTxt).join('\t')).join('\n');
@@ -554,7 +626,7 @@ document.querySelectorAll('[data-xlsx]').forEach(b => b.onclick = () => {
   const g = grids[b.dataset.xlsx]; if (!g) return toast('Nothing to download yet');
   const blob = buildXlsx(exportRows(g), [12]);
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-  a.download = `Customs_${g.name}_${M[0] || ''}_${M[M.length-1] || ''}.xlsx`.replace(/[^\w.-]+/g, '_');
+  a.download = (g.file ? `${g.file}.xlsx` : `Customs_${g.name}_${M[0] || ''}_${M[M.length-1] || ''}.xlsx`).replace(/[^\w.-]+/g, '_');
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 });
 
@@ -785,17 +857,305 @@ function footer(){
 $('loadBtn').onclick = () => load(false);
 $('refreshAll').onclick = () => load(true);
 
+/* ---------- Google Trends ---------- */
+// Raw panels (one per Google download or request) come from data/trends.json (updated weekly by
+// .github/workflows/trends.yml) and from CSV files uploaded in this browser (localStorage gt_up).
+// Weekly panels also give monthly averages; downloads of the same panel, region and granularity are
+// joined: the newest is the base and terms it lacks are added through a term both share (Medicube first).
+const GT_PANELS = [['K-beauty brands','medicube'],['K-beauty','k-beauty'],['K-culture','korean drama']];
+const GT_ANCHOR = 'medicube';
+const GT_GEO = {'':'Worldwide', WW:'Worldwide', WORLDWIDE:'Worldwide', WORLD:'Worldwide', US:'US', 'UNITED STATES':'US', GB:'UK', UK:'UK', 'UNITED KINGDOM':'UK',
+  DE:'Germany', GERMANY:'Germany', FR:'France', FRANCE:'France', JP:'Japan', JAPAN:'Japan', KR:'Korea', KOREA:'Korea', 'SOUTH KOREA':'Korea',
+  '미국':'US', '영국':'UK', '독일':'Germany', '프랑스':'France', '일본':'Japan', '대한민국':'Korea', '한국':'Korea', '전 세계':'Worldwide', '전세계':'Worldwide'};
+const GT_ORDER = ['Worldwide','US','UK','Germany','France','Japan','Korea'];
+const GT_GRAN = {month:'Monthly', week:'Weekly', day:'Daily'};
+const GT_RANGE = {month:[['All','All'],['36','3Y'],['24','2Y'],['12','1Y']], week:[['All','All'],['104','2Y'],['52','1Y'],['26','6M']], day:[['All','All'],['60','60D'],['30','30D'],['14','14D']]};
+const GT = {json: null, err: '', up: store.json('gt_up', []), panels: []};
+Object.entries({gtP:'K-beauty brands', gtG:'US', gtR:'month', gtN:'All', gtS:'raw', gtM:'y', sxC:'US', sxK:'kb', sxH:'3304', sxP:'All'}).forEach(([k, v]) => { if (!(k in st)) st[k] = v; });
+
+/*GT-PARSE-START*/
+function csvRows(t){
+  const rows = []; let r = [], f = '', q = false;
+  for (let i = 0; i < t.length; i++){
+    const c = t[i];
+    if (q){ if (c === '"'){ if (t[i+1] === '"'){ f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true;
+    else if (c === ',' || c === '\t'){ r.push(f); f = ''; }
+    else if (c === '\n'){ r.push(f); rows.push(r); r = []; f = ''; }
+    else if (c !== '\r') f += c;
+  }
+  if (f || r.length){ r.push(f); rows.push(r); }
+  return rows;
+}
+const pad2 = x => String(x).padStart(2, '0');
+function gtDate(s){
+  s = String(s || '').trim();
+  const m = s.match(/^(\d{4})\s*[-./]\s*(\d{1,2})(?:\s*[-./]\s*(\d{1,2}))?\.?$/);
+  if (m) return m[1] + '-' + pad2(m[2]) + (m[3] ? '-' + pad2(m[3]) : '');
+  if (/^[A-Za-z]{3,9}\.? \d{1,2}, \d{4}$/.test(s)){ const d = new Date(s + ' 12:00'); if (!isNaN(d)) return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`; }
+  return null;
+}
+const dayNum = d => Date.UTC(+d.slice(0,4), +d.slice(5,7) - 1, +d.slice(8,10)) / 864e5;
+const dayStr = n => new Date(n * 864e5).toISOString().slice(0, 10);
+// one Google Trends CSV (new or Classic trends.google.com) -> raw panel
+function gtParse(text, fname, mtime){
+  const rows = csvRows(String(text).replace(/^﻿/, ''));
+  let hi = -1;
+  for (let i = 0; i < rows.length - 1; i++) if (rows[i].length >= 2 && gtDate(rows[i+1][0])){ hi = i; break; }
+  if (hi < 0) throw new Error('not a Google Trends CSV (no date column)');
+  const terms = [], geos = [];
+  rows[hi].slice(1).forEach(h => { const m = String(h).match(/^(.*?):\s*\((.*)\)\s*$/); terms.push((m ? m[1] : String(h)).trim()); if (m) geos.push(m[2].trim()); });
+  while (terms.length && !terms[terms.length-1]) terms.pop();
+  if (!terms.length) throw new Error('no search terms');
+  const fm = String(fname).match(/time_series_([A-Za-z\-]+)_(\d{8})-(\d{4})_(\d{8})-(\d{4})/);
+  const code = geos.length && geos.every(g => g === geos[0]) ? geos[0] : fm ? fm[1] : '';
+  const geo = GT_GEO[code.toUpperCase()] || GT_GEO[code] || code || 'Unknown';
+  const t = new Date(mtime || Date.now());
+  const asof = fm ? `${fm[4].slice(0,4)}-${fm[4].slice(4,6)}-${fm[4].slice(6)}` : `${t.getFullYear()}-${pad2(t.getMonth()+1)}-${pad2(t.getDate())}`;
+  const stamp = fm ? fm[4] + fm[5] + '00' : asof.replace(/-/g, '') + pad2(t.getHours()) + pad2(t.getMinutes()) + pad2(t.getSeconds());
+  let dates = [];
+  const series = terms.map(n => ({name: n, v: []}));
+  rows.slice(hi + 1).forEach(r => {
+    const d = gtDate(r[0]); if (!d) return;
+    dates.push(d);
+    terms.forEach((_, k) => { const c = String(r[k+1] ?? '').trim(); series[k].v.push(c === '' ? null : c.startsWith('<') ? 0.5 : (isFinite(+c) ? +c : null)); });
+  });
+  if (dates.length < 2) throw new Error('fewer than 2 dates');
+  let gran = 'month';
+  if (dates[0].length === 10){ const gap = dayNum(dates[1]) - dayNum(dates[0]); gran = gap <= 1 ? 'day' : gap <= 8 ? 'week' : 'month'; }
+  if (gran === 'month') dates = dates.map(d => d.slice(0, 7));
+  const last = dates[dates.length-1];
+  const partial = gran === 'month' ? last === asof.slice(0, 7) : gran === 'week' ? dayStr(dayNum(last) + 6) >= asof : last >= asof;
+  return {id: `up|${fname}|${stamp}`, src: 'upload', file: fname, geo, code: code || geo, gran, asof, stamp, partial, dates, series};
+}
+/*GT-PARSE-END*/
+
+function gtWeekToMonth(p){
+  const months = [], sums = {};
+  p.dates.forEach((d, i) => {
+    const m = d.slice(0, 7);
+    if (!sums[m]){ if (!months.length && +d.slice(8, 10) > 7) return; months.push(m); sums[m] = p.series.map(() => [0, 0]); } // first month only when its first week is in
+    p.series.forEach((s, k) => { const v = s.v[i]; if (v !== null && v !== undefined){ sums[m][k][0] += v; sums[m][k][1]++; } });
+  });
+  if (months.length < 2) return null;
+  const last = p.dates[p.dates.length-1], full = dayStr(dayNum(last) + 6).slice(0, 7) !== months[months.length-1];
+  return {...p, id: p.id + '|m', gran: 'month', derived: true, dates: months, partial: p.partial || !full,
+    series: p.series.map((s, k) => ({name: s.name, v: months.map(m => sums[m][k][1] ? Math.round(sums[m][k][0] / sums[m][k][1] * 10) / 10 : null)}))};
+}
+function gtBuild(){
+  const raw = [...((GT.json && GT.json.panels) || []), ...GT.up], all = [];
+  raw.forEach(p => { all.push(p); if (p.gran === 'week'){ const m = gtWeekToMonth(p); if (m) all.push(m); } });
+  const groups = new Map();
+  all.forEach(p => {
+    const low = p.series.map(s => s.name.toLowerCase()), r = GT_PANELS.findIndex(x => low.includes(x[1]));
+    const title = r >= 0 ? GT_PANELS[r][0] : p.series.slice(0, 3).map(s => s.name).join(' / ') + (p.series.length > 3 ? ' …' : '');
+    const k = `${title}|${p.geo}|${p.gran}`;
+    if (!groups.has(k)) groups.set(k, {title, rank: r >= 0 ? r : GT_PANELS.length, geo: p.geo, gran: p.gran, ps: []});
+    groups.get(k).ps.push(p);
+  });
+  const out = [];
+  groups.forEach(g => {
+    // newest download first; on the same day a direct monthly file beats one averaged from weeks
+    g.ps.sort((a, b) => (b.stamp.slice(0, 8) > a.stamp.slice(0, 8) ? 1 : b.stamp.slice(0, 8) < a.stamp.slice(0, 8) ? -1 : 0)
+      || (a.derived ? 1 : 0) - (b.derived ? 1 : 0) || (b.stamp > a.stamp ? 1 : b.stamp < a.stamp ? -1 : 0) || b.series.length - a.series.length);
+    const base = g.ps[0], dates = base.dates.slice(), series = base.series.map(s => ({name: s.name, v: s.v.slice()})), files = [base.file];
+    g.ps.slice(1).forEach(q => {
+      const have = new Map(series.map(s => [s.name.toLowerCase(), s])), add = q.series.filter(s => !have.has(s.name.toLowerCase()));
+      if (!add.length) return;
+      const qv = new Map(q.series.map(s => [s.name.toLowerCase(), s.v])), pos = new Map(q.dates.map((d, i) => [d, i]));
+      const common = [...have.keys()].filter(n => qv.has(n)).sort((a, b) => (b === GT_ANCHOR) - (a === GT_ANCHOR));
+      let f = null;
+      for (const n of common){
+        let a = 0, b = 0;
+        dates.forEach((d, i) => { const j = pos.get(d), x = have.get(n).v[i], y = j === undefined ? null : qv.get(n)[j]; if (x !== null && y !== null && x !== undefined && y !== undefined){ a += x; b += y; } });
+        if (a > 0 && b > 0){ f = a / b; break; }
+      }
+      if (f === null) return;
+      add.forEach(s => series.push({name: s.name, v: dates.map(d => { const j = pos.get(d); return j === undefined || s.v[j] === null ? null : s.v[j] * f; })}));
+      files.push(q.file);
+    });
+    if (files.length > 1){
+      const top = Math.max(0, ...series.flatMap(s => s.v.filter(v => v !== null)));
+      if (top > 0) series.forEach(s => { s.v = s.v.map(v => v === null ? null : Math.round(v * 1000 / top) / 10); });
+    }
+    out.push({title: g.title, rank: g.rank, geo: g.geo, gran: g.gran, asof: base.asof, partial: base.partial, derived: !!base.derived,
+      src: base.src, dates, series, files, note: files.length > 1 ? `${files.length} downloads joined through Medicube` : ''});
+  });
+  const go = g => { const i = GT_ORDER.indexOf(g); return i < 0 ? 99 : i; };
+  GT.panels = out.sort((a, b) => a.rank - b.rank || (a.title < b.title ? -1 : a.title > b.title ? 1 : 0) || go(a.geo) - go(b.geo) || (a.geo < b.geo ? -1 : 1));
+}
+async function gtLoad(){
+  try {
+    const r = await fetch('data/trends.json', {cache: 'no-cache'});
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    GT.json = await r.json();
+  } catch(e){ GT.err = 'Could not load data/trends.json (' + e.message + ').'; }
+  gtBuild(); render();
+}
+const gtFind = (title, geo, gran) => GT.panels.find(p => p.title === title && p.geo === geo && p.gran === gran);
+const gtFull = p => p.dates.length - (p.partial ? 1 : 0);
+const gtFmt = (v, d) => v === null || v === undefined || !isFinite(v) ? '–' : v.toFixed(d);
+const gtSeg = (key, opts) => { const el = document.querySelector(`.seg[data-s="${key}"]`); fix(key, opts.map(o => o[0])); el.innerHTML = segHtml(opts, st[key]); };
+const avgOf = (v, a, b) => { let s = 0, k = 0; for (let i = a; i <= b; i++) if (i >= 0 && v[i] !== null && v[i] !== undefined){ s += v[i]; k++; } return k === b - a + 1 && k ? s / k : null; };
+
+function gtStatus(){
+  const asof = GT.panels.map(p => p.asof).sort().pop(), up = GT.up.length, upd = GT.json && GT.json.updated;
+  $('gtStat').textContent = GT.err && !GT.panels.length ? GT.err
+    : `Data to ${asof || '–'} · ` + (upd ? `automatic update ${upd}` : 'automatic weekly update not run yet') + (up ? ` · ${up} uploaded file${up > 1 ? 's' : ''} in this browser` : '');
+  $('gtClear').hidden = !up;
+}
+function renderGt(){
+  gtStatus();
+  const T = GT.panels;
+  if (!T.length){
+    ['gtP','gtG','gtR','gtN','gtS','gtM'].forEach(k => { document.querySelector(`.seg[data-s="${k}"]`).innerHTML = ''; });
+    noData('gtFig', GT.json || GT.err ? 'No Google Trends data yet. Upload CSV files downloaded from trends.google.com.' : 'Loading…');
+    $('gtLegend').innerHTML = ''; $('gtSub').textContent = ''; $('gtTable').innerHTML = ''; $('gtmCard').hidden = true; grids.gt = grids.gtm = null; return;
+  }
+  const uniq = a => [...new Set(a)];
+  gtSeg('gtP', uniq(T.map(p => p.title)).map(t => [t, t]));
+  gtSeg('gtG', uniq(T.filter(p => p.title === st.gtP).map(p => p.geo)).map(g => [g, g]));
+  gtSeg('gtR', ['month','week','day'].filter(g => gtFind(st.gtP, st.gtG, g)).map(g => [g, GT_GRAN[g]]));
+  gtSeg('gtN', GT_RANGE[st.gtR]);
+  gtSeg('gtS', st.gtR === 'day' ? [['raw','No smoothing'],['ma','7D average']] : []);
+  const p = gtFind(st.gtP, st.gtG, st.gtR), N = p.dates.length, n = gtFull(p), from = st.gtN === 'All' ? 0 : Math.max(0, N - +st.gtN);
+  const ma = st.gtR === 'day' && st.gtS === 'ma', sm = v => ma ? v.map((x, i) => { const a = v.slice(Math.max(0, i - 6), i + 1).filter(y => y !== null); return i >= 6 && a.length ? a.reduce((s, y) => s + y, 0) / a.length : null; }) : v;
+  const lab = p.dates.slice(from), cols = p.series.map((s, k) => ({name: s.name, color: PAL[k % PAL.length], v: sm(s.v).slice(from)}));
+  $('gtSub').textContent = `${p.geo} · ${GT_GRAN[p.gran]} · ${p.dates[from]} to ${p.dates[N-1]} · index, 100 = peak in this panel and region` + (p.derived ? ' · monthly average of weekly data' : '') + (p.note ? ` · ${p.note}` : '') + (p.partial ? ` · latest point incomplete (data to ${p.asof})` : '');
+  $('gtLegend').innerHTML = cols.map(c => `<span><i class="ln" style="background:${c.color}"></i>${esc(c.name)}</span>`).join('');
+  const dec = cols.some(c => c.v.some(v => v !== null && v % 1)) ? 1 : 0;
+  chart('gtFig', {labels: lab, stacks: [], lines: cols, partial: p.partial && !ma, yUnit: 'Index', yFmt: t => String(t),
+    tipRows: i => cols.map(c => `${c.name}  ${gtFmt(c.v[i], dec)}`)});
+  let head, rows;
+  if (p.gran === 'day'){
+    head = ['Search term', 'Last 7D average', 'vs prior 7D', 'vs 4W ago'];
+    const ch = (a, b) => b !== null && b < 2 ? 'low' : pctChg(a, b);
+    rows = p.series.map(s => { const a = avgOf(s.v, n - 7, n - 1); return [s.name, a, ch(a, avgOf(s.v, n - 14, n - 8)), ch(a, avgOf(s.v, n - 35, n - 29))]; });
+  } else {
+    const k = p.gran === 'month' ? [1, 3, 12] : [1, 4, 52];
+    head = ['Search term', `Latest (${p.dates[n-1]})`, ...(p.gran === 'month' ? ['MoM', 'vs 3M ago', 'YoY'] : ['WoW', 'vs 4W ago', 'YoY'])];
+    rows = p.series.map(s => [s.name, s.v[n-1], ...k.map(x => n - 1 - x < 0 ? null : s.v[n-1-x] !== null && s.v[n-1-x] < 2 ? 'low' : pctChg(s.v[n-1], s.v[n-1-x]))]);
+  }
+  rows.sort((a, b) => (b[1] || 0) - (a[1] || 0));
+  const lowBase = '<td style="color:var(--mute)">low base</td>';
+  $('gtTable').innerHTML = `<thead><tr>${head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>`
+    + rows.map(r => `<tr><td><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:${cols.find(c => c.name === r[0]).color};margin-right:7px"></i>${esc(r[0])}</td><td>${gtFmt(r[1], p.gran === 'day' || dec ? 1 : 0)}</td>${r.slice(2).map(x => x === 'low' ? lowBase : `<td class="${cls(x)}">${fmtP(x)}</td>`).join('')}</tr>`).join('') + '</tbody>';
+  const ymd = d => d.length === 7 ? d + '-01' : d;
+  grids.gt = {src: 'Google Trends', file: `GoogleTrends_${p.title}_${p.geo}_${GT_GRAN[p.gran]}_${lab[0]}_${lab[lab.length-1]}`,
+    head: [p.gran === 'month' ? 'Month' : p.gran === 'week' ? 'Week starting' : 'Date', ...cols.map(c => `${c.name} (index, 100 = peak)` + (ma ? ', 7D average' : ''))],
+    rows: lab.map((d, i) => [ymd(d), ...cols.map(c => c.v[i] === null || c.v[i] === undefined ? null : {v: c.v[i], d: ma || dec ? 1 : 0})])};
+  renderGtm();
+}
+function renderGtm(){
+  const BT = GT_PANELS[0][0], gs = GT.panels.filter(p => p.title === BT && p.gran === 'month').map(p => p.geo);
+  $('gtmCard').hidden = !gs.length; if (!gs.length){ grids.gtm = null; return; }
+  gtSeg('gtM', [['y','3M average, YoY'],['q','3M average vs prior 3M'],['l','3M average index']]);
+  const names = []; gs.forEach(g => gtFind(BT, g, 'month').series.forEach(s => { if (!names.includes(s.name)) names.push(s.name); }));
+  const val = (nm, g) => { const p = gtFind(BT, g, 'month'), s = p.series.find(x => x.name === nm); if (!s) return null; const n = gtFull(p);
+    return {a: avgOf(s.v, n - 3, n - 1), b: st.gtM === 'y' ? avgOf(s.v, n - 15, n - 13) : avgOf(s.v, n - 6, n - 4)}; };
+  const cell = x => { if (!x || x.a === null) return null; if (st.gtM === 'l') return {v: x.a, d: 1}; if (x.b === null) return null; if (x.b < 2) return 'low base'; return {v: pctChg(x.a, x.b), d: 1}; };
+  const key = nm => { const x = val(nm, gs[0]); return x && x.a !== null ? x.a : -1; };
+  names.sort((a, b) => key(b) - key(a));
+  const p0 = gtFind(BT, gs[0], 'month'), n0 = gtFull(p0), span = `${p0.dates[n0-3]} to ${p0.dates[n0-1]}`;
+  $('gtmSub').textContent = st.gtM === 'y' ? `Monthly search interest, average of ${span} against the same three months a year earlier.`
+    : st.gtM === 'q' ? `Monthly search interest, average of ${span} against the three months before.` : `Average monthly index over ${span}.`;
+  const rows = names.map(nm => [nm, ...gs.map(g => cell(val(nm, g)))]);
+  $('gtmTable').innerHTML = `<thead><tr><th>Brand</th>${gs.map(g => `<th>${esc(g)}</th>`).join('')}</tr></thead><tbody>`
+    + rows.map(r => `<tr><td>${esc(r[0])}</td>${r.slice(1).map(c => c === null ? '<td>–</td>' : typeof c === 'string' ? `<td style="color:var(--mute)">${c}</td>` : st.gtM === 'l' ? `<td>${c.v.toFixed(1)}</td>` : `<td class="${cls(c.v)}">${fmtP(c.v)}</td>`).join('')}</tr>`).join('') + '</tbody>';
+  const unit = st.gtM === 'l' ? ' (index)' : st.gtM === 'y' ? ' (3M avg YoY, %)' : ' (3M avg vs prior 3M, %)';
+  grids.gtm = {src: 'Google Trends', file: `GoogleTrends_brand_momentum_${p0.dates[n0-1]}`, head: ['Brand', ...gs.map(g => g + unit)], rows};
+}
+$('gtUpBtn').onclick = () => $('gtFile').click();
+$('gtFile').onchange = async e => {
+  const files = [...e.target.files]; e.target.value = '';
+  let added = 0; const bad = [];
+  for (const f of files){
+    try {
+      const buf = await f.arrayBuffer();
+      let text; try { text = new TextDecoder('utf-8', {fatal: true}).decode(buf); } catch(_){ text = new TextDecoder('euc-kr').decode(buf); }
+      const p = gtParse(text, f.name, f.lastModified);
+      const same = GT.up.findIndex(q => q.file === p.file && q.stamp === p.stamp);
+      if (same >= 0) GT.up.splice(same, 1);
+      GT.up.push(p); added++;
+    } catch(err){ bad.push(`${f.name}: ${err.message}`); }
+  }
+  if (!store.set('gt_up', JSON.stringify(GT.up))) bad.push('Browser storage is full: the files work until the page is closed');
+  gtBuild(); render();
+  const al = $('gtAlert'); al.hidden = !bad.length; al.innerHTML = bad.map(esc).join('<br>');
+  toast(added ? `Added ${added} file${added > 1 ? 's' : ''}` : 'No file added');
+};
+$('gtClear').onclick = () => { $('gtAlert').hidden = true; GT.up = []; store.del('gt_up'); gtBuild(); render(); toast('Uploaded files removed'); };
+
+/* ---------- search vs exports ---------- */
+const SX_GEO = {ALL:'Worldwide', US:'US', GB:'UK', DE:'Germany', FR:'France', JP:'Japan'};
+function pearson(x, y){
+  const n = x.length; if (n < 3) return null;
+  const mx = x.reduce((s, v) => s + v, 0) / n, my = y.reduce((s, v) => s + v, 0) / n; let c = 0, a = 0, b = 0;
+  for (let i = 0; i < n; i++){ c += (x[i] - mx) * (y[i] - my); a += (x[i] - mx) ** 2; b += (y[i] - my) ** 2; }
+  return a > 0 && b > 0 ? c / Math.sqrt(a * b) : null;
+}
+function corLag(x, y, lag){ const xs = [], ys = []; y.forEach((v, i) => { const j = i - lag; if (j >= 0 && v !== null && x[j] !== null && isFinite(v) && isFinite(x[j])){ xs.push(x[j]); ys.push(v); } }); return [pearson(xs, ys), xs.length]; }
+// search series on the customs months M (incomplete last month left out)
+function sxSearch(kind, geo){
+  const on = (d, v) => M.map(m => { const k = d.indexOf(m); return k < 0 || v[k] === null || v[k] === undefined ? null : v[k]; });
+  if (kind === 'kb'){ const p = gtFind('K-beauty', geo, 'month'); if (!p) return null; const n = gtFull(p); return on(p.dates.slice(0, n), p.series[0].v); }
+  const p = gtFind('K-culture', geo, 'month'); if (!p) return null;
+  // K-culture index: each term rebased to its own average = 100, then averaged with equal weight
+  const n = gtFull(p), parts = p.series.map(s => { const a = s.v.slice(0, n).filter(v => v !== null), m = a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0; return s.v.map(v => v === null || !m ? null : v / m * 100); });
+  return on(p.dates.slice(0, n), p.dates.map((_, i) => { const a = parts.map(v => v[i]); return a.every(v => v !== null) ? a.reduce((x, y) => x + y, 0) / a.length : null; }));
+}
+const SX_K = [['kb','K-beauty search'],['kc','K-culture index']];
+function renderSx(){
+  const msg = t => { noData('sxFig', t); $('sxMore').hidden = true; $('sxLegend').innerHTML = ''; grids.sx = null; ['sxC','sxK','sxH','sxP'].forEach(k => { document.querySelector(`.seg[data-s="${k}"]`).innerHTML = ''; }); };
+  if (!GT.panels.length) return msg(GT.json || GT.err ? 'No Google Trends data yet (see the Google Trends tab).' : 'Loading Google Trends data…');
+  if (!M.length) return msg('Load exports first: pick a product (e.g. Cosmetics 3304) and World, US, Japan, UK, Germany or France above, then press Load.');
+  const hs = viewHs(), cns = ['ALL', ...viewCountries(false)].filter(c => SX_GEO[c] && (gtFind('K-beauty', SX_GEO[c], 'month') || gtFind('K-culture', SX_GEO[c], 'month')) && hs.some(h => has(h, c)));
+  if (!cns.length) return msg('No loaded country has Google Trends data. Add World, US, Japan, UK, Germany or France above and press Load.');
+  gtSeg('sxC', cns.map(c => [c, c === 'ALL' ? 'World / Worldwide search' : cnName(c)]));
+  gtSeg('sxK', SX_K.filter(k => sxSearch(k[0], SX_GEO[st.sxC])));
+  gtSeg('sxH', hs.filter(h => has(h, st.sxC)).map(h => [h, hsName(h), h]));
+  gtSeg('sxP', [['1Y','1Y'],['3Y','3Y'],['All','All']]);
+  const geo = SX_GEO[st.sxC], sv = sxSearch(st.sxK, geo), e = monthly(st.sxH, st.sxC, 'exp'), kn = SX_K.find(k => k[0] === st.sxK)[1];
+  if (!sv) return msg(`No ${kn} data for ${geo}.`);
+  let s0 = sv.findIndex((x, i) => x !== null && e[i] !== null); if (s0 < 0) s0 = 0;
+  if (st.sxP !== 'All') s0 = Math.max(s0, M.length - (st.sxP === '1Y' ? 12 : 36));
+  const dest = st.sxC === 'ALL' ? 'total exports' : `exports to ${cnName(st.sxC)}`;
+  $('sxTitle').textContent = `${kn} (${geo}) and Korea's ${hsName(st.sxH)} ${dest}`;
+  const lab = M.slice(s0), ev = e.slice(s0), svv = sv.slice(s0), sd = st.sxK === 'kc' ? 1 : 0;
+  $('sxLegend').innerHTML = `<span><i style="background:${PAL[0]}"></i>Exports (${esc(uLab())})</span><span><i class="ln" style="background:${PAL[1]}"></i>${esc(kn)}, ${esc(geo)} (right axis)</span>`;
+  chart('sxFig', {labels: lab, stacks: [{color: PAL[0], v: ev}], line: {color: PAL[1], v: svv, unit: st.sxK === 'kc' ? 'Avg = 100' : 'Index', fmt: t => String(t)}, yUnit: uLab(), yFmt,
+    tipRows: i => [`Exports ${fmtV(ev[i])}`, `${kn} ${gtFmt(svv[i], sd)}`]});
+  $('sxMore').hidden = false;
+  const win = v => v.map((x, i) => i < s0 ? null : x), yo = v => v.map((x, i) => i >= 12 ? pctChg(x, v[i-12]) : null), mo = v => v.map((x, i) => i ? pctChg(x, v[i-1]) : null);
+  const rtx = r => r[0] === null ? '<span style="color:var(--mute)">n/a</span>' : `<span class="${r[0] >= .7 ? 'pos' : r[0] < .3 ? 'neg' : ''}">${r[0].toFixed(2)}</span> <span style="color:var(--mute)">(${r[1]})</span>`;
+  const yE = win(yo(e)), rows = [];
+  SX_K.forEach(k => { const v = sxSearch(k[0], geo); if (!v) return; const yv = win(yo(v)), on = k[0] === st.sxK;
+    rows.push([(on ? '<b>' : '') + esc(k[1]) + (on ? '</b>' : ''), rtx(corLag(win(v), win(e), 0)), rtx(corLag(win(mo(v)), win(mo(e)), 0)), ...[0,1,2,3].map(l => rtx(corLag(yv, yE, l)))]); });
+  $('sxCorH').textContent = `Correlation with ${hsName(st.sxH)} ${dest}, ${lab[0]} to ${lab[lab.length-1]}`;
+  $('sxCor').innerHTML = `<thead><tr><th>Search series (${esc(geo)})</th><th>Level</th><th>MoM %</th><th>YoY %<small>same month</small></th><th>YoY %<small>search 1M earlier</small></th><th>YoY %<small>search 2M earlier</small></th><th>YoY %<small>search 3M earlier</small></th></tr></thead><tbody>`
+    + rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('') + '</tbody>';
+  const ye = yo(e), ys = yo(sv), idx = lab.map((_, i) => s0 + i).reverse();
+  $('sxTable').innerHTML = `<thead><tr><th>Month</th><th>Exports<small>${uLab()}</small></th><th>Exports YoY</th><th>${esc(kn)}<small>${esc(geo)}</small></th><th>Search YoY</th></tr></thead><tbody>`
+    + idx.map(i => `<tr><td>${M[i]}</td><td>${fmtV(e[i])}</td><td class="${cls(ye[i])}">${fmtP(ye[i])}</td><td>${gtFmt(sv[i], sd)}</td><td class="${cls(ys[i])}">${fmtP(ys[i])}</td></tr>`).join('') + '</tbody>';
+  grids.sx = {src: 'Korea Customs Service, Google Trends', file: `SearchVsExports_${st.sxH}_${st.sxC}_${lab[0]}_${lab[lab.length-1]}`,
+    head: ['Month', `${hsName(st.sxH)} ${st.sxH} ${dest} (${uLab()})`, 'Exports YoY %', `${kn}, ${geo}`, 'Search YoY %'],
+    rows: idx.slice().reverse().map(i => [M[i], numCell(e[i]), pctCell(ye[i]), sv[i] === null ? null : {v: sv[i], d: sd}, pctCell(ys[i])])};
+}
+
 /* ---------- theme, tabs ---------- */
 function applyTheme(){ $('themeBtn').textContent = document.documentElement.dataset.theme === 'light' ? 'Dark' : 'Light'; }
 $('themeBtn').onclick = () => { const r = document.documentElement; r.dataset.theme = r.dataset.theme === 'light' ? 'dark' : 'light'; store.set('ch_theme', r.dataset.theme); applyTheme(); Object.keys(charts).forEach(drawChart); };
 $('tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; st.tab = b.dataset.tab; saveView(); render(); };
 function render(){
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === st.tab));
-  ['trend','compare','data'].forEach(t => $('v-' + t).hidden = t !== st.tab);
+  ['trend','compare','data','gt','sx'].forEach(t => $('v-' + t).hidden = t !== st.tab);
+  $('qCard').hidden = st.tab === 'gt';
   syncSegs();
   if (st.tab === 'trend') renderTrend();
   if (st.tab === 'compare') renderCompare();
   if (st.tab === 'data') renderData();
+  if (st.tab === 'gt') renderGt();
+  if (st.tab === 'sx') renderSx();
   requestAnimationFrame(() => Object.keys(charts).forEach(drawChart));
 }
 
@@ -805,6 +1165,7 @@ function render(){
   $('pFrom').value = per && per.from || cache.from || idxYm(ymIdx(last) - 59);
   $('pTo').value = per && per.to || cache.to || last;
   trimMonths(); hsChips(); cnChips(); keyView(); footer(); applyTheme(); render();
+  gtLoad();
 })();
 
 /*XLSX-START*/
