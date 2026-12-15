@@ -47,6 +47,9 @@ REQUESTS = [
 # spelling and language. A term with no matching topic is fetched as a plain search term. To force
 # a topic, put its id here (the "mid", e.g. "/g/11xyz" from the trends.google.com address bar).
 TOPIC_IDS = {}
+# extra spellings to search for a term's topic (Google's suggestions depend on the exact text typed)
+TOPIC_QUERIES = {"d'Alba": ["dalba", "d alba", "Dalba", "D'ALBA", "d'Alba cosmetics", "d'Alba Piedmont", "달바"],
+                 "K-beauty": ["kbeauty", "k beauty", "Korean beauty"]}
 # time ranges: Google gives weekly points for 5 years and daily points for 3 months
 RANGES = [("week", "today 5-y"), ("day", "today 3-m")]
 
@@ -85,17 +88,23 @@ class Trends:
         """-> (mid, topic type) of the Google topic for the term, or (None, None). Tries a few spellings
         ("Dr.Melaxin", "Dr. Melaxin", "dr melaxin") and logs every topic Google suggests."""
         norm = lambda x: "".join(ch for ch in x.lower() if ch.isalnum())
-        want, seen = norm(term), {}
-        for q in dict.fromkeys([term, term.replace(".", ". ").replace("  ", " "), term.lower(), term.replace(".", " ").replace("'", "")]):
-            data = self.get("/trends/api/autocomplete/" + urllib.parse.quote(q), {"hl": "en-US", "tz": "0"})
+        want, seen, ok = norm(term), {}, 0
+        for q in dict.fromkeys([term, term.replace(".", ". ").replace("  ", " "), term.lower(), term.replace(".", " ").replace("'", "")] + TOPIC_QUERIES.get(term, [])):
+            try:
+                data = self.get("/trends/api/autocomplete/" + urllib.parse.quote(q), {"hl": "en-US", "tz": "0"})
+            except Exception as e:
+                print("    lookup %r: %s" % (q, e))
+                continue
+            ok += 1
             for t in data.get("default", {}).get("topics", []):
                 seen.setdefault(t["mid"], t)
             time.sleep(1)
+        if not ok:
+            raise RuntimeError("every lookup failed")
         for t in seen.values():
             print("    candidate: %s | %s | %s" % (t.get("title"), t.get("type"), t["mid"]))
         exact = [t for t in seen.values() if norm(t.get("title", "")) == want]
-        close = [t for t in seen.values() if want in norm(t.get("title", "")) and norm(t.get("title", "")).startswith(want[:4])]
-        for t in exact or close:
+        for t in exact:  # only a topic with the same name; otherwise the plain search term
             return t["mid"], t.get("type") or "Topic"
         return None, None
 
