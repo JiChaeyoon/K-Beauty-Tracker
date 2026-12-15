@@ -293,6 +293,7 @@ tbody tr:hover td{background:var(--hl)}
     <div class="bar"><div class="seg" data-s="sxC"></div><div class="seg" data-s="sxK"></div></div>
     <div class="bar"><div class="seg" data-s="sxH"></div></div>
     <div class="bar"><div class="seg" data-s="sxP"></div><div class="seg" data-k="unit"></div></div>
+    <div class="sub" id="sxNote"></div>
     <div class="legend" id="sxLegend"></div>
     <div class="fig" id="sxFig"><div class="tip"></div></div>
     <div id="sxMore">
@@ -1117,11 +1118,11 @@ function sxSearch(kind, geo){
 }
 const SX_K = [['kb','K-beauty search'],['kc','K-culture index']];
 function renderSx(){
-  const msg = t => { noData('sxFig', t); $('sxMore').hidden = true; $('sxLegend').innerHTML = ''; grids.sx = null; ['sxC','sxK','sxH','sxP'].forEach(k => { document.querySelector(`.seg[data-s="${k}"]`).innerHTML = ''; }); };
+  const msg = t => { $('sxNote').textContent = ''; noData('sxFig', t); $('sxMore').hidden = true; $('sxLegend').innerHTML = ''; grids.sx = null; ['sxC','sxK','sxH','sxP'].forEach(k => { document.querySelector(`.seg[data-s="${k}"]`).innerHTML = ''; }); };
   if (!GT.panels.length) return msg(GT.json || GT.err ? 'No Google Trends data yet (see the Google Trends tab).' : 'Loading Google Trends data…');
-  if (!M.length) return msg('Load exports first: pick a product (e.g. Cosmetics 3304) and World, US, Japan, UK, Germany or France above, then press Load.');
+  if (!M.length) return msg('Load exports first in the Exports / Imports section: pick a product (e.g. Cosmetics 3304) and World, US, Japan, UK, Germany or France, then press Load.');
   const hs = viewHs(), cns = ['ALL', ...viewCountries(false)].filter(c => SX_GEO[c] && (gtFind('K-beauty', SX_GEO[c], 'month') || gtFind('K-culture', SX_GEO[c], 'month')) && hs.some(h => has(h, c)));
-  if (!cns.length) return msg('No loaded country has Google Trends data. Add World, US, Japan, UK, Germany or France above and press Load.');
+  if (!cns.length) return msg('No loaded country has Google Trends data. In the Exports / Imports section, add World, US, Japan, UK, Germany or France and press Load.');
   gtSeg('sxC', cns.map(c => [c, c === 'ALL' ? 'World / Worldwide search' : cnName(c)]));
   gtSeg('sxK', SX_K.filter(k => sxSearch(k[0], SX_GEO[st.sxC])));
   gtSeg('sxH', hs.filter(h => has(h, st.sxC)).map(h => [h, hsName(h), h]));
@@ -1137,6 +1138,7 @@ function renderSx(){
   chart('sxFig', {labels: lab, stacks: [{color: PAL[0], v: ev}], line: {color: PAL[1], v: svv, unit: st.sxK === 'kc' ? 'Avg = 100' : 'Index', fmt: t => String(t)}, yUnit: uLab(), yFmt,
     tipRows: i => [`Exports ${fmtV(ev[i])}`, `${kn} ${gtFmt(svv[i], sd)}`]});
   $('sxMore').hidden = false;
+  $('sxNote').textContent = `Exports as loaded in the Exports / Imports section (${M[0]} to ${M[M.length-1]}). To change products, countries or period, load them there.`;
   const win = v => v.map((x, i) => i < s0 ? null : x), yo = v => v.map((x, i) => i >= 12 ? pctChg(x, v[i-12]) : null), mo = v => v.map((x, i) => i ? pctChg(x, v[i-1]) : null);
   const rtx = r => r[0] === null ? '<span style="color:var(--mute)">n/a</span>' : `<span class="${r[0] >= .7 ? 'pos' : r[0] < .3 ? 'neg' : ''}">${r[0].toFixed(2)}</span> <span style="color:var(--mute)">(${r[1]})</span>`;
   const yE = win(yo(e)), rows = [];
@@ -1165,7 +1167,7 @@ function render(){
   document.querySelectorAll('#secs button').forEach(b => b.classList.toggle('on', b.dataset.sec === sec));
   document.querySelectorAll('#tabs button').forEach(b => { b.classList.toggle('on', b.dataset.tab === st.tab); b.hidden = b.dataset.sec !== sec; });
   ['trend','compare','data','gt','sx'].forEach(t => $('v-' + t).hidden = t !== st.tab);
-  $('qCard').hidden = st.tab === 'gt';
+  $('qCard').hidden = sec === 'search';
   syncSegs();
   if (st.tab === 'trend') renderTrend();
   if (st.tab === 'compare') renderCompare();
