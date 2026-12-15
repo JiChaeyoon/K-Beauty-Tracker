@@ -45,8 +45,9 @@ REQUESTS = [
 ]
 # Search terms are looked up as Google topics (e.g. "Medicube" -> the brand), which count every
 # spelling and language. A term with no matching topic is fetched as a plain search term. To force
-# a topic, put its id here (the "mid", e.g. "/g/11xyz" from the trends.google.com address bar).
-TOPIC_IDS = {}
+# a topic, put its id here (the "mid", e.g. "/g/11xyz" from the trends.google.com address bar);
+# None keeps the plain search term.
+TOPIC_IDS = {"K-beauty": None}  # Google's only exact match is an unrelated page named "KBEAUTY"
 # extra spellings to search for a term's topic (Google's suggestions depend on the exact text typed)
 TOPIC_QUERIES = {"d'Alba": ["dalba", "d alba", "Dalba", "D'ALBA", "d'Alba cosmetics", "d'Alba Piedmont", "달바"],
                  "K-beauty": ["kbeauty", "k beauty", "Korean beauty"]}
@@ -156,7 +157,7 @@ def main():
     topics = dict(old.get("topics", {}))
     for t in dict.fromkeys(t for _, terms, _ in REQUESTS for t in terms):
         if t in TOPIC_IDS:
-            topics[t] = {"mid": TOPIC_IDS[t], "type": "Topic"}
+            topics[t] = {"mid": TOPIC_IDS[t], "type": "Topic"} if TOPIC_IDS[t] else {"mid": None, "type": "term"}
             continue
         try:
             mid, typ = tr.topic(t)
