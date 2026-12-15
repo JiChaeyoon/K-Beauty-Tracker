@@ -82,12 +82,21 @@ class Trends:
                 self.cookie()
 
     def topic(self, term):
-        """-> (mid, topic type) of the Google topic titled like the term, or (None, None)."""
+        """-> (mid, topic type) of the Google topic for the term, or (None, None). Tries a few spellings
+        ("Dr.Melaxin", "Dr. Melaxin", "dr melaxin") and logs every topic Google suggests."""
         norm = lambda x: "".join(ch for ch in x.lower() if ch.isalnum())
-        data = self.get("/trends/api/autocomplete/" + urllib.parse.quote(term), {"hl": "en-US", "tz": "0"})
-        for t in data.get("default", {}).get("topics", []):
-            if norm(t.get("title", "")) == norm(term):
-                return t["mid"], t.get("type") or "Topic"
+        want, seen = norm(term), {}
+        for q in dict.fromkeys([term, term.replace(".", ". ").replace("  ", " "), term.lower(), term.replace(".", " ").replace("'", "")]):
+            data = self.get("/trends/api/autocomplete/" + urllib.parse.quote(q), {"hl": "en-US", "tz": "0"})
+            for t in data.get("default", {}).get("topics", []):
+                seen.setdefault(t["mid"], t)
+            time.sleep(1)
+        for t in seen.values():
+            print("    candidate: %s | %s | %s" % (t.get("title"), t.get("type"), t["mid"]))
+        exact = [t for t in seen.values() if norm(t.get("title", "")) == want]
+        close = [t for t in seen.values() if want in norm(t.get("title", "")) and norm(t.get("title", "")).startswith(want[:4])]
+        for t in exact or close:
+            return t["mid"], t.get("type") or "Topic"
         return None, None
 
     def series(self, keys, geo, timeframe):
