@@ -127,6 +127,12 @@ tbody tr:hover td{background:var(--hl)}
 .sub{color:var(--mute);font-size:12px;margin:0 0 10px}
 .gthead{display:flex;gap:8px 14px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--line);font-size:12px;color:var(--mute)}
 .gthead .link{margin-left:10px;font-size:12px}
+.tokbox{background:var(--card2);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:12.5px;color:var(--mute);margin-bottom:12px}
+.tokbox a{color:var(--acc)}
+.tokrow{display:flex;gap:8px;align-items:center;margin-top:8px}
+.tokrow input{flex:1;max-width:420px}
+#gtUpd{display:flex;gap:10px;align-items:center}
+#gtUpd .link{margin:0;font-size:12px}
 .note{color:var(--mute);font-size:12px;margin-top:8px}
 .tall{max-height:380px;overflow-y:auto}
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--acc);color:#fff;padding:9px 16px;border-radius:6px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:30}
@@ -250,8 +256,11 @@ tbody tr:hover td{background:var(--hl)}
 
   <section id="v-gt" hidden>
     <div class="card">
-      <div class="gthead"><span id="gtStat">Loading Google Trends data…</span><span><button class="btn sm" id="gtUpBtn" type="button">Upload CSV</button><button class="link" id="gtClear" type="button" hidden>Remove uploads</button><input type="file" id="gtFile" accept=".csv,.txt" multiple hidden></span></div>
-      <div class="alert warn" id="gtAlert" hidden></div>
+      <div class="gthead"><span id="gtStat">Loading Google Trends data…</span><span id="gtUpd"></span></div>
+      <div class="tokbox" id="gtTok" hidden>
+        <div>To update from this page, save a GitHub token once in this browser. <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Create a token</a>: Repository access → Only select repositories → this repository; Permissions → Actions: Read and write. Then paste it here.</div>
+        <div class="tokrow"><input id="gtTokIn" type="password" placeholder="github_pat_…" autocomplete="off"><button class="btn sm" id="gtTokSave" type="button">Save</button><button class="link" id="gtTokCancel" type="button">Cancel</button></div>
+      </div>
       <div class="bar"><div class="seg" data-s="gtP"></div></div>
       <div class="bar"><div class="seg" data-s="gtG"></div></div>
       <div class="bar"><div class="seg" data-s="gtR"></div><div class="seg" data-s="gtN"></div><div class="seg" data-s="gtS"></div></div>
@@ -875,65 +884,13 @@ const GT_GEO = {'':'Worldwide', WW:'Worldwide', WORLDWIDE:'Worldwide', WORLD:'Wo
 const GT_ORDER = ['Worldwide','US','UK','Germany','France','Japan','Korea'];
 const GT_GRAN = {month:'Monthly', week:'Weekly', day:'Daily'};
 const GT_RANGE = {month:[['All','All'],['36','3Y'],['24','2Y'],['12','1Y']], week:[['All','All'],['104','2Y'],['52','1Y'],['26','6M']], day:[['All','All'],['60','60D'],['30','30D'],['14','14D']]};
-const GT = {json: null, err: '', up: store.json('gt_up', []), panels: []};
+const GT = {json: null, err: '', panels: []};
+store.del('gt_up');
 Object.entries({gtP:'K-beauty brands', gtG:'US', gtR:'month', gtN:'All', gtS:'raw', gtM:'y', sxC:'US', sxK:'kb', sxH:'3304', sxP:'All'}).forEach(([k, v]) => { if (!(k in st)) st[k] = v; });
 
-/*GT-PARSE-START*/
-function csvRows(t){
-  const rows = []; let r = [], f = '', q = false;
-  for (let i = 0; i < t.length; i++){
-    const c = t[i];
-    if (q){ if (c === '"'){ if (t[i+1] === '"'){ f += '"'; i++; } else q = false; } else f += c; }
-    else if (c === '"') q = true;
-    else if (c === ',' || c === '\t'){ r.push(f); f = ''; }
-    else if (c === '\n'){ r.push(f); rows.push(r); r = []; f = ''; }
-    else if (c !== '\r') f += c;
-  }
-  if (f || r.length){ r.push(f); rows.push(r); }
-  return rows;
-}
 const pad2 = x => String(x).padStart(2, '0');
-function gtDate(s){
-  s = String(s || '').trim();
-  const m = s.match(/^(\d{4})\s*[-./]\s*(\d{1,2})(?:\s*[-./]\s*(\d{1,2}))?\.?$/);
-  if (m) return m[1] + '-' + pad2(m[2]) + (m[3] ? '-' + pad2(m[3]) : '');
-  if (/^[A-Za-z]{3,9}\.? \d{1,2}, \d{4}$/.test(s)){ const d = new Date(s + ' 12:00'); if (!isNaN(d)) return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`; }
-  return null;
-}
 const dayNum = d => Date.UTC(+d.slice(0,4), +d.slice(5,7) - 1, +d.slice(8,10)) / 864e5;
 const dayStr = n => new Date(n * 864e5).toISOString().slice(0, 10);
-// one Google Trends CSV (new or Classic trends.google.com) -> raw panel
-function gtParse(text, fname, mtime){
-  const rows = csvRows(String(text).replace(/^﻿/, ''));
-  let hi = -1;
-  for (let i = 0; i < rows.length - 1; i++) if (rows[i].length >= 2 && gtDate(rows[i+1][0])){ hi = i; break; }
-  if (hi < 0) throw new Error('not a Google Trends CSV (no date column)');
-  const terms = [], geos = [];
-  rows[hi].slice(1).forEach(h => { const m = String(h).match(/^(.*?):\s*\((.*)\)\s*$/); terms.push((m ? m[1] : String(h)).trim()); if (m) geos.push(m[2].trim()); });
-  while (terms.length && !terms[terms.length-1]) terms.pop();
-  if (!terms.length) throw new Error('no search terms');
-  const fm = String(fname).match(/time_series_([A-Za-z\-]+)_(\d{8})-(\d{4})_(\d{8})-(\d{4})/);
-  const code = geos.length && geos.every(g => g === geos[0]) ? geos[0] : fm ? fm[1] : '';
-  const geo = GT_GEO[code.toUpperCase()] || GT_GEO[code] || code || 'Unknown';
-  const t = new Date(mtime || Date.now());
-  const asof = fm ? `${fm[4].slice(0,4)}-${fm[4].slice(4,6)}-${fm[4].slice(6)}` : `${t.getFullYear()}-${pad2(t.getMonth()+1)}-${pad2(t.getDate())}`;
-  const stamp = fm ? fm[4] + fm[5] + '00' : asof.replace(/-/g, '') + pad2(t.getHours()) + pad2(t.getMinutes()) + pad2(t.getSeconds());
-  let dates = [];
-  const series = terms.map(n => ({name: n, v: []}));
-  rows.slice(hi + 1).forEach(r => {
-    const d = gtDate(r[0]); if (!d) return;
-    dates.push(d);
-    terms.forEach((_, k) => { const c = String(r[k+1] ?? '').trim(); series[k].v.push(c === '' ? null : c.startsWith('<') ? 0.5 : (isFinite(+c) ? +c : null)); });
-  });
-  if (dates.length < 2) throw new Error('fewer than 2 dates');
-  let gran = 'month';
-  if (dates[0].length === 10){ const gap = dayNum(dates[1]) - dayNum(dates[0]); gran = gap <= 1 ? 'day' : gap <= 8 ? 'week' : 'month'; }
-  if (gran === 'month') dates = dates.map(d => d.slice(0, 7));
-  const last = dates[dates.length-1];
-  const partial = gran === 'month' ? last === asof.slice(0, 7) : gran === 'week' ? dayStr(dayNum(last) + 6) >= asof : last >= asof;
-  return {id: `up|${fname}|${stamp}`, src: 'upload', file: fname, geo, code: code || geo, gran, asof, stamp, partial, dates, series};
-}
-/*GT-PARSE-END*/
 
 function gtWeekToMonth(p){
   const months = [], sums = {};
@@ -945,10 +902,10 @@ function gtWeekToMonth(p){
   if (months.length < 2) return null;
   const last = p.dates[p.dates.length-1], full = dayStr(dayNum(last) + 6).slice(0, 7) !== months[months.length-1];
   return {...p, id: p.id + '|m', gran: 'month', derived: true, dates: months, partial: p.partial || !full,
-    series: p.series.map((s, k) => ({name: s.name, v: months.map(m => sums[m][k][1] ? Math.round(sums[m][k][0] / sums[m][k][1] * 10) / 10 : null)}))};
+    series: p.series.map((s, k) => ({name: s.name, kind: s.kind, v: months.map(m => sums[m][k][1] ? Math.round(sums[m][k][0] / sums[m][k][1] * 10) / 10 : null)}))};
 }
 function gtBuild(){
-  const raw = [...((GT.json && GT.json.panels) || []), ...GT.up], all = [];
+  const raw = (GT.json && GT.json.panels) || [], all = [];
   raw.forEach(p => { all.push(p); if (p.gran === 'week'){ const m = gtWeekToMonth(p); if (m) all.push(m); } });
   const groups = new Map();
   all.forEach(p => {
@@ -983,7 +940,8 @@ function gtBuild(){
       const top = Math.max(0, ...series.flatMap(s => s.v.filter(v => v !== null)));
       if (top > 0) series.forEach(s => { s.v = s.v.map(v => v === null ? null : Math.round(v * 1000 / top) / 10); });
     }
-    out.push({title: g.title, rank: g.rank, geo: g.geo, gran: g.gran, asof: base.asof, partial: base.partial, derived: !!base.derived,
+    const kinds = {}; g.ps.forEach(q => q.series.forEach(x => { if (!(x.name in kinds) && x.kind) kinds[x.name] = x.kind; }));
+    out.push({kinds, title: g.title, rank: g.rank, geo: g.geo, gran: g.gran, asof: base.asof, partial: base.partial, derived: !!base.derived,
       src: base.src, dates, series, files, note: files.length > 1 ? `${files.length} downloads joined through Medicube` : ''});
   });
   const go = g => { const i = GT_ORDER.indexOf(g); return i < 0 ? 99 : i; };
@@ -995,7 +953,7 @@ async function gtLoad(){
     if (!r.ok) throw new Error('HTTP ' + r.status);
     GT.json = await r.json();
   } catch(e){ GT.err = 'Could not load data/trends.json (' + e.message + ').'; }
-  gtBuild(); render();
+  gtBuild(); render(); updResume();
 }
 const gtFind = (title, geo, gran) => GT.panels.find(p => p.title === title && p.geo === geo && p.gran === gran);
 const gtFull = p => p.dates.length - (p.partial ? 1 : 0);
@@ -1004,17 +962,15 @@ const gtSeg = (key, opts) => { const el = document.querySelector(`.seg[data-s="$
 const avgOf = (v, a, b) => { let s = 0, k = 0; for (let i = a; i <= b; i++) if (i >= 0 && v[i] !== null && v[i] !== undefined){ s += v[i]; k++; } return k === b - a + 1 && k ? s / k : null; };
 
 function gtStatus(){
-  const asof = GT.panels.map(p => p.asof).sort().pop(), up = GT.up.length, upd = GT.json && GT.json.updated;
-  $('gtStat').textContent = GT.err && !GT.panels.length ? GT.err
-    : `Data to ${asof || '–'} · ` + (upd ? `automatic update ${upd}` : 'automatic weekly update not run yet') + (up ? ` · ${up} uploaded file${up > 1 ? 's' : ''} in this browser` : '');
-  $('gtClear').hidden = !up;
+  const asof = GT.panels.map(p => p.asof).sort().pop(), upd = GT.json && GT.json.updated;
+  $('gtStat').textContent = GT.err && !GT.panels.length ? GT.err : `Data to ${asof || '–'}` + (upd ? ` · last update ${upd}` : ' · from CSV downloads (no update run yet)');
 }
 function renderGt(){
   gtStatus();
   const T = GT.panels;
   if (!T.length){
     ['gtP','gtG','gtR','gtN','gtS','gtM'].forEach(k => { document.querySelector(`.seg[data-s="${k}"]`).innerHTML = ''; });
-    noData('gtFig', GT.json || GT.err ? 'No Google Trends data yet. Upload CSV files downloaded from trends.google.com.' : 'Loading…');
+    noData('gtFig', GT.json || GT.err ? 'No Google Trends data yet.' : 'Loading…');
     $('gtLegend').innerHTML = ''; $('gtSub').textContent = ''; $('gtTable').innerHTML = ''; $('gtmCard').hidden = true; grids.gt = grids.gtm = null; return;
   }
   const uniq = a => [...new Set(a)];
@@ -1026,8 +982,10 @@ function renderGt(){
   const p = gtFind(st.gtP, st.gtG, st.gtR), N = p.dates.length, n = gtFull(p), from = st.gtN === 'All' ? 0 : Math.max(0, N - +st.gtN);
   const ma = st.gtR === 'day' && st.gtS === 'ma', sm = v => ma ? v.map((x, i) => { const a = v.slice(Math.max(0, i - 6), i + 1).filter(y => y !== null); return i >= 6 && a.length ? a.reduce((s, y) => s + y, 0) / a.length : null; }) : v;
   const lab = p.dates.slice(from), cols = p.series.map((s, k) => ({name: s.name, color: PAL[k % PAL.length], v: sm(s.v).slice(from)}));
-  $('gtSub').textContent = `${p.geo} · ${GT_GRAN[p.gran]} · ${p.dates[from]} to ${p.dates[N-1]} · index, 100 = peak in this panel and region` + (p.derived ? ' · monthly average of weekly data' : '') + (p.note ? ` · ${p.note}` : '') + (p.partial ? ` · latest point incomplete (data to ${p.asof})` : '');
-  $('gtLegend').innerHTML = cols.map(c => `<span><i class="ln" style="background:${c.color}"></i>${esc(c.name)}</span>`).join('');
+  const terms = p.series.map(x => x.name).filter(nm => p.kinds[nm] === 'term'), topics = p.series.some(x => p.kinds[x.name] && p.kinds[x.name] !== 'term');
+  $('gtSub').textContent = `${p.geo} · ${GT_GRAN[p.gran]} · ${p.dates[from]} to ${p.dates[N-1]} · index, 100 = peak in this panel and region`
+    + (topics ? ' · Google topics' + (terms.length ? ` (search term: ${terms.join(', ')})` : '') : '') + (p.derived ? ' · monthly average of weekly data' : '') + (p.note ? ` · ${p.note}` : '') + (p.partial ? ` · latest point incomplete (data to ${p.asof})` : '');
+  $('gtLegend').innerHTML = cols.map(c => `<span title="${esc(p.kinds[c.name] && p.kinds[c.name] !== 'term' ? 'Google topic: ' + p.kinds[c.name] : 'Search term')}"><i class="ln" style="background:${c.color}"></i>${esc(c.name)}</span>`).join('');
   const dec = cols.some(c => c.v.some(v => v !== null && v % 1)) ? 1 : 0;
   chart('gtFig', {labels: lab, stacks: [], lines: cols, partial: p.partial && !ma, yUnit: 'Index', yFmt: t => String(t),
     tipRows: i => cols.map(c => `${c.name}  ${gtFmt(c.v[i], dec)}`)});
@@ -1070,26 +1028,74 @@ function renderGtm(){
   const unit = st.gtM === 'l' ? ' (index)' : st.gtM === 'y' ? ' (3M avg YoY, %)' : ' (3M avg vs prior 3M, %)';
   grids.gtm = {src: 'Google Trends', file: `GoogleTrends_brand_momentum_${p0.dates[n0-1]}`, head: ['Brand', ...gs.map(g => g + unit)], rows};
 }
-$('gtUpBtn').onclick = () => $('gtFile').click();
-$('gtFile').onchange = async e => {
-  const files = [...e.target.files]; e.target.value = '';
-  let added = 0; const bad = [];
-  for (const f of files){
-    try {
-      const buf = await f.arrayBuffer();
-      let text; try { text = new TextDecoder('utf-8', {fatal: true}).decode(buf); } catch(_){ text = new TextDecoder('euc-kr').decode(buf); }
-      const p = gtParse(text, f.name, f.lastModified);
-      const same = GT.up.findIndex(q => q.file === p.file && q.stamp === p.stamp);
-      if (same >= 0) GT.up.splice(same, 1);
-      GT.up.push(p); added++;
-    } catch(err){ bad.push(`${f.name}: ${err.message}`); }
+
+/* ---------- Update button: runs .github/workflows/trends.yml through the GitHub API ---------- */
+const GH_REPO = (() => { const h = location.hostname.match(/^([\w-]+)\.github\.io$/), r = location.pathname.split('/')[1];
+  return h && r ? `${h[1]}/${r}` : 'JiChaeyoon/Import-Export-Tracker'; })();
+const GH_API = `https://api.github.com/repos/${GH_REPO}`;
+const ghTok = () => store.get('gt_token') || '';
+const ghFetch = (path, opt = {}) => fetch(GH_API + path, {...opt, cache: 'no-store', headers: {Accept: 'application/vnd.github+json', Authorization: `Bearer ${ghTok()}`, ...(opt.headers || {})}});
+const upd = {state: 'idle', run: null, msg: '', timer: 0};
+const hhmm = t => { const d = new Date(t); return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`; };
+function updView(){
+  const el = $('gtUpd'); if (!el) return;
+  let h = '';
+  if (upd.state === 'running') h = `<span>Updating… started ${esc(hhmm(upd.run.created_at))}, takes about 10 min</span><a class="link" href="${esc(upd.run.html_url)}" target="_blank" rel="noopener">Progress</a>`;
+  else {
+    if (upd.msg) h += `<span style="color:var(--yoy)">${upd.msg}</span>`;
+    h += `<button class="btn sm" id="gtUpdBtn" type="button">Update</button>` + (ghTok() ? '<button class="link" id="gtTokChg" type="button">Token</button>' : '');
   }
-  if (!store.set('gt_up', JSON.stringify(GT.up))) bad.push('Browser storage is full: the files work until the page is closed');
-  gtBuild(); render();
-  const al = $('gtAlert'); al.hidden = !bad.length; al.innerHTML = bad.map(esc).join('<br>');
-  toast(added ? `Added ${added} file${added > 1 ? 's' : ''}` : 'No file added');
-};
-$('gtClear').onclick = () => { $('gtAlert').hidden = true; GT.up = []; store.del('gt_up'); gtBuild(); render(); toast('Uploaded files removed'); };
+  el.innerHTML = h;
+  if ($('gtUpdBtn')) $('gtUpdBtn').onclick = updStart;
+  if ($('gtTokChg')) $('gtTokChg').onclick = () => { $('gtTok').hidden = false; $('gtTokIn').focus(); };
+}
+$('gtTokSave').onclick = () => { const v = $('gtTokIn').value.trim(); if (!v) return toast('Paste the token first'); store.set('gt_token', v); $('gtTokIn').value = ''; $('gtTok').hidden = true; upd.msg = ''; updView(); toast('Token saved in this browser'); };
+$('gtTokIn').onkeydown = e => { if (e.key === 'Enter') $('gtTokSave').click(); };
+$('gtTokCancel').onclick = () => { $('gtTok').hidden = true; };
+const authMsg = r => r.status === 401 || r.status === 403 || r.status === 404 ? 'Token rejected: it needs Actions read and write on this repository.' : `GitHub error ${r.status}.`;
+async function latestRun(){
+  const r = await ghFetch('/actions/workflows/trends.yml/runs?per_page=1');
+  if (!r.ok) throw Object.assign(new Error(authMsg(r)), {auth: true});
+  return (await r.json()).workflow_runs[0] || null;
+}
+async function updStart(){
+  if (!ghTok()){ $('gtTok').hidden = false; $('gtTokIn').focus(); return; }
+  upd.msg = ''; $('gtUpdBtn').disabled = true;
+  try {
+    const before = await latestRun();
+    if (before && before.status !== 'completed'){ upd.run = before; upd.state = 'running'; updView(); return updPoll(); }
+    const r = await ghFetch('/actions/workflows/trends.yml/dispatches', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ref: 'main'})});
+    if (r.status !== 204) throw new Error(authMsg(r));
+    for (let k = 0; k < 10; k++){ // the new run shows up after a few seconds
+      await new Promise(res => setTimeout(res, 3000));
+      const run = await latestRun();
+      if (run && (!before || run.id !== before.id)){ upd.run = run; upd.state = 'running'; updView(); toast('Update started'); return updPoll(); }
+    }
+    throw new Error('The update did not start. Try again in a minute.');
+  } catch(e){ upd.state = 'idle'; upd.msg = esc(e.message === 'Failed to fetch' ? 'Could not reach GitHub from this network.' : e.message); updView(); }
+}
+async function updPoll(){
+  clearTimeout(upd.timer);
+  try {
+    const r = await ghFetch(`/actions/runs/${upd.run.id}`);
+    if (!r.ok) throw new Error(authMsg(r));
+    const run = await r.json(); upd.run = run;
+    if (run.status !== 'completed'){ updView(); upd.timer = setTimeout(updPoll, 20000); return; }
+    upd.state = 'idle';
+    if (run.conclusion === 'success'){
+      // read the new file straight from the repository; the public page takes a minute or two to catch up
+      const f = await ghFetch('/contents/data/trends.json?ref=main', {headers: {Accept: 'application/vnd.github.raw+json'}});
+      if (f.ok){ GT.json = await f.json(); GT.err = ''; gtBuild(); render(); }
+      upd.msg = ''; toast('Google Trends updated');
+    } else upd.msg = `Update failed (Google may have refused the requests). <a href="${esc(run.html_url)}" target="_blank" rel="noopener" style="color:var(--acc)">Details</a>`;
+  } catch(e){ upd.state = 'idle'; upd.msg = esc(e.message); }
+  updView();
+}
+async function updResume(){ // a run started earlier (maybe from another page) is still going
+  updView();
+  if (!ghTok()) return;
+  try { const run = await latestRun(); if (run && run.status !== 'completed'){ upd.run = run; upd.state = 'running'; updView(); updPoll(); } } catch(e){}
+}
 
 /* ---------- search vs exports ---------- */
 const SX_GEO = {ALL:'Worldwide', US:'US', GB:'UK', DE:'Germany', FR:'France', JP:'Japan'};

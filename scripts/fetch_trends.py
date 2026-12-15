@@ -1,6 +1,7 @@
 """Download Google Trends for the site and save them in data/trends.json.
 
-Runs every week from .github/workflows/trends.yml (python scripts/fetch_trends.py).
+Runs when the Update button on the site (or "Run workflow" on the Actions tab) starts
+.github/workflows/trends.yml.
 Python 3.9+, standard library only. It asks the same JSON endpoints the trends.google.com page
 uses (unofficial: Google may refuse with HTTP 429, more often from cloud servers).
 
@@ -11,7 +12,7 @@ returned ("raw panels").
 
 A request that fails keeps the panel from the previous run, so a partly blocked run still
 updates what it could. Once every request of a region and time range has worked, panels that came
-from uploaded CSV files for that region and range are dropped (the new download replaces them).
+from the first CSV downloads for that region and range are dropped (the new download replaces them).
 
     python scripts/fetch_trends.py              # all regions
     python scripts/fetch_trends.py --geos US,JP # some regions ("" or WW = Worldwide)
@@ -42,6 +43,10 @@ REQUESTS = [
     ("kbeauty", ["K-beauty"], ["KR"]),
     ("kculture", ["Korean drama", "K-pop", "Korean cuisine"], ["KR"]),
 ]
+# Search terms are looked up as Google topics (e.g. "Medicube" -> the brand), which count every
+# spelling and language. A term with no matching topic is fetched as a plain search term. To force
+# a topic, put its id here (the "mid", e.g. "/g/11xyz" from the trends.google.com address bar).
+TOPIC_IDS = {}
 # time ranges: Google gives weekly points for 5 years and daily points for 3 months
 RANGES = [("week", "today 5-y"), ("day", "today 3-m")]
 
@@ -76,8 +81,18 @@ class Trends:
                 time.sleep(wait)
                 self.cookie()
 
-    def series(self, terms, geo, timeframe):
-        """-> (dates, [values per term]); points Google marks as still counting are left out."""
+    def topic(self, term):
+        """-> (mid, topic type) of the Google topic titled like the term, or (None, None)."""
+        norm = lambda x: "".join(ch for ch in x.lower() if ch.isalnum())
+        data = self.get("/trends/api/autocomplete/" + urllib.parse.quote(term), {"hl": "en-US", "tz": "0"})
+        for t in data.get("default", {}).get("topics", []):
+            if norm(t.get("title", "")) == norm(term):
+                return t["mid"], t.get("type") or "Topic"
+        return None, None
+
+    def series(self, keys, geo, timeframe):
+        """keys: search terms or topic ids -> (dates, [values per key]); points Google marks as still counting are left out."""
+        terms = keys
         req = {"comparisonItem": [{"keyword": t, "geo": geo, "time": timeframe} for t in terms],
                "category": 0, "property": ""}
         ex = self.get("/trends/api/explore", {"hl": "en-US", "tz": "0", "req": json.dumps(req)})
@@ -119,11 +134,26 @@ def main():
     panels = {p["id"]: p for p in old.get("panels", [])}
     now = datetime.now(timezone.utc)
     tr, ok, failed = Trends(), 0, set()
+    # look up each search term's Google topic once (kept from the last run if the lookup fails)
+    topics = dict(old.get("topics", {}))
+    for t in dict.fromkeys(t for _, terms, _ in REQUESTS for t in terms):
+        if t in TOPIC_IDS:
+            topics[t] = {"mid": TOPIC_IDS[t], "type": "Topic"}
+            continue
+        try:
+            mid, typ = tr.topic(t)
+            topics[t] = {"mid": mid, "type": typ} if mid else {"mid": None, "type": "term"}
+        except Exception as e:
+            print("  topic lookup %s: %s" % (t, e), file=sys.stderr)
+        print("  %s -> %s" % (t, topics.get(t, {}).get("mid") and "%s (%s)" % (topics[t]["mid"], topics[t]["type"]) or "search term"))
+        time.sleep(2 + random.random() * 2)
+    key = lambda t: (topics.get(t) or {}).get("mid") or t
+    kind = lambda t: (topics.get(t) or {}).get("type") if (topics.get(t) or {}).get("mid") else "term"
     for n, (g, gran, tf, rid, terms) in enumerate(jobs):
         name = GEOS.get(g, g)
         print("[%d/%d] %s %s %s" % (n + 1, len(jobs), name, gran, terms), flush=True)
         try:
-            dates, vals = tr.series(terms, g, tf)
+            dates, vals = tr.series([key(t) for t in terms], g, tf)
         except Exception as e:  # keep going; the previous panel stays
             print("  FAILED: %s" % e, file=sys.stderr)
             failed.add((g, gran))
@@ -133,7 +163,7 @@ def main():
                            "geo": name, "code": g or "Worldwide", "gran": gran,
                            "asof": now.strftime("%Y-%m-%d"), "stamp": now.strftime("%Y%m%d%H%M%S"),
                            "partial": False, "dates": dates,
-                           "series": [{"name": t, "v": v} for t, v in zip(terms, vals)]}
+                           "series": [{"name": t, "kind": kind(t), "v": v} for t, v in zip(terms, vals)]}
             ok += 1
         time.sleep(a.sleep + random.random() * 4)
 
@@ -148,7 +178,7 @@ def main():
     print("%d of %d requests worked" % (ok, len(jobs)))
     if not ok:
         sys.exit("Google Trends refused every request; data/trends.json is unchanged")
-    out = {"updated": now.strftime("%Y-%m-%d %H:%M UTC"), "panels": sorted(panels.values(), key=lambda p: p["id"])}
+    out = {"updated": now.strftime("%Y-%m-%d %H:%M UTC"), "topics": topics, "panels": sorted(panels.values(), key=lambda p: p["id"])}
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
