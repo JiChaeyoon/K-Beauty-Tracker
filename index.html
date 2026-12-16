@@ -879,6 +879,9 @@ $('refreshAll').onclick = () => load(true);
 // joined: the newest is the base and terms it lacks are added through a term both share (Medicube first).
 const GT_PANELS = [['K-beauty brands','medicube'],['K-beauty','k-beauty'],['K-culture','korean drama']];
 const GT_ANCHOR = 'medicube';
+// line colour per brand, close to each brand's own colour (lower-case name -> colour); others use PAL
+const BRAND_COLOR = {'medicube':'#e8338b', 'cosrx':'#7a8ba6', 'laneige':'#4c8dff', 'anua':'#6fb35a',
+  'beauty of joseon':'#c0504d', 'dr.melaxin':'#d4a84b', 'aestura':'#2fb3c0', "d'alba":'#a98bd6'};
 const GT_GEO = {'':'Worldwide', WW:'Worldwide', WORLDWIDE:'Worldwide', WORLD:'Worldwide', US:'US', 'UNITED STATES':'US', GB:'UK', UK:'UK', 'UNITED KINGDOM':'UK',
   DE:'Germany', GERMANY:'Germany', FR:'France', FRANCE:'France', JP:'Japan', JAPAN:'Japan', KR:'Korea', KOREA:'Korea', 'SOUTH KOREA':'Korea',
   '미국':'US', '영국':'UK', '독일':'Germany', '프랑스':'France', '일본':'Japan', '대한민국':'Korea', '한국':'Korea', '전 세계':'Worldwide', '전세계':'Worldwide'};
@@ -982,7 +985,7 @@ function renderGt(){
   gtSeg('gtS', st.gtR === 'day' ? [['raw','No smoothing'],['ma','7D average']] : []);
   const p = gtFind(st.gtP, st.gtG, st.gtR), N = p.dates.length, n = gtFull(p), from = st.gtN === 'All' ? 0 : Math.max(0, N - +st.gtN);
   const ma = st.gtR === 'day' && st.gtS === 'ma', sm = v => ma ? v.map((x, i) => { const a = v.slice(Math.max(0, i - 6), i + 1).filter(y => y !== null); return i >= 6 && a.length ? a.reduce((s, y) => s + y, 0) / a.length : null; }) : v;
-  const lab = p.dates.slice(from), cols = p.series.map((s, k) => ({name: s.name, color: PAL[k % PAL.length], v: sm(s.v).slice(from)}));
+  const lab = p.dates.slice(from), cols = p.series.map((s, k) => ({name: s.name, color: BRAND_COLOR[s.name.toLowerCase()] || PAL[k % PAL.length], v: sm(s.v).slice(from)}));
   const terms = p.series.map(x => x.name).filter(nm => p.kinds[nm] === 'term'), topics = p.series.some(x => p.kinds[x.name] && p.kinds[x.name] !== 'term');
   $('gtSub').textContent = `${p.geo} · ${GT_GRAN[p.gran]} · ${p.dates[from]} to ${p.dates[N-1]} · index, 100 = peak in this panel and region`
     + (topics ? ' · Google topics' + (terms.length ? ` (search term: ${terms.join(', ')})` : '') : '') + (p.derived ? ' · monthly average of weekly data' : '') + (p.note ? ` · ${p.note}` : '') + (p.partial ? ` · latest point incomplete (data to ${p.asof})` : '');
