@@ -836,7 +836,7 @@ async function load(force){
   if (errors.length) reportErrors(errors);
   else if (tasks.length) toast(`Loaded ${pairs.length} series`);
   else toast('Already up to date');
-  if (tasks.length && tasks.length > errors.length) shareSave();
+  if ((tasks.length && tasks.length > errors.length) || share.state !== 'ok') shareSave(); // also retries an earlier failed save
 }
 function reportErrors(errors){
   const limit = errors.some(x => x.err.kind === 'limit');
