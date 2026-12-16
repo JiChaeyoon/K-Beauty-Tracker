@@ -431,7 +431,7 @@ function agg(vals, freq){
 const lagOf = f => f === 'M' ? 12 : f === 'Q' ? 4 : 1;
 function pctChg(a, b){ return b && isFinite(b) && a !== null ? (a / b - 1) * 100 : null; }
 function startIdx(n, freq){
-  const len = {M:{'1Y':12,'3Y':36,'5Y':60}, Q:{'1Y':4,'3Y':12,'5Y':20}, Y:{'1Y':3,'3Y':3,'5Y':5}}[freq][st.per];
+  const len = {M:{'1Y':12,'3Y':36,'5Y':60,'10Y':120}, Q:{'1Y':4,'3Y':12,'5Y':20,'10Y':40}, Y:{'1Y':3,'3Y':3,'5Y':5,'10Y':10}}[freq][st.per];
   return len ? Math.max(0, n - len) : 0;
 }
 function seriesFor(hs, cn, flow){
@@ -461,7 +461,7 @@ const OPTS = {
   flow: () => [['exp','Exports'],['imp','Imports'],['bal','Balance']],
   cn: () => viewCountries().map(c => [c, cnName(c)]),
   hs: () => viewHs().map(c => [c, hsName(c), c]),
-  per: () => [['1Y','1Y'],['3Y','3Y'],['5Y','5Y'],['All','All']],
+  per: () => [['1Y','1Y'],['3Y','3Y'],['5Y','5Y'],['10Y','10Y'],['All','All']],
   freq: () => [['M','Monthly'],['Q','Quarterly'],['Y','Annual']],
   unit: () => [['k','US$ k'],['mn','US$ mn']],
   cby: () => [['cn','By country'],['hs','By product']],
@@ -512,7 +512,9 @@ function drawChart(id){
   const sums = L.map((_,i) => cfg.stacks.reduce((a,s) => a + Math.max(0, s.v[i] || 0), 0));
   const negs = L.map((_,i) => cfg.stacks.reduce((a,s) => a + Math.min(0, s.v[i] || 0), 0));
   const lvals = lines.flatMap(l => l.v.filter(v => v !== null && isFinite(v)));
-  const yt = niceTicks(Math.min(0, ...negs, ...lvals), Math.max(0, ...sums, ...lvals), H < 300 ? 4 : 5);
+  const lo = Math.min(0, ...negs, ...lvals), hi = Math.max(0, ...sums, ...lvals);
+  // fixed top (Share % charts: 100%) unless something goes past it, e.g. a negative Rest of world
+  const yt = cfg.yMax && lo >= 0 && hi <= cfg.yMax * 1.005 ? [0, .2, .4, .6, .8, 1].map(f => f * cfg.yMax) : niceTicks(lo, hi, H < 300 ? 4 : 5);
   const y0 = yt[0], y1 = yt[yt.length-1], Y = v => mt + ih - (v - y0) / (y1 - y0) * ih;
   const bw = iw / n, X = i => ml + bw * i + bw / 2, barW = Math.max(1, Math.min(28, bw * .72));
   let s = '';
@@ -611,7 +613,7 @@ function renderCompare(){
   items.forEach((it,j) => { it.color = it.key === 'ROW' ? PAL[7] : PAL[j % 7]; });
   $('cLegend').innerHTML = items.map(it => `<span><i style="background:${it.color}"></i>${esc(it.name)}</span>`).join('');
   const stacks = items.map(it => ({color: it.color, v: it.s.v.map((v,i) => share ? (tot.v[i] ? v / tot.v[i] * 100 * div() : 0) : v)}));
-  chart('cFig', {labels, stacks, line: null, yUnit: share ? '%' : uLab(), yFmt: share ? (t => (t / div()).toFixed(0)) : yFmt,
+  chart('cFig', {labels, stacks, line: null, yMax: share ? 100 * div() : 0, yUnit: share ? '%' : uLab(), yFmt: share ? (t => (t / div()).toFixed(0)) : yFmt,
     tipRows: i => items.map(it => `${it.name}  ${fmtV(it.s.v[i])}  (${tot.v[i] ? (it.s.v[i] / tot.v[i] * 100).toFixed(1) : '–'}%)`)});
   const ranked = items.map(it => ({...it, v: it.s.v[last], sh: tot.v[last] ? it.s.v[last] / tot.v[last] * 100 : null, yoy: it.s.yoy[last]})).sort((a,b) => b.v - a.v);
   const prevSh = it => { const i = last - lag; return i >= 0 && tot.v[i] ? it.s.v[i] / tot.v[i] * 100 : null; };
@@ -1288,7 +1290,7 @@ function render(){
 /* ---------- init ---------- */
 (function init(){
   const per = store.json('ch2_period', null), d = new Date(), last = idxYm(d.getFullYear() * 12 + d.getMonth() - 1);
-  $('pFrom').value = per && per.from || cache.from || idxYm(ymIdx(last) - 59);
+  $('pFrom').value = per && per.from || cache.from || idxYm(ymIdx(last) - 119); // default: last 10 years
   $('pTo').value = per && per.to || cache.to || last;
   trimMonths(); hsChips(); cnChips(); keyView(); keyBox(TOK); footer(); applyTheme(); render();
   gtLoad(); shareLoad();
