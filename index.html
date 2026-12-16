@@ -127,6 +127,8 @@ tbody tr:hover td{background:var(--hl)}
 .sub{color:var(--mute);font-size:12px;margin:0 0 10px}
 .gthead{display:flex;gap:8px 14px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--line);font-size:12px;color:var(--mute)}
 .gthead .link{margin-left:10px;font-size:12px}
+#qShare{margin-left:6px}
+#qShare .link{margin-left:6px}
 .tokbox{background:var(--card2);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:12.5px;color:var(--mute);margin-bottom:12px}
 .tokbox a{color:var(--acc)}
 .tokrow{display:flex;gap:8px;align-items:center;margin-top:8px}
@@ -148,6 +150,10 @@ tbody tr:hover td{background:var(--hl)}
 
 <main class="wrap">
   <div class="secs" id="secs"><button type="button" data-sec="trade">Exports / Imports</button><button type="button" data-sec="search">Google Search</button></div>
+  <div class="tokbox" id="gtTok" hidden>
+    <div>Save a GitHub token once in this browser to update Google Trends and to share loaded customs data with other PCs. <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Create a token</a>: Repository access → Only select repositories → this repository; Permissions → Actions: Read and write, and Contents: Read and write. Then paste it here.</div>
+    <div class="tokrow"><input id="gtTokIn" type="password" placeholder="github_pat_…" autocomplete="off"><button class="btn sm" id="gtTokSave" type="button">Save</button><button class="link" id="gtTokCancel" type="button">Cancel</button></div>
+  </div>
   <section class="card" id="qCard">
     <div class="q">
       <div class="f" id="fHs">
@@ -175,7 +181,7 @@ tbody tr:hover td{background:var(--hl)}
     </div>
     <div class="prog" id="prog" hidden><div></div></div>
     <div class="alert" id="alert" hidden></div>
-    <div class="qfoot"><span id="qSel"></span><span><span id="qStat"></span><button class="link" id="refreshAll" type="button" hidden>Reload all</button></span></div>
+    <div class="qfoot"><span id="qSel"></span><span><span id="qStat"></span><span id="qShare"></span><button class="link" id="refreshAll" type="button" hidden>Reload all</button></span></div>
   </section>
 
   <nav id="tabs">
@@ -257,10 +263,6 @@ tbody tr:hover td{background:var(--hl)}
   <section id="v-gt" hidden>
     <div class="card">
       <div class="gthead"><span id="gtStat">Loading Google Trends data…</span><span id="gtUpd"></span></div>
-      <div class="tokbox" id="gtTok" hidden>
-        <div>To update from this page, save a GitHub token once in this browser. <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Create a token</a>: Repository access → Only select repositories → this repository; Permissions → Actions: Read and write. Then paste it here.</div>
-        <div class="tokrow"><input id="gtTokIn" type="password" placeholder="github_pat_…" autocomplete="off"><button class="btn sm" id="gtTokSave" type="button">Save</button><button class="link" id="gtTokCancel" type="button">Cancel</button></div>
-      </div>
       <div class="bar"><div class="seg" data-s="gtP"></div></div>
       <div class="bar"><div class="seg" data-s="gtG"></div></div>
       <div class="bar"><div class="seg" data-s="gtR"></div><div class="seg" data-s="gtN"></div><div class="seg" data-s="gtS"></div></div>
@@ -834,6 +836,7 @@ async function load(force){
   if (errors.length) reportErrors(errors);
   else if (tasks.length) toast(`Loaded ${pairs.length} series`);
   else toast('Already up to date');
+  if (tasks.length && tasks.length > errors.length) shareSave();
 }
 function reportErrors(errors){
   const limit = errors.some(x => x.err.kind === 'limit');
@@ -867,6 +870,7 @@ function footer(){
     $('qStat').textContent = `Data ${M[0] || '–'} – ${M[M.length-1] || '–'} · loaded ${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
     $('refreshAll').hidden = false;
   } else { $('qStat').textContent = 'Nothing loaded yet'; $('refreshAll').hidden = true; }
+  shareView();
 }
 ['pFrom','pTo'].forEach(id => $(id).onchange = footer);
 $('loadBtn').onclick = () => load(false);
@@ -1035,7 +1039,7 @@ function renderGtm(){
 
 /* ---------- Update button: runs .github/workflows/trends.yml through the GitHub API ---------- */
 const GH_REPO = (() => { const h = location.hostname.match(/^([\w-]+)\.github\.io$/), r = location.pathname.split('/')[1];
-  return h && r ? `${h[1]}/${r}` : 'JiChaeyoon/Import-Export-Tracker'; })();
+  return h && r ? `${h[1]}/${r}` : 'JiChaeyoon/K-Beauty-Tracker'; })();
 const GH_API = `https://api.github.com/repos/${GH_REPO}`;
 const ghTok = () => store.get('gt_token') || '';
 const ghFetch = (path, opt = {}) => fetch(GH_API + path, {...opt, cache: 'no-store', headers: {Accept: 'application/vnd.github+json', Authorization: `Bearer ${ghTok()}`, ...(opt.headers || {})}});
@@ -1051,19 +1055,21 @@ function updView(){
   }
   el.innerHTML = h;
   if ($('gtUpdBtn')) $('gtUpdBtn').onclick = updStart;
-  if ($('gtTokChg')) $('gtTokChg').onclick = () => { $('gtTok').hidden = false; $('gtTokIn').focus(); };
+  if ($('gtTokChg')) $('gtTokChg').onclick = tokOpen;
 }
-$('gtTokSave').onclick = () => { const v = $('gtTokIn').value.trim(); if (!v) return toast('Paste the token first'); store.set('gt_token', v); $('gtTokIn').value = ''; $('gtTok').hidden = true; upd.msg = ''; updView(); toast('Token saved in this browser'); };
+$('gtTokSave').onclick = () => { const v = $('gtTokIn').value.trim(); if (!v) return toast('Paste the token first'); store.set('gt_token', v); $('gtTokIn').value = ''; $('gtTok').hidden = true; upd.msg = ''; updView(); toast('Token saved in this browser');
+  if (share.state === 'off' && cache.at) shareSave(); else shareView(); };
 $('gtTokIn').onkeydown = e => { if (e.key === 'Enter') $('gtTokSave').click(); };
 $('gtTokCancel').onclick = () => { $('gtTok').hidden = true; };
 const authMsg = r => r.status === 401 || r.status === 403 || r.status === 404 ? 'Token rejected: it needs Actions read and write on this repository.' : `GitHub error ${r.status}.`;
+const tokOpen = () => { $('gtTok').hidden = false; $('gtTok').scrollIntoView({block: 'nearest'}); $('gtTokIn').focus(); };
 async function latestRun(){
   const r = await ghFetch('/actions/workflows/trends.yml/runs?per_page=1');
   if (!r.ok) throw Object.assign(new Error(authMsg(r)), {auth: true});
   return (await r.json()).workflow_runs[0] || null;
 }
 async function updStart(){
-  if (!ghTok()){ $('gtTok').hidden = false; $('gtTokIn').focus(); return; }
+  if (!ghTok()) return tokOpen();
   upd.msg = ''; $('gtUpdBtn').disabled = true;
   try {
     const before = await latestRun();
@@ -1099,6 +1105,64 @@ async function updResume(){ // a run started earlier (maybe from another page) i
   updView();
   if (!ghTok()) return;
   try { const run = await latestRun(); if (run && run.status !== 'completed'){ upd.run = run; upd.state = 'running'; updView(); updPoll(); } } catch(e){}
+}
+
+/* ---------- shared customs data: data/customs.json in the repository ---------- */
+// After a Load, the cache is saved to the repository (needs the GitHub token with Contents: Read and write),
+// and any PC that opens the page shows the newest saved data. The API key is never saved there.
+const SHARE_PATH = 'data/customs.json';
+const share = {state: '', msg: ''}; // '' | saving | ok | off (no token) | err
+function shareView(){
+  const el = $('qShare'); if (!el) return;
+  let h = '';
+  if (share.state === 'saving') h = '· Saving for other PCs…';
+  else if (share.state === 'ok') h = '· Shared with other PCs';
+  else if (share.state === 'off') h = '· Not shared<button class="link" id="qShareTok" type="button">Add token</button>';
+  else if (share.state === 'err') h = `· <span style="color:var(--yoy)">${share.msg}</span><button class="link" id="qShareRetry" type="button">Retry</button>`;
+  el.innerHTML = h;
+  if ($('qShareTok')) $('qShareTok').onclick = tokOpen;
+  if ($('qShareRetry')) $('qShareRetry').onclick = shareSave;
+}
+const b64 = str => { const b = new TextEncoder().encode(str); let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); };
+async function shareSave(){
+  if (!cache.at) return;
+  if (!ghTok()){ share.state = 'off'; return shareView(); }
+  share.state = 'saving'; shareView();
+  const body = JSON.stringify({v: 1, sel: {hs: sel.hs.slice(), cn: sel.cn.slice()}, cache});
+  try {
+    for (let k = 0; k < 3; k++){
+      const g = await ghFetch(`/contents/${SHARE_PATH}?ref=main`);
+      if (g.status !== 200 && g.status !== 404) throw g;
+      const sha = g.status === 200 ? (await g.json()).sha : undefined;
+      const r = await ghFetch(`/contents/${SHARE_PATH}`, {method: 'PUT', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({message: `Save customs data (${M[0] || cache.from} – ${M[M.length-1] || cache.to})`, content: b64(body), branch: 'main', ...(sha ? {sha} : {})})});
+      if (r.ok){ share.state = 'ok'; return shareView(); }
+      if (r.status !== 409 && r.status !== 422) throw r; // 409/422: someone saved at the same time, try again
+    }
+    throw new Error('Could not save — try again.');
+  } catch(e){
+    share.state = 'err';
+    share.msg = e instanceof Response ? (e.status === 401 || e.status === 403 || e.status === 404 ? 'Not shared: the token needs Contents: Read and write' : `Not shared (GitHub error ${e.status})`)
+      : esc(e.message === 'Failed to fetch' ? 'Not shared: could not reach GitHub' : e.message);
+    shareView();
+  }
+}
+async function shareLoad(){
+  let d;
+  try { const r = await fetch(SHARE_PATH, {cache: 'no-cache'}); if (!r.ok) return; d = await r.json(); } catch(e){ return; }
+  const c = d && d.cache;
+  if (busy || !c || !c.s || !Array.isArray(c.months) || !(c.at > (cache.at || 0))) return;
+  cache = Object.assign({from: '', to: '', months: [], s: {}, names: {}, at: 0}, c);
+  if (!store.set('ch2_cache', JSON.stringify(cache))) store.del('ch2_cache');
+  const known = new Set(HS_CAT.flatMap(g => g.items.map(i => i[0]))), kc = new Set(CN_ALL.map(x => x[0]));
+  const hs = d.sel && Array.isArray(d.sel.hs) ? d.sel.hs : loadedHs(), cn = d.sel && Array.isArray(d.sel.cn) ? d.sel.cn : loadedCn();
+  hs.forEach(h => { if (!known.has(h) && !custom.hs.includes(h)) custom.hs.push(h); });
+  cn.forEach(x => { if (!kc.has(x) && !custom.cn.includes(x)) custom.cn.push(x); });
+  sel.hs = hs.slice(); sel.cn = cn.slice();
+  $('pFrom').value = cache.from; $('pTo').value = cache.to;
+  store.set('ch2_period', JSON.stringify({from: cache.from, to: cache.to}));
+  share.state = 'ok';
+  trimMonths(); saveSel(); hsChips(); cnChips(); footer(); render();
 }
 
 /* ---------- search vs exports ---------- */
@@ -1186,7 +1250,7 @@ function render(){
   $('pFrom').value = per && per.from || cache.from || idxYm(ymIdx(last) - 59);
   $('pTo').value = per && per.to || cache.to || last;
   trimMonths(); hsChips(); cnChips(); keyView(); footer(); applyTheme(); render();
-  gtLoad();
+  gtLoad(); shareLoad();
 })();
 
 /*XLSX-START*/
