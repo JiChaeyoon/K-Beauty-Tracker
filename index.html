@@ -17,7 +17,7 @@ header .wrap{display:flex;align-items:center;gap:12px;padding-top:18px;padding-b
 h1{font-size:28px;font-weight:700;letter-spacing:-.01em;margin:0;line-height:1.1}
 .iconbtn{margin-left:auto;border:1px solid var(--line);background:none;color:var(--mute);border-radius:4px;padding:5px 10px;font:inherit;font-size:12px;cursor:pointer}
 .card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:16px 18px;margin-bottom:16px}
-.q{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1.2fr) minmax(320px,1.2fr) minmax(170px,.9fr) auto;gap:14px;align-items:start}
+.q{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1.2fr) minmax(320px,1.2fr) auto;gap:14px;align-items:start}
 @media(max-width:1000px){.q{grid-template-columns:repeat(2,minmax(0,1fr))}.q .go-cell{grid-column:1/-1}}
 @media(max-width:520px){.q{grid-template-columns:minmax(0,1fr)}}
 .f{position:relative}
@@ -127,8 +127,30 @@ tbody tr:hover td{background:var(--hl)}
 .sub{color:var(--mute);font-size:12px;margin:0 0 10px}
 .gthead{display:flex;gap:8px 14px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--line);font-size:12px;color:var(--mute)}
 .gthead .link{margin-left:10px;font-size:12px}
-#qShare{margin-left:6px}
+#qShare{margin-left:12px}
 #qShare .link{margin-left:6px}
+.keys{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:center;padding:10px 18px;font-size:13px;margin-bottom:14px}
+.kf{display:flex;align-items:center;gap:8px;min-width:0}
+.kf .kl{color:var(--mute);white-space:nowrap}
+.kf .ok{color:var(--pos)}
+.kf .link{margin-left:0;font-size:13px}
+.kf input{width:260px;max-width:52vw;height:30px}
+.knote{color:var(--mute);font-size:12px;margin-left:auto}
+.khelp{flex-basis:100%;color:var(--mute);font-size:12.5px;line-height:1.55}
+.khelp a{color:var(--acc)}
+.stat{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;font-size:13px;color:var(--mute)}
+.stat b{color:var(--ink);font-weight:600}
+.stat small{font-size:12px}
+.qfoot .stat{flex:1 1 auto}
+.qfoot .side{display:flex;gap:4px 12px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.run{display:flex;gap:12px;align-items:center;flex-wrap:wrap;border:1px solid var(--acc);background:var(--hl);border-radius:6px;padding:11px 14px;margin-bottom:12px}
+.run .rt{font-weight:600;font-size:14px}
+.run .rs{color:var(--mute);font-size:12.5px}
+.run .rb{height:4px;background:var(--line);border-radius:2px;margin-top:8px;overflow:hidden}
+.run .rb>i{display:block;height:100%;background:var(--acc);transition:width 1s linear}
+.run .link{margin-left:0;font-size:13px}
+.spin{width:14px;height:14px;border-radius:50%;border:2px solid var(--acc);border-top-color:transparent;animation:spin 1s linear infinite;flex:none}
+@keyframes spin{to{transform:rotate(360deg)}}
 .tokbox{background:var(--card2);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:12.5px;color:var(--mute);margin-bottom:12px}
 .tokbox a{color:var(--acc)}
 .tokrow{display:flex;gap:8px;align-items:center;margin-top:8px}
@@ -149,11 +171,13 @@ tbody tr:hover td{background:var(--hl)}
 </div></header>
 
 <main class="wrap">
+  <section class="card keys" id="keysCard">
+    <div class="kf"><span class="kl">data.go.kr API key</span><span id="keyBox" class="kf"></span></div>
+    <div class="kf"><span class="kl">GitHub token</span><span id="tokBox" class="kf"></span></div>
+    <span class="knote">Saved in this browser only</span>
+    <div class="khelp" id="tokHelp" hidden>The GitHub token lets this page update Google Trends and share loaded customs data with other PCs. <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Create a token</a>: Repository access → Only select repositories → this repository; Permissions → Actions: Read and write, and Contents: Read and write. Then paste it above. GitHub shows the token only once; if you lost it, open the token on GitHub and press Regenerate token.</div>
+  </section>
   <div class="secs" id="secs"><button type="button" data-sec="trade">Exports / Imports</button><button type="button" data-sec="search">Google Search</button></div>
-  <div class="tokbox" id="gtTok" hidden>
-    <div>Save a GitHub token once in this browser to update Google Trends and to share loaded customs data with other PCs. <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Create a token</a>: Repository access → Only select repositories → this repository; Permissions → Actions: Read and write, and Contents: Read and write. Then paste it here.</div>
-    <div class="tokrow"><input id="gtTokIn" type="password" placeholder="github_pat_…" autocomplete="off"><button class="btn sm" id="gtTokSave" type="button">Save</button><button class="link" id="gtTokCancel" type="button">Cancel</button></div>
-  </div>
   <section class="card" id="qCard">
     <div class="q">
       <div class="f" id="fHs">
@@ -170,10 +194,6 @@ tbody tr:hover td{background:var(--hl)}
         <span class="fl">Period</span>
         <div class="per"><input type="month" id="pFrom" aria-label="From"><span>to</span><input type="month" id="pTo" aria-label="To"></div>
       </div>
-      <div class="f">
-        <span class="fl">API key</span>
-        <div id="keyBox"></div>
-      </div>
       <div class="f go-cell">
         <span class="fl">&nbsp;</span>
         <button class="btn go" id="loadBtn" type="button">Load</button>
@@ -181,7 +201,7 @@ tbody tr:hover td{background:var(--hl)}
     </div>
     <div class="prog" id="prog" hidden><div></div></div>
     <div class="alert" id="alert" hidden></div>
-    <div class="qfoot"><span id="qSel"></span><span><span id="qStat"></span><span id="qShare"></span><button class="link" id="refreshAll" type="button" hidden>Reload all</button></span></div>
+    <div class="qfoot"><span class="stat"><span id="qStat"></span><span id="qShare"></span></span><span class="side"><span id="qSel"></span><button class="link" id="refreshAll" type="button" hidden>Reload all</button></span></div>
   </section>
 
   <nav id="tabs">
@@ -262,7 +282,8 @@ tbody tr:hover td{background:var(--hl)}
 
   <section id="v-gt" hidden>
     <div class="card">
-      <div class="gthead"><span id="gtStat">Loading Google Trends data…</span><span id="gtUpd"></span></div>
+      <div class="run" id="gtRun" hidden></div>
+      <div class="gthead"><span class="stat" id="gtStat">Loading Google Trends data…</span><span id="gtUpd"></span></div>
       <div class="bar"><div class="seg" data-s="gtP"></div></div>
       <div class="bar"><div class="seg" data-s="gtG"></div></div>
       <div class="bar"><div class="seg" data-s="gtR"></div><div class="seg" data-s="gtN"></div><div class="seg" data-s="gtS"></div></div>
@@ -745,15 +766,35 @@ function selChanged(){ saveSel(); hsChips(); cnChips(); footer(); render(); }
 
 /* ---------- API key ---------- */
 const getKey = () => store.get('ch_key') || '';
-function keyView(){
-  if (getKey()){ $('keyBox').innerHTML = '<div class="ctl key"><span class="ok">✓ Saved</span><button class="link" type="button" id="keyEdit">Change</button></div>'; $('keyEdit').onclick = keyEditView; }
-  else keyEditView(true);
+// The API key and the GitHub token are both kept in this browser (localStorage) and edited in the bar at the top.
+function keyBox(o){
+  const box = $(o.box), has = !!store.get(o.k);
+  if (has && !o.edit){
+    box.innerHTML = `<span class="ok">✓ Saved</span><button class="link" type="button">Change</button>`;
+    box.querySelector('button').onclick = () => { o.edit = true; keyBox(o); box.querySelector('input').focus(); };
+  } else {
+    box.innerHTML = `<input type="password" placeholder="${o.ph}" autocomplete="off"><button class="link" type="button" data-a="save">Save</button>`
+      + (has ? '<button class="link" type="button" data-a="cancel" style="color:var(--mute)">Cancel</button>' : '') + (o.help ? `<button class="link" type="button" data-a="help" style="color:var(--mute)">How to make one</button>` : '');
+    const inp = box.querySelector('input');
+    const save = () => { const v = inp.value.trim(); if (!v) return toast(o.empty); store.set(o.k, v); o.edit = false; if (o.help) $(o.help).hidden = true; keyBox(o); toast(o.done); o.after && o.after(); };
+    box.querySelector('[data-a=save]').onclick = save; inp.onkeydown = e => { if (e.key === 'Enter') save(); };
+    const c = box.querySelector('[data-a=cancel]'); if (c) c.onclick = () => { o.edit = false; if (o.help) $(o.help).hidden = true; keyBox(o); };
+    const h = box.querySelector('[data-a=help]'); if (h) h.onclick = () => { $(o.help).hidden = !$(o.help).hidden; };
+  }
 }
-function keyEditView(first){
-  $('keyBox').innerHTML = '<div class="ctl key" style="padding:0 0 0 2px"><input id="keyIn" type="password" placeholder="data.go.kr Decoding key" style="border:0;background:none;flex:1;height:32px" autocomplete="off"><button class="link" type="button" id="keySave" style="margin-right:10px">Save</button></div>';
-  const inp = $('keyIn'), save = () => { const v = inp.value.trim(); if (!v) return toast('Paste your data.go.kr key first'); store.set('ch_key', v); keyView(); toast('Key saved in this browser'); };
-  $('keySave').onclick = save; inp.onkeydown = e => { if (e.key === 'Enter') save(); };
-  if (first !== true) inp.focus();
+const KEY = {box: 'keyBox', k: 'ch_key', ph: 'data.go.kr Decoding key', empty: 'Paste your data.go.kr key first', done: 'Key saved in this browser'};
+const TOK = {box: 'tokBox', k: 'gt_token', ph: 'github_pat_…', empty: 'Paste the token first', done: 'Token saved in this browser', help: 'tokHelp',
+  after: () => { upd.msg = ''; updView(); if (share.state === 'off' && cache.at) shareSave(); else shareView(); }};
+const keyView = () => keyBox(KEY);
+function keyEditView(){ KEY.edit = true; keyBox(KEY); $('keysCard').scrollIntoView({block: 'nearest'}); $('keyBox').querySelector('input').focus(); }
+function tokOpen(){ TOK.edit = true; keyBox(TOK); $('tokHelp').hidden = false; $('keysCard').scrollIntoView({block: 'nearest'}); $('tokBox').querySelector('input').focus(); }
+
+// Times are shown in Korea time and UTC: "2026-12-16 11:23 KST (02:23 UTC)"
+function kstUtc(t){
+  const d = new Date(t); if (isNaN(d)) return '';
+  const f = (x, date) => (date ? `${x.getUTCFullYear()}-${pad2(x.getUTCMonth()+1)}-${pad2(x.getUTCDate())} ` : '') + `${pad2(x.getUTCHours())}:${pad2(x.getUTCMinutes())}`;
+  const k = new Date(d.getTime() + 9 * 3600e3);
+  return `<b>${f(k, true)} KST</b> <small>(${f(d, k.getUTCDate() !== d.getUTCDate())} UTC)</small>`;
 }
 
 /* ---------- loading ---------- */
@@ -796,7 +837,7 @@ async function load(force){
   if (busy) return;
   hsSugg.hidden = true; cnSugg.hidden = true; showAlert(null);
   const key = getKey(), from = $('pFrom').value, to = $('pTo').value;
-  if (!key){ keyEditView(); return showAlert('err', 'Enter your data.go.kr API key first.'); }
+  if (!key){ keyEditView(); return showAlert('err', 'Enter your data.go.kr API key first (bar at the top).'); }
   if (!sel.hs.length || !sel.cn.length) return showAlert('err', 'Pick at least one product and one country.');
   if (!from || !to || ymIdx(from) > ymIdx(to)) return showAlert('err', 'Check the period — the start must be before the end.');
   store.set('ch2_period', JSON.stringify({from, to}));
@@ -863,11 +904,10 @@ function footer(){
   const missing = sel.hs.some(h => sel.cn.some(c => !cache.s[h + '|' + c]));
   const periodChanged = !!cache.at && (cache.from !== $('pFrom').value || cache.to !== $('pTo').value);
   const pend = !cache.at ? '' : periodChanged ? 'Period changed — press Load' : missing ? 'New items — press Load' : '';
-  $('qSel').innerHTML = `${sel.hs.length} products × ${sel.cn.length} countries · ${calls.toLocaleString()} API calls for a full load` + (pend ? ` · <span class="pend">${pend}</span>` : '');
+  $('qSel').innerHTML = (pend ? `<span class="pend">${pend}</span> · ` : '') + `${sel.hs.length} × ${sel.cn.length} · ${calls.toLocaleString()} API calls`;
   if (busy) return;
   if (cache.at){
-    const d = new Date(cache.at), pad = n => String(n).padStart(2, '0');
-    $('qStat').textContent = `Data ${M[0] || '–'} – ${M[M.length-1] || '–'} · loaded ${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    $('qStat').innerHTML = `Last updated ${kstUtc(cache.at)}<span style="margin-left:16px">Data to <b>${esc(M[M.length-1] || '–')}</b></span>`;
     $('refreshAll').hidden = false;
   } else { $('qStat').textContent = 'Nothing loaded yet'; $('refreshAll').hidden = true; }
   shareView();
@@ -971,7 +1011,8 @@ const avgOf = (v, a, b) => { let s = 0, k = 0; for (let i = a; i <= b; i++) if (
 
 function gtStatus(){
   const asof = GT.panels.map(p => p.asof).sort().pop(), upd = GT.json && GT.json.updated;
-  $('gtStat').textContent = GT.err && !GT.panels.length ? GT.err : `Data to ${asof || '–'}` + (upd ? ` · last update ${upd}` : ' · from CSV downloads (no update run yet)');
+  const ut = upd ? new Date(upd.replace(' UTC', 'Z').replace(' ', 'T')) : null;
+  $('gtStat').innerHTML = GT.err && !GT.panels.length ? esc(GT.err) : (ut && !isNaN(ut) ? `<span>Last updated ${kstUtc(ut)}</span>` : '<span>From CSV downloads (no update run yet)</span>') + `<span>Data to <b>${esc(asof || '–')}</b></span>`;
 }
 function renderGt(){
   gtStatus();
@@ -1043,26 +1084,26 @@ const GH_REPO = (() => { const h = location.hostname.match(/^([\w-]+)\.github\.i
 const GH_API = `https://api.github.com/repos/${GH_REPO}`;
 const ghTok = () => store.get('gt_token') || '';
 const ghFetch = (path, opt = {}) => fetch(GH_API + path, {...opt, cache: 'no-store', headers: {Accept: 'application/vnd.github+json', Authorization: `Bearer ${ghTok()}`, ...(opt.headers || {})}});
-const upd = {state: 'idle', run: null, msg: '', timer: 0};
-const hhmm = t => { const d = new Date(t); return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`; };
+const upd = {state: 'idle', run: null, msg: '', timer: 0, tick: 0};
 function updView(){
-  const el = $('gtUpd'); if (!el) return;
-  let h = '';
-  if (upd.state === 'running') h = `<span>Updating… started ${esc(hhmm(upd.run.created_at))}, takes about 10 min</span><a class="link" href="${esc(upd.run.html_url)}" target="_blank" rel="noopener">Progress</a>`;
-  else {
-    if (upd.msg) h += `<span style="color:var(--yoy)">${upd.msg}</span>`;
-    h += `<button class="btn sm" id="gtUpdBtn" type="button">Update</button>` + (ghTok() ? '<button class="link" id="gtTokChg" type="button">Token</button>' : '');
+  const el = $('gtUpd'), rb = $('gtRun'); if (!el) return;
+  clearInterval(upd.tick);
+  if (upd.state === 'running'){
+    const r = upd.run, t0 = new Date(r.run_started_at || r.created_at).getTime(), q = r.status === 'queued' || r.status === 'waiting' || r.status === 'pending';
+    rb.hidden = false;
+    rb.innerHTML = `<span class="spin"></span><div style="flex:1;min-width:220px"><div class="rt">${q ? 'Google Trends update is about to start…' : 'Updating Google Trends…'}</div>`
+      + `<div class="rs">Started ${kstUtc(t0).replace(/<\/?b>/g, '')} · usually about 10 min · showing the previous data until it finishes</div><div class="rb"><i id="gtRunBar"></i></div></div>`
+      + `<a class="link" href="${esc(r.html_url)}" target="_blank" rel="noopener">Progress ↗</a>`;
+    const bar = () => { const b = $('gtRunBar'); if (b) b.style.width = Math.min(95, Math.max(3, (Date.now() - t0) / 6000)).toFixed(1) + '%'; }; // ~10 min to 100%
+    bar(); upd.tick = setInterval(bar, 5000);
+    el.innerHTML = '<button class="btn sm" type="button" disabled>Updating…</button>';
+    return;
   }
-  el.innerHTML = h;
-  if ($('gtUpdBtn')) $('gtUpdBtn').onclick = updStart;
-  if ($('gtTokChg')) $('gtTokChg').onclick = tokOpen;
+  rb.hidden = true; rb.innerHTML = '';
+  el.innerHTML = (upd.msg ? `<span style="color:var(--yoy)">${upd.msg}</span>` : '') + '<button class="btn go" id="gtUpdBtn" type="button" style="height:32px;padding:0 18px">Update</button>';
+  $('gtUpdBtn').onclick = updStart;
 }
-$('gtTokSave').onclick = () => { const v = $('gtTokIn').value.trim(); if (!v) return toast('Paste the token first'); store.set('gt_token', v); $('gtTokIn').value = ''; $('gtTok').hidden = true; upd.msg = ''; updView(); toast('Token saved in this browser');
-  if (share.state === 'off' && cache.at) shareSave(); else shareView(); };
-$('gtTokIn').onkeydown = e => { if (e.key === 'Enter') $('gtTokSave').click(); };
-$('gtTokCancel').onclick = () => { $('gtTok').hidden = true; };
 const authMsg = r => r.status === 401 || r.status === 403 || r.status === 404 ? 'Token rejected: it needs Actions read and write on this repository.' : `GitHub error ${r.status}.`;
-const tokOpen = () => { $('gtTok').hidden = false; $('gtTok').scrollIntoView({block: 'nearest'}); $('gtTokIn').focus(); };
 async function latestRun(){
   const r = await ghFetch('/actions/workflows/trends.yml/runs?per_page=1');
   if (!r.ok) throw Object.assign(new Error(authMsg(r)), {auth: true});
@@ -1115,10 +1156,10 @@ const share = {state: '', msg: ''}; // '' | saving | ok | off (no token) | err
 function shareView(){
   const el = $('qShare'); if (!el) return;
   let h = '';
-  if (share.state === 'saving') h = '· Saving for other PCs…';
-  else if (share.state === 'ok') h = '· Shared with other PCs';
-  else if (share.state === 'off') h = '· Not shared<button class="link" id="qShareTok" type="button">Add token</button>';
-  else if (share.state === 'err') h = `· <span style="color:var(--yoy)">${share.msg}</span><button class="link" id="qShareRetry" type="button">Retry</button>`;
+  if (share.state === 'saving') h = 'Saving for other PCs…';
+  else if (share.state === 'ok') h = '<span style="color:var(--pos)">✓ Shared with other PCs</span>';
+  else if (share.state === 'off') h = 'Not shared with other PCs<button class="link" id="qShareTok" type="button">Add token</button>';
+  else if (share.state === 'err') h = `<span style="color:var(--yoy)">${share.msg}</span><button class="link" id="qShareRetry" type="button">Retry</button>`;
   el.innerHTML = h;
   if ($('qShareTok')) $('qShareTok').onclick = tokOpen;
   if ($('qShareRetry')) $('qShareRetry').onclick = shareSave;
@@ -1249,7 +1290,7 @@ function render(){
   const per = store.json('ch2_period', null), d = new Date(), last = idxYm(d.getFullYear() * 12 + d.getMonth() - 1);
   $('pFrom').value = per && per.from || cache.from || idxYm(ymIdx(last) - 59);
   $('pTo').value = per && per.to || cache.to || last;
-  trimMonths(); hsChips(); cnChips(); keyView(); footer(); applyTheme(); render();
+  trimMonths(); hsChips(); cnChips(); keyView(); keyBox(TOK); footer(); applyTheme(); render();
   gtLoad(); shareLoad();
 })();
 
