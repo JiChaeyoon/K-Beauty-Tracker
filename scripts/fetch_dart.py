@@ -17,6 +17,7 @@ if not KEY: sys.exit('DART_API_KEY is not set')
 OUT = os.path.join(os.path.dirname(__file__), '..', 'data', 'dart.json')
 API = 'https://opendart.fss.or.kr/api/'
 FIRST_YEAR, XBRL_FROM = 2015, 2023
+META = ('rcept_no', 'bs', 'cf')
 COMPANIES = [  # name, DART corp_code, stock code
     ('APR', '01190568', '278470'), ('Amorepacific', '00583424', '090430'), ("d'Alba Global", '01649204', '483650'),
     ('Cosmax', '01009789', '192820'), ('Kolmar Korea', '00939331', '161890'), ('Cosmecca Korea', '00763473', '241710')]
@@ -63,6 +64,60 @@ def pick(rows, ids, names, key):
             if key == 'tax' and '차감' in nm: continue
             return r
 
+aid = lambda r: r['account_id'].split('_', 1)[-1]
+anm = lambda r: re.sub(r'^[ⅠⅡⅢⅣⅤⅥⅦIVX0-9]+\.', '', r['account_nm']).replace(' ', '')
+DEBT = re.compile(r'차입금|사채|유동성장기부채|^(단기|장기)금융부채$')
+BS_ID = [('b_assets', ['Assets'], ['자산총계']), ('b_ca', ['CurrentAssets'], ['유동자산']), ('b_nca', ['NoncurrentAssets'], ['비유동자산']),
+    ('b_liab', ['Liabilities'], ['부채총계']), ('b_cl', ['CurrentLiabilities'], ['유동부채']), ('b_ncl', ['NoncurrentLiabilities'], ['비유동부채']),
+    ('b_eq', ['Equity'], ['자본총계']), ('b_eqown', ['EquityAttributableToOwnersOfParent'], []), ('b_nci', ['NoncontrollingInterests'], ['비지배지분', '비지배주주지분']),
+    ('b_re', ['RetainedEarnings'], ['이익잉여금']), ('b_cash', ['CashAndCashEquivalents'], ['현금및현금성자산']), ('b_inv', ['Inventories'], ['재고자산']),
+    ('b_ppe', ['PropertyPlantAndEquipment', 'PropertyPlantAndEquipmentIncludingRightofuseAssets'], ['유형자산']), ('b_rou', ['RightofuseAssets'], ['사용권자산']),
+    ('b_invprop', ['InvestmentProperty'], ['투자부동산'])]
+def bs_items(rows):
+    """Balance sheet lines. Totals by standard id (then name); receivables, payables, borrowings and
+    financial assets by Korean name within their section, because companies tag them differently."""
+    rows = [r for r in rows if r.get('sj_div') == 'BS' and num(r['thstrm_amount']) is not None]
+    out = {}
+    for key, ids, names in BS_ID:
+        r = next((r for r in rows if aid(r) in ids), None) or next((r for r in rows if anm(r) in names), None)
+        if r: out[key] = num(r['thstrm_amount'])
+    sec = None; heads = {'CurrentAssets': 'ca', 'NoncurrentAssets': 'nca', 'CurrentLiabilities': 'cl', 'NoncurrentLiabilities': 'ncl', 'Equity': 'eq', 'EquityAttributableToOwnersOfParent': 'eq',
+                         '유동자산': 'ca', '비유동자산': 'nca', '유동부채': 'cl', '비유동부채': 'ncl', '자본총계': 'eq', '자본': 'eq'}
+    def add(k, v): out[k] = out.get(k, 0) + v
+    for r in rows:
+        i, n, v = aid(r), anm(r), num(r['thstrm_amount'])
+        if i in heads or n in heads: sec = heads.get(i) or heads.get(n); continue
+        if i in ('Assets', 'Liabilities', 'EquityAndLiabilities'): continue
+        if sec == 'ca':
+            if n.startswith('매출채권'): add('b_recv', v)
+            elif re.search(r'금융기관예치금|단기금융|금융자산|금융상품', n) and '파생' not in n: add('b_stfin', v)
+        elif sec == 'nca':
+            if n.startswith('무형자산') or n == '영업권': add('b_intang', v)
+        elif sec in ('cl', 'ncl'):
+            if '리스' in n: add('b_lease', v)
+            elif n.startswith('매입채무') and sec == 'cl': add('b_pay', v)
+            elif DEBT.search(n): add('b_stdebt' if sec == 'cl' else 'b_ltdebt', v)
+    return out
+
+CF_ID = [('c_cfo', ['CashFlowsFromUsedInOperatingActivities'], 0), ('c_cfi', ['CashFlowsFromUsedInInvestingActivities'], 0), ('c_cff', ['CashFlowsFromUsedInFinancingActivities'], 0),
+    ('c_capex', ['PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities'], -1), ('c_intang', ['PurchaseOfIntangibleAssetsClassifiedAsInvestingActivities'], -1),
+    ('c_div', ['DividendsPaidClassifiedAsFinancingActivities', 'DividendsPaid'], -1), ('c_fx', ['EffectOfExchangeRateChangesOnCashAndCashEquivalents'], 0),
+    ('c_cash', ['CashAndCashEquivalentsAtEndOfPeriodCf'], 0)]
+CAPEX_NM = re.compile(r'^(토지|건물|구축물|기계장치|차량운반구|시설장치|금형|건설중인자산|공구.*|.*비품|.*유형자산)의(취득|증가)$')
+def cf_items(rows):
+    """Cash flow lines, cumulative from the start of the year as reported. Outflows are stored as negatives."""
+    rows = [r for r in rows if r.get('sj_div') == 'CF' and num(r['thstrm_amount']) is not None]
+    out = {}
+    for key, ids, sign in CF_ID:
+        r = next((r for r in rows if aid(r) in ids), None)
+        if r: v = num(r['thstrm_amount']); out[key] = -abs(v) if sign else v
+    if 'c_capex' not in out:  # some older reports list purchases by asset type instead of one line
+        parts = [num(r['thstrm_amount']) for r in rows if CAPEX_NM.match(anm(r))]
+        if parts: out['c_capex'] = -sum(abs(v) for v in parts)
+    da = [num(r['thstrm_amount']) for r in rows if '상각비' in anm(r) and '대손' not in anm(r) and aid(r).startswith('Adjustments')]
+    if da: out['c_da'] = sum(da)
+    return out
+
 def statements(code):
     jobs = [(y, k) for y in range(FIRST_YEAR, datetime.now().year + 1) for k in REPORTS]
     def one(j):
@@ -80,6 +135,7 @@ def statements(code):
         for key, ids, names in ITEMS:
             r = pick(rows, ids, names, key)
             if r: e[key] = (num(r['thstrm_amount']), num(r.get('thstrm_add_amount')))
+        e['bs'], e['cf'] = bs_items(rows), cf_items(rows)
         rep[(y, k)] = e
     return rep, fs_used
 
@@ -182,16 +238,25 @@ def build(name, code, stock):
     years = sorted({y for y, _ in rep})
     for y in years:
         for k in '123':
-            if (y, k) in rep: P[f'{y}Q{k}'] = {m: v[0] for m, v in rep[(y, k)].items() if m != 'rcept_no' and v[0] is not None}
+            if (y, k) in rep: P[f'{y}Q{k}'] = {m: v[0] for m, v in rep[(y, k)].items() if m not in META and v[0] is not None}
         a, c = rep.get((y, 'A')), rep.get((y, '3'))
         if a:
-            P[f'{y}FY'] = {m: v[0] for m, v in a.items() if m != 'rcept_no' and v[0] is not None}
-            if c: P[f'{y}Q4'] = {m: a[m][0] - c[m][1] for m in a if m != 'rcept_no' and m in c and a[m][0] is not None and c[m][1] is not None}
+            P[f'{y}FY'] = {m: v[0] for m, v in a.items() if m not in META and v[0] is not None}
+            if c: P[f'{y}Q4'] = {m: a[m][0] - c[m][1] for m in a if m not in META and m in c and a[m][0] is not None and c[m][1] is not None}
     # segments / regions from XBRL, oldest report first so newer reports win
     order = sorted([yk for yk in rep if yk[0] >= XBRL_FROM], key=lambda yk: (yk[0], '4' if yk[1] == 'A' else yk[1]))
     with ThreadPoolExecutor(3) as ex:
         facts = list(ex.map(lambda yk: xbrl_facts(rep[yk]['rcept_no'], REPORTS[yk[1]]), order))
     segs = add_segments(P, facts)
+    # balance sheet: balance at each period end. cash flow: reports are cumulative, so a quarter = this report minus the previous one
+    for y in years:
+        cum = {k: rep[(y, k)]['cf'] for k in '123A' if (y, k) in rep}
+        for k, pk, prev in (('1', f'{y}Q1', None), ('2', f'{y}Q2', '1'), ('3', f'{y}Q3', '2'), ('A', f'{y}Q4', '3'), ('A', f'{y}FY', None)):
+            if (y, k) not in rep or pk not in P: continue
+            P[pk].update(rep[(y, k)]['bs'])
+            for m, v in cum[k].items():
+                if m == 'c_cash' or pk.endswith('FY') or k == '1': P[pk][m] = v
+                elif prev in cum and m in cum[prev]: P[pk][m] = v - cum[prev][m]
     per = {p: {k: round(v / 1e9, 2) for k, v in d.items()} for p, d in sorted(P.items())}
     return {'name': name, 'corp_code': code, 'stock_code': stock, 'basis': 'separate' if fs_used == {'OFS'} else 'consolidated', 'segments': segs, 'periods': per}
 
