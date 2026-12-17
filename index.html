@@ -1280,9 +1280,9 @@ function dupdView(){
     const r = dupd.run, t0 = new Date(r.run_started_at || r.created_at).getTime(), q = r.status === 'queued' || r.status === 'waiting' || r.status === 'pending';
     rb.hidden = false;
     rb.innerHTML = `<span class="spin"></span><div style="flex:1;min-width:220px"><div class="rt">${q ? 'DART update is about to start…' : 'Updating DART data…'}</div>`
-      + `<div class="rs">Started ${kstUtc(t0).replace(/<\/?b>/g, '')} · usually 20–30 min · showing the previous data until it finishes</div><div class="rb"><i id="isRunBar"></i></div></div>`
+      + `<div class="rs">Started ${kstUtc(t0).replace(/<\/?b>/g, '')} · usually about 5 min · showing the previous data until it finishes</div><div class="rb"><i id="isRunBar"></i></div></div>`
       + `<a class="link" href="${esc(r.html_url)}" target="_blank" rel="noopener">Progress ↗</a>`;
-    const bar = () => { const b = $('isRunBar'); if (b) b.style.width = Math.min(95, Math.max(3, (Date.now() - t0) / 15000)).toFixed(1) + '%'; }; // ~25 min to 100%
+    const bar = () => { const b = $('isRunBar'); if (b) b.style.width = Math.min(95, Math.max(3, (Date.now() - t0) / 3000)).toFixed(1) + '%'; }; // ~5 min to 100%
     bar(); dupd.tick = setInterval(bar, 5000);
     el.innerHTML = '<button class="btn sm" type="button" disabled>Updating…</button>';
     return;
