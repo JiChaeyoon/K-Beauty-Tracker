@@ -180,9 +180,10 @@ tbody tr:hover td{background:var(--hl)}
 <main class="wrap">
   <section class="card keys" id="keysCard">
     <div class="kf"><span class="kl">data.go.kr API key</span><span id="keyBox" class="kf"></span></div>
+    <div class="kf"><span class="kl">DART API key</span><span id="dkeyBox" class="kf"></span></div>
     <div class="kf"><span class="kl">GitHub token</span><span id="tokBox" class="kf"></span></div>
     <span class="knote">Saved in this browser only</span>
-    <div class="khelp" id="tokHelp" hidden>The GitHub token lets this page update Google Trends and share loaded customs data with other PCs. <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Create a token</a>: Repository access → Only select repositories → this repository; Permissions → Actions: Read and write, and Contents: Read and write. Then paste it above. GitHub shows the token only once; if you lost it, open the token on GitHub and press Regenerate token.</div>
+    <div class="khelp" id="tokHelp" hidden>The GitHub token lets this page update Google Trends and DART (the DART key is saved, encrypted, as a GitHub secret) and share loaded customs data with other PCs. <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Create a token</a>: Repository access → Only select repositories → this repository; Permissions → Actions: Read and write, Contents: Read and write, and Secrets: Read and write (for the DART key). Then paste it above. GitHub shows the token only once; if you lost it, open the token on GitHub and press Regenerate token.</div>
   </section>
   <div class="secs" id="secs"><button type="button" data-sec="trade">Exports / Imports</button><button type="button" data-sec="search">Google Search</button><button type="button" data-sec="dart">DART</button></div>
   <section class="card" id="qCard">
@@ -821,6 +822,8 @@ function keyBox(o){
 const KEY = {box: 'keyBox', k: 'ch_key', ph: 'data.go.kr Decoding key', empty: 'Paste your data.go.kr key first', done: 'Key saved in this browser'};
 const TOK = {box: 'tokBox', k: 'gt_token', ph: 'github_pat_…', empty: 'Paste the token first', done: 'Token saved in this browser', help: 'tokHelp',
   after: () => { upd.msg = ''; updView(); if (share.state === 'off' && cache.at) shareSave(); else shareView(); }};
+const DKEY = {box: 'dkeyBox', k: 'dart_key', ph: 'OpenDART API key', empty: 'Paste your OpenDART key first', done: 'DART key saved in this browser',
+  after: () => dartKeyPush().then(() => toast('DART key saved'), e => toast(e.message))};
 const keyView = () => keyBox(KEY);
 function keyEditView(){ KEY.edit = true; keyBox(KEY); $('keysCard').scrollIntoView({block: 'nearest'}); $('keyBox').querySelector('input').focus(); }
 function tokOpen(){ TOK.edit = true; keyBox(TOK); $('tokHelp').hidden = false; $('keysCard').scrollIntoView({block: 'nearest'}); $('tokBox').querySelector('input').focus(); }
@@ -1184,6 +1187,90 @@ async function updResume(){ // a run started earlier (maybe from another page) i
   try { const run = await latestRun(); if (run && run.status !== 'completed'){ upd.run = run; upd.state = 'running'; updView(); updPoll(); } } catch(e){}
 }
 
+/* ---------- sealed box (libsodium crypto_box_seal), used to save the DART key as a GitHub secret ---------- */
+// GitHub only accepts secrets encrypted with the repository's public key. Small self-contained
+// X25519 + XSalsa20-Poly1305 + BLAKE2b, enough for encrypting one short string.
+const sealBox = (() => {
+  const P = 2n ** 255n - 19n, M = (a) => ((a % P) + P) % P;
+  const pw = (b, e) => { let r = 1n; b = M(b); while (e){ if (e & 1n) r = r * b % P; b = b * b % P; e >>= 1n; } return r; };
+  const le = (u8) => u8.reduceRight((a, x) => (a << 8n) | BigInt(x), 0n);
+  const toLe = (n, len) => { const o = new Uint8Array(len); for (let i = 0; i < len; i++){ o[i] = Number(n & 255n); n >>= 8n; } return o; };
+  function x25519(k, u){
+    k = Uint8Array.from(k); k[0] &= 248; k[31] &= 127; k[31] |= 64;
+    const n = le(k), x1 = le(u) & ((1n << 255n) - 1n);
+    let x2 = 1n, z2 = 0n, x3 = x1, z3 = 1n, sw = 0n;
+    for (let t = 254n; t >= 0n; t--){
+      const b = (n >> t) & 1n; if (sw ^ b){ [x2, x3] = [x3, x2]; [z2, z3] = [z3, z2]; } sw = b;
+      const A = M(x2 + z2), AA = A * A % P, B = M(x2 - z2), BB = B * B % P, E = M(AA - BB), C = M(x3 + z3), D = M(x3 - z3), DA = D * A % P, CB = C * B % P;
+      x3 = M((DA + CB) ** 2n); z3 = M(x1 * M((DA - CB) ** 2n)); x2 = AA * BB % P; z2 = M(E * (AA + 121665n * E));
+    }
+    if (sw){ [x2, x3] = [x3, x2]; [z2, z3] = [z3, z2]; }
+    return toLe(x2 * pw(z2, P - 2n) % P, 32);
+  }
+  const SIG = [0x61707865, 0x3320646e, 0x79622d32, 0x6b206574];
+  const u32 = (b, i) => (b[i] | b[i + 1] << 8 | b[i + 2] << 16 | b[i + 3] << 24) >>> 0;
+  function core(key, inp, h){ // h: HSalsa20 output, else Salsa20 block
+    const s = [SIG[0], u32(key, 0), u32(key, 4), u32(key, 8), u32(key, 12), SIG[1], u32(inp, 0), u32(inp, 4), u32(inp, 8), u32(inp, 12), SIG[2], u32(key, 16), u32(key, 20), u32(key, 24), u32(key, 28), SIG[3]];
+    const x = s.slice(), R = (a, b) => (a << b) | (a >>> (32 - b));
+    const qr = (a, b, c, d) => { x[b] ^= R(x[a] + x[d] | 0, 7); x[c] ^= R(x[b] + x[a] | 0, 9); x[d] ^= R(x[c] + x[b] | 0, 13); x[a] ^= R(x[d] + x[c] | 0, 18); };
+    for (let i = 0; i < 10; i++){ qr(0, 4, 8, 12); qr(5, 9, 13, 1); qr(10, 14, 2, 6); qr(15, 3, 7, 11); qr(0, 1, 2, 3); qr(5, 6, 7, 4); qr(10, 11, 8, 9); qr(15, 12, 13, 14); }
+    const w = h ? [0, 5, 10, 15, 6, 7, 8, 9].map(i => x[i]) : x.map((v, i) => v + s[i] | 0);
+    const o = new Uint8Array(w.length * 4); w.forEach((v, i) => { o[i * 4] = v; o[i * 4 + 1] = v >>> 8; o[i * 4 + 2] = v >>> 16; o[i * 4 + 3] = v >>> 24; });
+    return o;
+  }
+  function stream(key, n8, len){
+    const o = new Uint8Array(len), inp = new Uint8Array(16); inp.set(n8);
+    for (let p = 0, c = 0; p < len; p += 64, c++){ let v = c; for (let i = 8; i < 16; i++){ inp[i] = v & 255; v = Math.floor(v / 256); } o.set(core(key, inp).subarray(0, Math.min(64, len - p)), p); }
+    return o;
+  }
+  function poly1305(m, k){
+    const p = 2n ** 130n - 5n, r = le(k.subarray(0, 16)) & 0x0ffffffc0ffffffc0ffffffc0fffffffn, s = le(k.subarray(16));
+    let a = 0n;
+    for (let i = 0; i < m.length; i += 16){ const blk = m.subarray(i, i + 16); a = (a + le(blk) + (1n << BigInt(8 * blk.length))) * r % p; }
+    return toLe((a + s) & ((1n << 128n) - 1n), 16);
+  }
+  function blake2b(inp, outlen){
+    const IV = ['6a09e667f3bcc908', 'bb67ae8584caa73b', '3c6ef372fe94f82b', 'a54ff53a5f1d36f1', '510e527fade682d1', '9b05688c2b3e6c1f', '1f83d9abfb41bd6b', '5be0cd19137e2179'].map(h => BigInt('0x' + h));
+    const S = ['0123456789abcdef', 'ea489fd61c02b753', 'b8c052fdae367194', '7931dcbe265a40f8', '905724afe1bc683d', '2c6a0b834d75fe19', 'c51fed4a0763928b', 'db7ec13950f4862a', '6fe9b308c2d714a5', 'a2847615fb9e3cd0'];
+    const W = 2n ** 64n - 1n, rot = (x, n) => ((x >> n) | (x << (64n - n))) & W;
+    const h = IV.slice(); h[0] ^= 0x01010000n ^ BigInt(outlen);
+    const blocks = Math.max(1, Math.ceil(inp.length / 128));
+    for (let b = 0; b < blocks; b++){
+      const chunk = new Uint8Array(128); chunk.set(inp.subarray(b * 128, b * 128 + 128));
+      const m = []; for (let i = 0; i < 16; i++) m.push(le(chunk.subarray(i * 8, i * 8 + 8)));
+      const v = h.concat(IV); v[12] ^= BigInt(Math.min(inp.length, (b + 1) * 128)); if (b === blocks - 1) v[14] ^= W;
+      const G = (a, b2, c, d, x, y) => { v[a] = (v[a] + v[b2] + x) & W; v[d] = rot(v[d] ^ v[a], 32n); v[c] = (v[c] + v[d]) & W; v[b2] = rot(v[b2] ^ v[c], 24n);
+        v[a] = (v[a] + v[b2] + y) & W; v[d] = rot(v[d] ^ v[a], 16n); v[c] = (v[c] + v[d]) & W; v[b2] = rot(v[b2] ^ v[c], 63n); };
+      for (let r = 0; r < 12; r++){
+        const s = [...S[r % 10]].map(c => parseInt(c, 16));
+        G(0, 4, 8, 12, m[s[0]], m[s[1]]); G(1, 5, 9, 13, m[s[2]], m[s[3]]); G(2, 6, 10, 14, m[s[4]], m[s[5]]); G(3, 7, 11, 15, m[s[6]], m[s[7]]);
+        G(0, 5, 10, 15, m[s[8]], m[s[9]]); G(1, 6, 11, 12, m[s[10]], m[s[11]]); G(2, 7, 8, 13, m[s[12]], m[s[13]]); G(3, 4, 9, 14, m[s[14]], m[s[15]]);
+      }
+      for (let i = 0; i < 8; i++) h[i] ^= v[i] ^ v[i + 8];
+    }
+    const o = new Uint8Array(64); h.forEach((x, i) => o.set(toLe(x, 8), i * 8)); return o.subarray(0, outlen);
+  }
+  return (msg, pk, esk = crypto.getRandomValues(new Uint8Array(32))) => {
+    const epk = x25519(esk, toLe(9n, 32)), nonce = blake2b(new Uint8Array([...epk, ...pk]), 24);
+    const k = core(core(x25519(esk, pk), new Uint8Array(16), true), nonce.subarray(0, 16), true);
+    const ks = stream(k, nonce.subarray(16), 32 + msg.length), c = msg.map((x, i) => x ^ ks[32 + i]);
+    return new Uint8Array([...epk, ...poly1305(c, ks.subarray(0, 32)), ...c]);
+  };
+})();
+
+// The DART key goes to GitHub as the repository secret DART_API_KEY, which the DART workflow reads.
+// OpenDART blocks calls from web pages, so GitHub fetches the data; the key itself is never in the code or the data files.
+async function dartKeyPush(){
+  const key = store.get('dart_key'); if (!key) return;
+  if (!ghTok()){ tokOpen(); throw new Error('Add the GitHub token too, so the DART key can be used for updates'); }
+  const no = 'Could not save the DART key in GitHub: the token needs Secrets: Read and write. Open the token on GitHub, press Edit, add it, then try again.';
+  let r = await ghFetch('/actions/secrets/public-key'); if (!r.ok) throw new Error(r.status === 401 ? authMsg(r) : no);
+  const pk = await r.json(), b64 = u8 => btoa(String.fromCharCode(...u8));
+  const enc = sealBox(new TextEncoder().encode(key), Uint8Array.from(atob(pk.key), ch => ch.charCodeAt(0)));
+  r = await ghFetch('/actions/secrets/DART_API_KEY', {method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({encrypted_value: b64(enc), key_id: pk.key_id})});
+  if (r.status !== 201 && r.status !== 204) throw new Error(r.status === 401 ? authMsg(r) : no);
+}
+
 /* ---------- DART Update button: runs .github/workflows/dart.yml (same flow as Google Trends) ---------- */
 const dupd = {state: 'idle', run: null, msg: '', timer: 0, tick: 0};
 function dupdView(){
@@ -1215,6 +1302,7 @@ async function dupdStart(){
   try {
     const before = await dLatestRun();
     if (before && before.status !== 'completed'){ dupd.run = before; dupd.state = 'running'; dupdView(); return dupdPoll(); }
+    await dartKeyPush();
     const r = await ghFetch('/actions/workflows/dart.yml/dispatches', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ref: 'main'})});
     if (r.status !== 204) throw new Error(authMsg(r));
     for (let k = 0; k < 10; k++){ // the new run shows up after a few seconds
@@ -1238,7 +1326,7 @@ async function dupdPoll(){
       const f = await ghFetch('/contents/data/dart.json?ref=main', {headers: {Accept: 'application/vnd.github.raw+json'}});
       if (f.ok){ DART.data = await f.json(); DART.err = ''; render(); }
       dupd.msg = ''; toast('DART data updated');
-    } else dupd.msg = `Update failed (check the DART_API_KEY secret in the repository settings). <a href="${esc(run.html_url)}" target="_blank" rel="noopener" style="color:var(--acc)">Details</a>`;
+    } else dupd.msg = `Update failed (check the DART API key at the top). <a href="${esc(run.html_url)}" target="_blank" rel="noopener" style="color:var(--acc)">Details</a>`;
   } catch(e){ dupd.state = 'idle'; dupd.msg = esc(e.message); }
   dupdView();
 }
@@ -1471,7 +1559,7 @@ function render(){
   const per = store.json('ch2_period', null), d = new Date(), last = idxYm(d.getFullYear() * 12 + d.getMonth() - 1);
   $('pFrom').value = per && per.from || cache.from || idxYm(ymIdx(last) - 119); // default: last 10 years
   $('pTo').value = per && per.to || cache.to || last;
-  trimMonths(); hsChips(); cnChips(); keyView(); keyBox(TOK); footer(); applyTheme(); render();
+  trimMonths(); hsChips(); cnChips(); keyView(); keyBox(DKEY); keyBox(TOK); footer(); applyTheme(); render();
   gtLoad(); shareLoad(); dartLoad(); dupdResume();
 })();
 
