@@ -88,15 +88,17 @@ def bs_items(rows):
         i, n, v = aid(r), anm(r), num(r['thstrm_amount'])
         if i in heads or n in heads: sec = heads.get(i) or heads.get(n); continue
         if i in ('Assets', 'Liabilities', 'EquityAndLiabilities'): continue
-        if sec == 'ca':
-            if n.startswith('매출채권'): add('b_recv', v)
-            elif re.search(r'금융기관예치금|단기금융|금융자산|금융상품', n) and '파생' not in n: add('b_stfin', v)
-        elif sec == 'nca':
-            if n.startswith('무형자산') or n == '영업권': add('b_intang', v)
-        elif sec in ('cl', 'ncl'):
-            if '리스' in n: add('b_lease', v)
-            elif n.startswith('매입채무') and sec == 'cl': add('b_pay', v)
-            elif DEBT.search(n): add('b_stdebt' if sec == 'cl' else 'b_ltdebt', v)
+        # the name says current / non-current where it can; otherwise the section the line sits in
+        lt = bool(re.search(r'비유동|장기', n)) and '유동성장기' not in n
+        cur = (not lt and bool(re.search(r'단기|유동', n))) or (not lt and sec in ('ca', 'cl'))
+        if n.startswith('매출채권') and not lt and sec in ('ca', None): add('b_recv', v)
+        elif sec == 'ca' and re.search(r'금융기관예치금|단기금융|금융자산|금융상품', n) and '파생' not in n: add('b_stfin', v)
+        elif sec == 'nca' and (n.startswith('무형자산') or n == '영업권'): add('b_intang', v)
+        elif '리스' in n and '부채' in n: add('b_lease', v)
+        elif n.startswith('매입채무') and not lt and sec != 'ncl': add('b_pay', v)
+        elif DEBT.search(n) and sec not in ('ca', 'nca', 'eq'):
+            if lt or (sec == 'ncl' and not re.search(r'단기|유동', n)): add('b_ltdebt', v)
+            elif cur: add('b_stdebt', v)
     return out
 
 CF_ID = [('c_cfo', ['CashFlowsFromUsedInOperatingActivities'], 0), ('c_cfi', ['CashFlowsFromUsedInInvestingActivities'], 0), ('c_cff', ['CashFlowsFromUsedInFinancingActivities'], 0),
@@ -256,7 +258,7 @@ def build(name, code, stock):
             P[pk].update(rep[(y, k)]['bs'])
             for m, v in cum[k].items():
                 if m == 'c_cash' or pk.endswith('FY') or k == '1': P[pk][m] = v
-                elif prev in cum and m in cum[prev]: P[pk][m] = v - cum[prev][m]
+                elif prev in cum and (m in cum[prev] or m in ('c_div', 'c_intang', 'c_da')): P[pk][m] = v - cum[prev].get(m, 0)
     per = {p: {k: round(v / 1e9, 2) for k, v in d.items()} for p, d in sorted(P.items())}
     return {'name': name, 'corp_code': code, 'stock_code': stock, 'basis': 'separate' if fs_used == {'OFS'} else 'consolidated', 'segments': segs, 'periods': per}
 
