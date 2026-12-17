@@ -218,7 +218,7 @@ tbody tr:hover td{background:var(--hl)}
     <button data-tab="data" data-sec="trade" type="button">Table</button>
     <button data-tab="gt" data-sec="search" type="button">Search interest</button>
     <button data-tab="sx" data-sec="search" type="button">Search vs exports</button>
-    <button data-tab="is" data-sec="dart" type="button">Income statement</button>
+    <button data-tab="is" data-sec="dart" type="button">Income statement</button><button data-tab="bs" data-sec="dart" type="button">Balance sheet</button><button data-tab="cf" data-sec="dart" type="button">Cash flow</button>
   </nav>
 
   <section id="v-trend" class="card">
@@ -408,7 +408,7 @@ const sel = saved && Array.isArray(saved.hs) && Array.isArray(saved.cn) ? saved 
 let cache = store.json('ch2_cache', null);
 if (!cache || !cache.s) cache = {from: '', to: '', months: [], s: {}, names: {}, at: 0};
 let M = [];
-const st = Object.assign({tab:'trend', flow:'exp', cn:'ALL', hs:'3304', per:'3Y', freq:'M', unit:'mn', cby:'cn', cmode:'amt', cpickHs:'3304', cpickCn:'ALL', metric:'exp', dby:'hs', dpickCn:'ALL', dpickHs:'3304', order:'asc', isC:'Amorepacific', isF:'Q', isP:'All', isK:'rev'}, store.json('ch2_view', {}), {more:false});
+const st = Object.assign({tab:'trend', flow:'exp', cn:'ALL', hs:'3304', per:'3Y', freq:'M', unit:'mn', cby:'cn', cmode:'amt', cpickHs:'3304', cpickCn:'ALL', metric:'exp', dby:'hs', dpickCn:'ALL', dpickHs:'3304', order:'asc', isC:'Amorepacific', isF:'Q', isP:'All', isK:'rev', bsK:'b_assets', cfK:'c_cfo'}, store.json('ch2_view', {}), {more:false});
 const saveSel = () => { store.set('ch2_sel', JSON.stringify(sel)); store.set('ch2_custom', JSON.stringify(custom)); };
 const saveView = () => { const {more, ...v} = st; store.set('ch2_view', JSON.stringify(v)); };
 
@@ -1457,17 +1457,28 @@ const DART = {data: null, err: ''};
 async function dartLoad(){
   try { const r = await fetch('data/dart.json', {cache: 'no-cache'}); if (!r.ok) throw new Error('HTTP ' + r.status); DART.data = await r.json(); }
   catch(e){ DART.err = 'Could not load data/dart.json (' + e.message + ').'; }
-  if (st.tab === 'is') render();
+  if (DTABS.includes(st.tab)) render();
 }
 const IS_ROWS = [['rev','Revenue','b'],['@seg','Revenue by segment'],['@prod','Revenue by product'],['@geo','Revenue by region'],
   ['cogs','Cost of sales'],['gp','Gross profit','b'],['gpm','Gross margin','s','%'],['sga','SG&A'],['sgar','SG&A % of revenue','s','%'],
   ['op','Operating profit','b'],['opm','Operating margin','s','%'],['@seg:op','Operating profit by segment'],
   ['fin_inc','Finance income'],['fin_cost','Finance costs'],['oth_inc','Other income'],['oth_exp','Other expenses'],['oth','Other non-operating, net'],['assoc','Share of associates'],
   ['pbt','Pre-tax profit','b'],['tax','Income tax'],['np_all','Net profit','b'],['np','Net profit to owners','s'],['nci','Non-controlling interests','s'],['npm','Net margin (owners)','s','%']];
+const BS_ROWS = [['b_assets','Total assets','b'],['b_ca','Current assets'],['b_cash','Cash & equivalents','s'],['b_stfin','Short-term financial assets','s'],['b_recv','Trade receivables','s'],['b_inv','Inventories','s'],
+  ['b_nca','Non-current assets'],['b_ppe','Property, plant & equipment','s'],['b_rou','Right-of-use assets','s'],['b_intang','Intangible assets & goodwill','s'],['b_invprop','Investment property','s'],
+  ['b_liab','Total liabilities','b'],['b_cl','Current liabilities'],['b_pay','Trade payables','s'],['b_stdebt','Short-term borrowings','s'],['b_ncl','Non-current liabilities'],['b_ltdebt','Long-term borrowings','s'],['b_lease','Lease liabilities (current + non-current)','s'],
+  ['b_eq','Total equity','b'],['b_eqown','Equity to owners','s'],['b_nci','Non-controlling interests','s'],['b_re','Retained earnings','s'],
+  ['b_debt','Total borrowings','b'],['b_netdebt','Net debt (borrowings − cash − ST financial assets)'],['b_le','Liabilities / equity','s','%'],['b_cr','Current ratio','s','%']];
+const CF_ROWS = [['c_cfo','Operating cash flow','b'],['c_da','Depreciation & amortisation','s'],['c_cfi','Investing cash flow','b'],['c_capex','Capex: property, plant & equipment','s'],['c_intang','Capex: intangible assets','s'],
+  ['c_cff','Financing cash flow','b'],['c_div','Dividends paid','s'],['c_fx','FX effect on cash'],['c_net','Net change in cash','b'],['c_cash','Cash at period end'],
+  ['c_fcf','Free cash flow (operating − capex)','b'],['c_fcfm','FCF % of revenue','s','%']];
+const DTABS = ['is','bs','cf'];
+const STMT = {is: {rows: IS_ROWS, def: 'rev', file: 'income_statement', sk: 'isK'}, bs: {rows: BS_ROWS, def: 'b_assets', file: 'balance_sheet', sk: 'bsK'}, cf: {rows: CF_ROWS, def: 'c_cfo', file: 'cash_flow', sk: 'cfK'}};
+const stmt = () => STMT[st.tab] || STMT.is;
 const isCo = () => DART.data && DART.data.companies.find(c => c.name === st.isC);
 function isRows(co){
   const out = [];
-  IS_ROWS.forEach(([k, n, c, u]) => {
+  stmt().rows.forEach(([k, n, c, u]) => {
     if (k[0] === '@'){
       const [grp, op] = k.slice(1).split(':');
       const segs = co.segments.filter(x => x.group === grp && Object.values(co.periods).some(d => (op ? x.key + ':op' : x.key) in d));
@@ -1488,24 +1499,33 @@ function isVal(co, p, k){
   const d = co.periods[p]; if (!d) return null;
   const r = (a, b) => d[a] !== undefined && d[b] ? d[a] / d[b] * 100 : null;
   if (k === 'gpm') return r('gp', 'rev'); if (k === 'sgar') return r('sga', 'rev'); if (k === 'opm') return r('op', 'rev'); if (k === 'npm') return r('np', 'rev');
+  const has = a => d[a] !== undefined, z = a => d[a] || 0;
+  // no borrowing lines in a period counts as zero only for a company that never reports any (otherwise the lines are just missing in that report)
+  const noDebt = !has('b_stdebt') && !has('b_ltdebt') && Object.values(co.periods).some(x => x.b_stdebt !== undefined || x.b_ltdebt !== undefined);
+  if (k === 'b_debt') return has('b_liab') && !noDebt ? z('b_stdebt') + z('b_ltdebt') : null;
+  if (k === 'b_netdebt') return has('b_liab') && has('b_cash') && !noDebt ? z('b_stdebt') + z('b_ltdebt') - d.b_cash - z('b_stfin') : null;
+  if (k === 'b_le') return r('b_liab', 'b_eq'); if (k === 'b_cr') return r('b_ca', 'b_cl');
+  if (k === 'c_fcf' || k === 'c_fcfm'){ if (!has('c_cfo') || !has('c_capex')) return null; const f = d.c_cfo + d.c_capex + z('c_intang'); return k === 'c_fcf' ? f : d.rev ? f / d.rev * 100 : null; }
+  if (k === 'c_net') return has('c_cfo') && has('c_cfi') && has('c_cff') ? d.c_cfo + d.c_cfi + d.c_cff + z('c_fx') : null;
   return d[k] === undefined ? null : d[k];
 }
-const isPct = k => ['gpm','sgar','opm','npm'].includes(k);
+const isPct = k => ['gpm','sgar','opm','npm','b_le','b_cr','c_fcfm'].includes(k);
 function isYoy(co, p, k){ const a = isVal(co, p, k), b = isVal(co, isPrev(p), k); if (a === null || b === null) return null; return isPct(k) ? a - b : b > 0 ? (a / b - 1) * 100 : null; }
 const isNum = v => v === null || !isFinite(v) ? '' : v.toLocaleString('en-US', {minimumFractionDigits: 1, maximumFractionDigits: 1});
 function renderIs(){
   const D = DART.data, seg = (key, opts) => { const el = document.querySelector(`.seg[data-s="${key}"]`); fix(key, opts.map(o => o[0])); el.innerHTML = segHtml(opts, st[key]); };
   if (!D){ $('isStat').textContent = DART.err || 'Loading DART data…'; noData('isFig', DART.err || 'Loading…'); $('isTable').innerHTML = ''; grids.is = grids.isc = null; return; }
   seg('isC', D.companies.map(c => [c.name, c.name])); seg('isF', [['Q','Quarterly'],['A','Annual']]); seg('isP', [['3Y','3Y'],['5Y','5Y'],['10Y','10Y'],['All','All']]);
-  const co = isCo(), rows = isRows(co); if (!rows.some(r => r.k === st.isK)) st.isK = 'rev';
+  const S = stmt(), co = isCo(), rows = isRows(co); if (!rows.some(r => r.k === st[S.sk])) st[S.sk] = S.def;
+  const K = st[S.sk];
   const all = isPeriods(co), last = all[all.length - 1];
   const u = new Date(D.updated);
   $('isStat').innerHTML = `<span>Last updated ${kstUtc(u)}</span><span>Data to <b>${esc(isLab(last))}</b></span><span>${esc(co.basis === 'separate' ? 'Separate' : 'Consolidated')}, KRW bn</span>`;
   // chart
   const nP = {'3Y': 3, '5Y': 5, '10Y': 10, All: 99}[st.isP] * (st.isF === 'A' ? 1 : 4);
-  let ps = all.slice(-nP); while (ps.length && isVal(co, ps[0], st.isK) === null) ps.shift();
-  const row = rows.find(r => r.k === st.isK), name = row.ex || row.n, pct = isPct(st.isK);
-  const v = ps.map(p => isVal(co, p, st.isK)), y = ps.map(p => isYoy(co, p, st.isK));
+  let ps = all.slice(-nP); while (ps.length && isVal(co, ps[0], K) === null) ps.shift();
+  const row = rows.find(r => r.k === K), name = row.ex || row.n, pct = isPct(K);
+  const v = ps.map(p => isVal(co, p, K)), y = ps.map(p => isYoy(co, p, K));
   const li = v.length - 1;
   $('isTtl').textContent = `${co.name}: ${name}`;
   $('isLv').textContent = li >= 0 && v[li] !== null ? isNum(v[li]) + (pct ? '%' : '') : '';
@@ -1521,20 +1541,23 @@ function renderIs(){
   // table
   $('isTable').innerHTML = `<thead><tr><th>KRW bn</th>${all.map(p => `<th>${esc(isLab(p))}</th>`).join('')}</tr></thead><tbody>`
     + rows.map(r => r.g ? `<tr class="g"><td>${esc(r.g)}</td>${all.map(() => '<td></td>').join('')}</tr>`
-      : `<tr class="it ${r.c || ''} ${r.k === st.isK ? 'on' : ''}" data-k="${esc(r.k)}" tabindex="0"><td>${esc(r.n)}</td>${all.map(p => { const x = isVal(co, p, r.k); return `<td class="${x !== null && x < 0 ? 'neg' : ''}">${x === null ? '' : isNum(x) + (r.u || '')}</td>`; }).join('')}</tr>`).join('') + '</tbody>';
+      : `<tr class="it ${r.c || ''} ${r.k === K ? 'on' : ''}" data-k="${esc(r.k)}" tabindex="0"><td>${esc(r.n)}</td>${all.map(p => { const x = isVal(co, p, r.k); return `<td class="${x !== null && x < 0 ? 'neg' : ''}">${x === null ? '' : isNum(x) + (r.u || '')}</td>`; }).join('')}</tr>`).join('') + '</tbody>';
   const sc = $('isTable').parentElement; requestAnimationFrame(() => { sc.scrollLeft = sc.scrollWidth; });
-  grids.is = {src: 'DART (FSS)', file: `DART_${co.name}_income_statement_${st.isF === 'A' ? 'annual' : 'quarterly'}`,
+  grids.is = {src: 'DART (FSS)', file: `DART_${co.name}_${S.file}_${st.isF === 'A' ? 'annual' : 'quarterly'}`,
     head: ['KRW bn', ...all.map(isLab)], rows: rows.filter(r => !r.g).map(r => [(r.c === 's' ? '  ' : '') + (r.ex || r.n) + (r.u ? ' (%)' : ''), ...all.map(p => { const x = isVal(co, p, r.k); return x === null ? null : {v: x, d: 1}; })])};
   const firstSeg = co.segments.length ? Object.keys(co.periods).sort().find(p => co.segments.some(x => x.key in co.periods[p])) : null;
-  $('isNote').textContent = `${co.name}: statements from ${isLab(all[0])}${firstSeg ? `; segment / region lines from ${isLab(firstSeg)}` : ''}. Q4 = full year minus 9-month cumulative. Each period uses the figure in its own report (later restatements not applied). Segment and region lines come from the XBRL notes, which DART has in machine-readable form only for recent reports; they are shown only for periods where the parts add up to total revenue (some companies report them before intercompany eliminations, so they are left out).`;
+  const common = 'Each period uses the figure in its own report (later restatements not applied).';
+  $('isNote').textContent = st.tab === 'bs' ? `${co.name}: balances at each period end. ${common} Totals come from DART's standard accounts; receivables, payables, financial assets and borrowings are grouped by account name because companies label them differently (borrowings = loans and bonds, or "financial liabilities" where a company reports only that; leases shown separately). Negative net debt means net cash.`
+    : st.tab === 'cf' ? `${co.name}: quarterly reports give cash flows from the start of the year, so a quarter = this report minus the previous one. Outflows (capex, dividends) are negative. ${common} Depreciation & amortisation is shown only where the company lists it on the cash flow statement.`
+    : `${co.name}: statements from ${isLab(all[0])}${firstSeg ? `; segment / region lines from ${isLab(firstSeg)}` : ''}. Q4 = full year minus 9-month cumulative. ${common} Segment and region lines come from the XBRL notes, which DART has in machine-readable form only for recent reports; they are shown only for periods where the parts add up to total revenue (some companies report them before intercompany eliminations, so they are left out).`;
 }
-$('isTable').addEventListener('click', e => { const tr = e.target.closest('tr.it'); if (!tr) return; st.isK = tr.dataset.k; saveView(); renderIs(); });
+$('isTable').addEventListener('click', e => { const tr = e.target.closest('tr.it'); if (!tr) return; st[stmt().sk] = tr.dataset.k; saveView(); renderIs(); });
 $('isTable').addEventListener('keydown', e => { const tr = e.target.closest('tr.it'); if (tr && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); tr.click(); } });
 
 /* ---------- theme, tabs ---------- */
 function applyTheme(){ $('themeBtn').textContent = document.documentElement.dataset.theme === 'light' ? 'Dark' : 'Light'; }
 $('themeBtn').onclick = () => { const r = document.documentElement; r.dataset.theme = r.dataset.theme === 'light' ? 'dark' : 'light'; store.set('ch_theme', r.dataset.theme); applyTheme(); Object.keys(charts).forEach(drawChart); };
-const secOf = t => ['gt','sx'].includes(t) ? 'search' : t === 'is' ? 'dart' : 'trade';
+const secOf = t => ['gt','sx'].includes(t) ? 'search' : DTABS.includes(t) ? 'dart' : 'trade';
 $('tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; st.tab = b.dataset.tab; st['last_' + secOf(st.tab)] = st.tab; saveView(); render(); };
 $('secs').onclick = e => { const b = e.target.closest('button'); if (!b) return; const sec = b.dataset.sec; if (secOf(st.tab) === sec) return;
   st.tab = st['last_' + sec] || (sec === 'search' ? 'gt' : sec === 'dart' ? 'is' : 'trend'); saveView(); render(); };
@@ -1542,7 +1565,7 @@ function render(){
   const sec = secOf(st.tab);
   document.querySelectorAll('#secs button').forEach(b => b.classList.toggle('on', b.dataset.sec === sec));
   document.querySelectorAll('#tabs button').forEach(b => { b.classList.toggle('on', b.dataset.tab === st.tab); b.hidden = b.dataset.sec !== sec; });
-  ['trend','compare','data','gt','sx','is'].forEach(t => $('v-' + t).hidden = t !== st.tab);
+  ['trend','compare','data','gt','sx'].forEach(t => $('v-' + t).hidden = t !== st.tab); $('v-is').hidden = !DTABS.includes(st.tab);
   $('qCard').hidden = sec !== 'trade';
   syncSegs();
   if (st.tab === 'trend') renderTrend();
@@ -1550,7 +1573,7 @@ function render(){
   if (st.tab === 'data') renderData();
   if (st.tab === 'gt') renderGt();
   if (st.tab === 'sx') renderSx();
-  if (st.tab === 'is') renderIs();
+  if (DTABS.includes(st.tab)) renderIs();
   requestAnimationFrame(() => Object.keys(charts).forEach(drawChart));
 }
 
