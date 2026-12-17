@@ -155,13 +155,20 @@ tbody tr:hover td{background:var(--hl)}
 .tokbox a{color:var(--acc)}
 .tokrow{display:flex;gap:8px;align-items:center;margin-top:8px}
 .tokrow input{flex:1;max-width:420px}
-#gtUpd{display:flex;gap:10px;align-items:center}
-#gtUpd .link{margin:0;font-size:12px}
+#gtUpd,#isUpd{display:flex;gap:10px;align-items:center}
+#gtUpd .link,#isUpd .link{margin:0;font-size:12px}
 .note{color:var(--mute);font-size:12px;margin-top:8px}
 .tall{max-height:380px;overflow-y:auto}
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--acc);color:#fff;padding:9px 16px;border-radius:6px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:30}
 .toast.show{opacity:1}
 @media(max-width:600px){h1{font-size:24px}th,td{padding:6px 6px}}
+.ishead{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;margin:4px 0 0}
+.ishead h2{margin:0}.ishead .big{font-size:22px;font-weight:700}
+#isTable tr.it{cursor:pointer}#isTable tr.it:hover td,#isTable tr.on td{background:linear-gradient(var(--hl),var(--hl)),var(--card)}
+#isTable tr.on td:first-child{box-shadow:inset 3px 0 0 var(--acc)}
+#isTable td:first-child,#isTable th:first-child{position:sticky;left:0;background:var(--card);z-index:1}
+#isTable tr.b td:first-child{font-weight:700}#isTable tr.s td{color:var(--mute)}#isTable tr.s td:first-child{padding-left:24px}
+#isTable tr.g td{color:var(--mute);font-size:12px;padding-top:12px;border-bottom:0}
 </style>
 </head>
 <body>
@@ -177,7 +184,7 @@ tbody tr:hover td{background:var(--hl)}
     <span class="knote">Saved in this browser only</span>
     <div class="khelp" id="tokHelp" hidden>The GitHub token lets this page update Google Trends and share loaded customs data with other PCs. <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Create a token</a>: Repository access → Only select repositories → this repository; Permissions → Actions: Read and write, and Contents: Read and write. Then paste it above. GitHub shows the token only once; if you lost it, open the token on GitHub and press Regenerate token.</div>
   </section>
-  <div class="secs" id="secs"><button type="button" data-sec="trade">Exports / Imports</button><button type="button" data-sec="search">Google Search</button></div>
+  <div class="secs" id="secs"><button type="button" data-sec="trade">Exports / Imports</button><button type="button" data-sec="search">Google Search</button><button type="button" data-sec="dart">DART</button></div>
   <section class="card" id="qCard">
     <div class="q">
       <div class="f" id="fHs">
@@ -210,6 +217,7 @@ tbody tr:hover td{background:var(--hl)}
     <button data-tab="data" data-sec="trade" type="button">Table</button>
     <button data-tab="gt" data-sec="search" type="button">Search interest</button>
     <button data-tab="sx" data-sec="search" type="button">Search vs exports</button>
+    <button data-tab="is" data-sec="dart" type="button">Income statement</button>
   </nav>
 
   <section id="v-trend" class="card">
@@ -332,6 +340,32 @@ tbody tr:hover td{background:var(--hl)}
       <span class="src">Source: Korea Customs Service, Google Trends</span>
     </div>
   </section>
+  <section id="v-is" hidden>
+    <div class="card">
+      <div class="run" id="isRun" hidden></div>
+      <div class="gthead"><span class="stat" id="isStat">Loading DART data…</span><span id="isUpd" class="upd"></span></div>
+      <div class="bar"><div class="seg" data-s="isC"></div></div>
+      <div class="bar"><div class="seg" data-s="isF"></div><div class="seg" data-s="isP"></div></div>
+      <div class="ishead"><h2 id="isTtl"></h2><span class="big" id="isLv"></span><span id="isLy"></span></div>
+      <div class="legend" id="isLegend"></div>
+      <div class="fig" id="isFig"><div class="tip"></div></div>
+      <div class="tools">
+        <button class="btn sm" data-copy="isc" type="button">Copy data</button>
+        <button class="btn sm" data-xlsx="isc" type="button">Download Excel</button>
+        <span class="src">Source: DART (FSS)</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="sub">Click a line to chart it. KRW bn, oldest to newest.</div>
+      <div class="scroll"><table id="isTable"></table></div>
+      <div class="note" id="isNote"></div>
+      <div class="tools">
+        <button class="btn sm" data-copy="is" type="button">Copy table</button>
+        <button class="btn sm" data-xlsx="is" type="button">Download Excel</button>
+        <span class="src">Source: DART (FSS)</span>
+      </div>
+    </div>
+  </section>
 </main>
 <textarea id="copyOut" readonly aria-hidden="true" tabindex="-1"></textarea>
 <div class="toast" id="toast"></div>
@@ -373,7 +407,7 @@ const sel = saved && Array.isArray(saved.hs) && Array.isArray(saved.cn) ? saved 
 let cache = store.json('ch2_cache', null);
 if (!cache || !cache.s) cache = {from: '', to: '', months: [], s: {}, names: {}, at: 0};
 let M = [];
-const st = Object.assign({tab:'trend', flow:'exp', cn:'ALL', hs:'3304', per:'3Y', freq:'M', unit:'mn', cby:'cn', cmode:'amt', cpickHs:'3304', cpickCn:'ALL', metric:'exp', dby:'hs', dpickCn:'ALL', dpickHs:'3304', order:'asc'}, store.json('ch2_view', {}), {more:false});
+const st = Object.assign({tab:'trend', flow:'exp', cn:'ALL', hs:'3304', per:'3Y', freq:'M', unit:'mn', cby:'cn', cmode:'amt', cpickHs:'3304', cpickCn:'ALL', metric:'exp', dby:'hs', dpickCn:'ALL', dpickHs:'3304', order:'asc', isC:'Amorepacific', isF:'Q', isP:'All', isK:'rev'}, store.json('ch2_view', {}), {more:false});
 const saveSel = () => { store.set('ch2_sel', JSON.stringify(sel)); store.set('ch2_custom', JSON.stringify(custom)); };
 const saveView = () => { const {more, ...v} = st; store.set('ch2_view', JSON.stringify(v)); };
 
@@ -567,7 +601,7 @@ function drawChart(id){
   hit.onmouseleave = () => { tip.style.display = 'none'; cross.setAttribute('opacity', 0); };
 }
 const ro = new ResizeObserver(() => Object.keys(charts).forEach(drawChart));
-['tFig','cFig','gtFig','sxFig'].forEach(id => ro.observe($(id)));
+['tFig','cFig','gtFig','sxFig','isFig'].forEach(id => ro.observe($(id)));
 const yFmt = t => { const x = t / div(); return x.toLocaleString('en-US', {maximumFractionDigits: Math.abs(x) < 100 ? 1 : 0}); };
 const nod = () => M.length ? 'No data for this selection yet — press Load.' : 'Pick products and countries above, then press Load.';
 
@@ -1150,6 +1184,70 @@ async function updResume(){ // a run started earlier (maybe from another page) i
   try { const run = await latestRun(); if (run && run.status !== 'completed'){ upd.run = run; upd.state = 'running'; updView(); updPoll(); } } catch(e){}
 }
 
+/* ---------- DART Update button: runs .github/workflows/dart.yml (same flow as Google Trends) ---------- */
+const dupd = {state: 'idle', run: null, msg: '', timer: 0, tick: 0};
+function dupdView(){
+  const el = $('isUpd'), rb = $('isRun'); if (!el) return;
+  clearInterval(dupd.tick);
+  if (dupd.state === 'running'){
+    const r = dupd.run, t0 = new Date(r.run_started_at || r.created_at).getTime(), q = r.status === 'queued' || r.status === 'waiting' || r.status === 'pending';
+    rb.hidden = false;
+    rb.innerHTML = `<span class="spin"></span><div style="flex:1;min-width:220px"><div class="rt">${q ? 'DART update is about to start…' : 'Updating DART data…'}</div>`
+      + `<div class="rs">Started ${kstUtc(t0).replace(/<\/?b>/g, '')} · usually 20–30 min · showing the previous data until it finishes</div><div class="rb"><i id="isRunBar"></i></div></div>`
+      + `<a class="link" href="${esc(r.html_url)}" target="_blank" rel="noopener">Progress ↗</a>`;
+    const bar = () => { const b = $('isRunBar'); if (b) b.style.width = Math.min(95, Math.max(3, (Date.now() - t0) / 15000)).toFixed(1) + '%'; }; // ~25 min to 100%
+    bar(); dupd.tick = setInterval(bar, 5000);
+    el.innerHTML = '<button class="btn sm" type="button" disabled>Updating…</button>';
+    return;
+  }
+  rb.hidden = true; rb.innerHTML = '';
+  el.innerHTML = (dupd.msg ? `<span style="color:var(--yoy)">${dupd.msg}</span>` : '') + '<button class="btn go" id="isUpdBtn" type="button" style="height:32px;padding:0 18px">Update</button>';
+  $('isUpdBtn').onclick = dupdStart;
+}
+async function dLatestRun(){
+  const r = await ghFetch('/actions/workflows/dart.yml/runs?per_page=1');
+  if (!r.ok) throw Object.assign(new Error(authMsg(r)), {auth: true});
+  return (await r.json()).workflow_runs[0] || null;
+}
+async function dupdStart(){
+  if (!ghTok()) return tokOpen();
+  dupd.msg = ''; $('isUpdBtn').disabled = true;
+  try {
+    const before = await dLatestRun();
+    if (before && before.status !== 'completed'){ dupd.run = before; dupd.state = 'running'; dupdView(); return dupdPoll(); }
+    const r = await ghFetch('/actions/workflows/dart.yml/dispatches', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ref: 'main'})});
+    if (r.status !== 204) throw new Error(authMsg(r));
+    for (let k = 0; k < 10; k++){ // the new run shows up after a few seconds
+      await new Promise(res => setTimeout(res, 3000));
+      const run = await dLatestRun();
+      if (run && (!before || run.id !== before.id)){ dupd.run = run; dupd.state = 'running'; dupdView(); toast('Update started'); return dupdPoll(); }
+    }
+    throw new Error('The update did not start. Try again in a minute.');
+  } catch(e){ dupd.state = 'idle'; dupd.msg = esc(e.message === 'Failed to fetch' ? 'Could not reach GitHub from this network.' : e.message); dupdView(); }
+}
+async function dupdPoll(){
+  clearTimeout(dupd.timer);
+  try {
+    const r = await ghFetch(`/actions/runs/${dupd.run.id}`);
+    if (!r.ok) throw new Error(authMsg(r));
+    const run = await r.json(); dupd.run = run;
+    if (run.status !== 'completed'){ dupdView(); dupd.timer = setTimeout(dupdPoll, 20000); return; }
+    dupd.state = 'idle';
+    if (run.conclusion === 'success'){
+      // read the new file straight from the repository; the public page takes a minute or two to catch up
+      const f = await ghFetch('/contents/data/dart.json?ref=main', {headers: {Accept: 'application/vnd.github.raw+json'}});
+      if (f.ok){ DART.data = await f.json(); DART.err = ''; render(); }
+      dupd.msg = ''; toast('DART data updated');
+    } else dupd.msg = `Update failed (check the DART_API_KEY secret in the repository settings). <a href="${esc(run.html_url)}" target="_blank" rel="noopener" style="color:var(--acc)">Details</a>`;
+  } catch(e){ dupd.state = 'idle'; dupd.msg = esc(e.message); }
+  dupdView();
+}
+async function dupdResume(){ // a run started earlier (maybe from another page) is still going
+  dupdView();
+  if (!ghTok()) return;
+  try { const run = await dLatestRun(); if (run && run.status !== 'completed'){ dupd.run = run; dupd.state = 'running'; dupdView(); dupdPoll(); } } catch(e){}
+}
+
 /* ---------- shared customs data: data/customs.json in the repository ---------- */
 // After a Load, the cache is saved to the repository (needs the GitHub token with Contents: Read and write),
 // and any PC that opens the page shows the newest saved data. The API key is never saved there.
@@ -1265,25 +1363,106 @@ function renderSx(){
     rows: idx.slice().reverse().map(i => [M[i], numCell(e[i]), pctCell(ye[i]), sv[i] === null ? null : {v: sv[i], d: sd}, pctCell(ys[i])])};
 }
 
+/* ---------- DART: income statement ---------- */
+// data/dart.json is built by scripts/fetch_dart.py (.github/workflows/dart.yml). Values in KRW bn.
+const DART = {data: null, err: ''};
+async function dartLoad(){
+  try { const r = await fetch('data/dart.json', {cache: 'no-cache'}); if (!r.ok) throw new Error('HTTP ' + r.status); DART.data = await r.json(); }
+  catch(e){ DART.err = 'Could not load data/dart.json (' + e.message + ').'; }
+  if (st.tab === 'is') render();
+}
+const IS_ROWS = [['rev','Revenue','b'],['@seg','Revenue by segment'],['@prod','Revenue by product'],['@geo','Revenue by region'],
+  ['cogs','Cost of sales'],['gp','Gross profit','b'],['gpm','Gross margin','s','%'],['sga','SG&A'],['sgar','SG&A % of revenue','s','%'],
+  ['op','Operating profit','b'],['opm','Operating margin','s','%'],['@seg:op','Operating profit by segment'],
+  ['fin_inc','Finance income'],['fin_cost','Finance costs'],['oth_inc','Other income'],['oth_exp','Other expenses'],['oth','Other non-operating, net'],['assoc','Share of associates'],
+  ['pbt','Pre-tax profit','b'],['tax','Income tax'],['np_all','Net profit','b'],['np','Net profit to owners','s'],['nci','Non-controlling interests','s'],['npm','Net margin (owners)','s','%']];
+const isCo = () => DART.data && DART.data.companies.find(c => c.name === st.isC);
+function isRows(co){
+  const out = [];
+  IS_ROWS.forEach(([k, n, c, u]) => {
+    if (k[0] === '@'){
+      const [grp, op] = k.slice(1).split(':');
+      const segs = co.segments.filter(x => x.group === grp && Object.values(co.periods).some(d => (op ? x.key + ':op' : x.key) in d));
+      if (!segs.length) return;
+      out.push({g: n});
+      segs.forEach(x => out.push({k: op ? x.key + ':op' : x.key, n: x.label, c: 's', ex: `${n.replace(/^Revenue by /, 'Revenue, ').replace(/^Operating profit by /, 'OP, ')}: ${x.label}`}));
+      return;
+    }
+    if (!Object.keys(co.periods).some(p => isVal(co, p, k) !== null)) return;
+    out.push({k, n, c, u});
+  });
+  return out;
+}
+function isPeriods(co){ return Object.keys(co.periods).filter(p => st.isF === 'A' ? p.endsWith('FY') : /Q\d$/.test(p)).sort(); }
+const isLab = p => p.endsWith('FY') ? p.slice(0, 4) : p.slice(5) + 'Q' + p.slice(2, 4);
+const isPrev = p => p.endsWith('FY') ? (+p.slice(0, 4) - 1) + 'FY' : (+p.slice(0, 4) - 1) + p.slice(4);
+function isVal(co, p, k){
+  const d = co.periods[p]; if (!d) return null;
+  const r = (a, b) => d[a] !== undefined && d[b] ? d[a] / d[b] * 100 : null;
+  if (k === 'gpm') return r('gp', 'rev'); if (k === 'sgar') return r('sga', 'rev'); if (k === 'opm') return r('op', 'rev'); if (k === 'npm') return r('np', 'rev');
+  return d[k] === undefined ? null : d[k];
+}
+const isPct = k => ['gpm','sgar','opm','npm'].includes(k);
+function isYoy(co, p, k){ const a = isVal(co, p, k), b = isVal(co, isPrev(p), k); if (a === null || b === null) return null; return isPct(k) ? a - b : b > 0 ? (a / b - 1) * 100 : null; }
+const isNum = v => v === null || !isFinite(v) ? '' : v.toLocaleString('en-US', {minimumFractionDigits: 1, maximumFractionDigits: 1});
+function renderIs(){
+  const D = DART.data, seg = (key, opts) => { const el = document.querySelector(`.seg[data-s="${key}"]`); fix(key, opts.map(o => o[0])); el.innerHTML = segHtml(opts, st[key]); };
+  if (!D){ $('isStat').textContent = DART.err || 'Loading DART data…'; noData('isFig', DART.err || 'Loading…'); $('isTable').innerHTML = ''; grids.is = grids.isc = null; return; }
+  seg('isC', D.companies.map(c => [c.name, c.name])); seg('isF', [['Q','Quarterly'],['A','Annual']]); seg('isP', [['3Y','3Y'],['5Y','5Y'],['10Y','10Y'],['All','All']]);
+  const co = isCo(), rows = isRows(co); if (!rows.some(r => r.k === st.isK)) st.isK = 'rev';
+  const all = isPeriods(co), last = all[all.length - 1];
+  const u = new Date(D.updated);
+  $('isStat').innerHTML = `<span>Last updated ${kstUtc(u)}</span><span>Data to <b>${esc(isLab(last))}</b></span><span>${esc(co.basis === 'separate' ? 'Separate' : 'Consolidated')}, KRW bn</span>`;
+  // chart
+  const nP = {'3Y': 3, '5Y': 5, '10Y': 10, All: 99}[st.isP] * (st.isF === 'A' ? 1 : 4);
+  let ps = all.slice(-nP); while (ps.length && isVal(co, ps[0], st.isK) === null) ps.shift();
+  const row = rows.find(r => r.k === st.isK), name = row.ex || row.n, pct = isPct(st.isK);
+  const v = ps.map(p => isVal(co, p, st.isK)), y = ps.map(p => isYoy(co, p, st.isK));
+  const li = v.length - 1;
+  $('isTtl').textContent = `${co.name}: ${name}`;
+  $('isLv').textContent = li >= 0 && v[li] !== null ? isNum(v[li]) + (pct ? '%' : '') : '';
+  $('isLy').innerHTML = li >= 0 && y[li] !== null ? `<span class="${cls(y[li])}">${y[li] >= 0 ? '+' : ''}${y[li].toFixed(1)}${pct ? '%p' : '%'}</span> <span class="sub" style="display:inline">YoY, ${esc(isLab(ps[li]))}</span>` : '';
+  $('isLegend').innerHTML = `<span><i style="background:${PAL[0]}"></i>${esc(name)} (${pct ? '%' : 'KRW bn'})</span><span><i class="ln" style="background:${PAL[1]}"></i>YoY ${pct ? 'change (%p)' : '%'}</span>`;
+  if (!ps.length) noData('isFig', 'No data for this line.');
+  else chart('isFig', {labels: ps.map(isLab), stacks: [{color: PAL[0], v}], line: {color: PAL[1], v: y, unit: pct ? 'YoY %p' : 'YoY', fmt: pct ? (t => `${t}%p`) : undefined},
+    yUnit: pct ? '%' : 'KRW bn', yFmt: t => t.toLocaleString('en-US', {maximumFractionDigits: Math.abs(t) < 10 ? 1 : 0}),
+    tipRows: i => [`${name} ${v[i] === null ? '–' : isNum(v[i]) + (pct ? '%' : '')}`, `YoY ${y[i] === null ? '–' : (y[i] >= 0 ? '+' : '') + y[i].toFixed(1) + (pct ? '%p' : '%')}`]});
+  grids.isc = {src: 'DART (FSS)', file: `DART_${co.name}_${name}_${st.isF === 'A' ? 'annual' : 'quarterly'}`,
+    head: [st.isF === 'A' ? 'Year' : 'Quarter', `${co.name} ${name} (${pct ? '%' : 'KRW bn'})`, `YoY ${pct ? '%p' : '%'}`],
+    rows: ps.map((p, i) => [isLab(p), v[i] === null ? null : {v: v[i], d: 1}, pctCell(y[i])])};
+  // table
+  $('isTable').innerHTML = `<thead><tr><th>KRW bn</th>${all.map(p => `<th>${esc(isLab(p))}</th>`).join('')}</tr></thead><tbody>`
+    + rows.map(r => r.g ? `<tr class="g"><td>${esc(r.g)}</td>${all.map(() => '<td></td>').join('')}</tr>`
+      : `<tr class="it ${r.c || ''} ${r.k === st.isK ? 'on' : ''}" data-k="${esc(r.k)}" tabindex="0"><td>${esc(r.n)}</td>${all.map(p => { const x = isVal(co, p, r.k); return `<td class="${x !== null && x < 0 ? 'neg' : ''}">${x === null ? '' : isNum(x) + (r.u || '')}</td>`; }).join('')}</tr>`).join('') + '</tbody>';
+  const sc = $('isTable').parentElement; requestAnimationFrame(() => { sc.scrollLeft = sc.scrollWidth; });
+  grids.is = {src: 'DART (FSS)', file: `DART_${co.name}_income_statement_${st.isF === 'A' ? 'annual' : 'quarterly'}`,
+    head: ['KRW bn', ...all.map(isLab)], rows: rows.filter(r => !r.g).map(r => [(r.c === 's' ? '  ' : '') + (r.ex || r.n) + (r.u ? ' (%)' : ''), ...all.map(p => { const x = isVal(co, p, r.k); return x === null ? null : {v: x, d: 1}; })])};
+  const firstSeg = co.segments.length ? Object.keys(co.periods).sort().find(p => co.segments.some(x => x.key in co.periods[p])) : null;
+  $('isNote').textContent = `${co.name}: statements from ${isLab(all[0])}${firstSeg ? `; segment / region lines from ${isLab(firstSeg)}` : ''}. Q4 = full year minus 9-month cumulative. Each period uses the figure in its own report (later restatements not applied). Segment and region lines come from the XBRL notes, which DART has in machine-readable form only for recent reports; they are shown only for periods where the parts add up to total revenue (some companies report them before intercompany eliminations, so they are left out).`;
+}
+$('isTable').addEventListener('click', e => { const tr = e.target.closest('tr.it'); if (!tr) return; st.isK = tr.dataset.k; saveView(); renderIs(); });
+$('isTable').addEventListener('keydown', e => { const tr = e.target.closest('tr.it'); if (tr && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); tr.click(); } });
+
 /* ---------- theme, tabs ---------- */
 function applyTheme(){ $('themeBtn').textContent = document.documentElement.dataset.theme === 'light' ? 'Dark' : 'Light'; }
 $('themeBtn').onclick = () => { const r = document.documentElement; r.dataset.theme = r.dataset.theme === 'light' ? 'dark' : 'light'; store.set('ch_theme', r.dataset.theme); applyTheme(); Object.keys(charts).forEach(drawChart); };
-const secOf = t => ['gt','sx'].includes(t) ? 'search' : 'trade';
+const secOf = t => ['gt','sx'].includes(t) ? 'search' : t === 'is' ? 'dart' : 'trade';
 $('tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; st.tab = b.dataset.tab; st['last_' + secOf(st.tab)] = st.tab; saveView(); render(); };
 $('secs').onclick = e => { const b = e.target.closest('button'); if (!b) return; const sec = b.dataset.sec; if (secOf(st.tab) === sec) return;
-  st.tab = st['last_' + sec] || (sec === 'search' ? 'gt' : 'trend'); saveView(); render(); };
+  st.tab = st['last_' + sec] || (sec === 'search' ? 'gt' : sec === 'dart' ? 'is' : 'trend'); saveView(); render(); };
 function render(){
   const sec = secOf(st.tab);
   document.querySelectorAll('#secs button').forEach(b => b.classList.toggle('on', b.dataset.sec === sec));
   document.querySelectorAll('#tabs button').forEach(b => { b.classList.toggle('on', b.dataset.tab === st.tab); b.hidden = b.dataset.sec !== sec; });
-  ['trend','compare','data','gt','sx'].forEach(t => $('v-' + t).hidden = t !== st.tab);
-  $('qCard').hidden = sec === 'search';
+  ['trend','compare','data','gt','sx','is'].forEach(t => $('v-' + t).hidden = t !== st.tab);
+  $('qCard').hidden = sec !== 'trade';
   syncSegs();
   if (st.tab === 'trend') renderTrend();
   if (st.tab === 'compare') renderCompare();
   if (st.tab === 'data') renderData();
   if (st.tab === 'gt') renderGt();
   if (st.tab === 'sx') renderSx();
+  if (st.tab === 'is') renderIs();
   requestAnimationFrame(() => Object.keys(charts).forEach(drawChart));
 }
 
@@ -1293,7 +1472,7 @@ function render(){
   $('pFrom').value = per && per.from || cache.from || idxYm(ymIdx(last) - 119); // default: last 10 years
   $('pTo').value = per && per.to || cache.to || last;
   trimMonths(); hsChips(); cnChips(); keyView(); keyBox(TOK); footer(); applyTheme(); render();
-  gtLoad(); shareLoad();
+  gtLoad(); shareLoad(); dartLoad(); dupdResume();
 })();
 
 /*XLSX-START*/
