@@ -17,7 +17,8 @@ if not KEY: sys.exit('DART_API_KEY is not set')
 OUT = os.path.join(os.path.dirname(__file__), '..', 'data', 'dart.json')
 API = 'https://opendart.fss.or.kr/api/'
 FIRST_YEAR, XBRL_FROM = 2015, 2023
-META = ('rcept_no', 'bs', 'cf')
+META = ('rcept_no', 'bs', 'cf', 'raw')
+OUT_FULL = os.path.join(os.path.dirname(__file__), '..', 'data', 'dart_full.json')
 COMPANIES = [  # name, DART corp_code, stock code
     ('APR', '01190568', '278470'), ('Amorepacific', '00583424', '090430'), ("d'Alba Global", '01649204', '483650'),
     ('Cosmax', '01009789', '192820'), ('Kolmar Korea', '00939331', '161890'), ('Cosmecca Korea', '00763473', '241710')]
@@ -120,6 +121,59 @@ def cf_items(rows):
     if da: out['c_da'] = sum(da)
     return out
 
+def raw_lines(rows):
+    """Every line of a report as filed: {'is'|'bs'|'cf': [(key, account id, Korean name, amount, cumulative amount)]}."""
+    out = {}
+    divs = {r.get('sj_div') for r in rows}
+    for st, div in (('is', 'IS' if 'IS' in divs else 'CIS'), ('bs', 'BS'), ('cf', 'CF')):
+        rs = [r for r in rows if r.get('sj_div') == div]
+        try: rs.sort(key=lambda r: int(r.get('ord') or 0))
+        except ValueError: pass
+        seen, lines = {}, []
+        for r in rs:
+            v = num(r.get('thstrm_amount'))
+            if v is None: continue
+            i, nm = aid(r), r['account_nm'].strip()
+            key = i if re.match(r'^[A-Za-z]', i) else 'x:' + anm(r)
+            seen[key] = seen.get(key, 0) + 1
+            if seen[key] > 1: key += f'#{seen[key]}'
+            lines.append((key, i if re.match(r'^[A-Za-z]', i) else '', nm, v, num(r.get('thstrm_add_amount'))))
+        out[st] = lines
+    return out
+
+def full_statements(rep, periods):
+    """As-reported lines of each statement over time. Line order follows the newest report; lines that
+    only older reports have are slotted in after the line they followed there."""
+    order = sorted(rep, key=lambda yk: (yk[0], '4' if yk[1] == 'A' else yk[1]), reverse=True)
+    out = {}
+    for st in ('is', 'bs', 'cf'):
+        master, info = [], {}
+        for yk in order:
+            prev = None
+            for key, i, nm, v, cum in rep[yk]['raw'].get(st, []):
+                if key not in info:
+                    info[key] = (i, nm); master.insert(master.index(prev) + 1 if prev in info and prev in master else len(master) if prev else 0, key)
+                prev = key
+        vals = {key: [None] * len(periods) for key in master}
+        for pi, p in enumerate(periods):
+            y, fy = int(p[:4]), p.endswith('FY'); q = None if fy else p[-1]
+            k = 'A' if fy or q == '4' else q
+            if (y, k) not in rep: continue
+            cur = {key: (v, cum) for key, _, _, v, cum in rep[(y, k)]['raw'].get(st, [])}
+            pk = None if fy or q == '1' else str(int(q) - 1)
+            prv = {key: (v, cum) for key, _, _, v, cum in rep[(y, pk)]['raw'].get(st, [])} if pk and (y, pk) in rep else None
+            for key, (v, cum) in cur.items():
+                level = st == 'bs' or 'AtEndOfPeriod' in key or 'AtBeginningOfPeriod' in key or re.search(r'기말|기초', info[key][1])
+                if level or fy or (st == 'is' and q != '4') or (st == 'cf' and q == '1'): x = v
+                elif prv is None: continue
+                elif st == 'is': x = v - prv[key][1] if key in prv and prv[key][1] is not None else None  # Q4 = year - 9-month cumulative
+                else: x = v - (prv[key][0] if key in prv else 0)                                             # cash flow: this report - previous report
+                if x is not None: vals[key][pi] = round(x / 1e9, 2)
+        lines = [{'id': info[k][0], 'ko': info[k][1], 'v': vals[k]} for k in master
+                 if any(x for x in vals[k]) and 'AtBeginningOfPeriod' not in k and '기초' not in info[k][1]]
+        out[st] = lines
+    return out
+
 def statements(code):
     jobs = [(y, k) for y in range(FIRST_YEAR, datetime.now().year + 1) for k in REPORTS]
     def one(j):
@@ -137,7 +191,7 @@ def statements(code):
         for key, ids, names in ITEMS:
             r = pick(rows, ids, names, key)
             if r: e[key] = (num(r['thstrm_amount']), num(r.get('thstrm_add_amount')))
-        e['bs'], e['cf'] = bs_items(rows), cf_items(rows)
+        e['bs'], e['cf'], e['raw'] = bs_items(rows), cf_items(rows), raw_lines(rows)
         rep[(y, k)] = e
     return rep, fs_used
 
@@ -260,8 +314,10 @@ def build(name, code, stock):
                 if m == 'c_cash' or pk.endswith('FY') or k == '1': P[pk][m] = v
                 elif prev in cum and (m in cum[prev] or m in ('c_div', 'c_intang', 'c_da')): P[pk][m] = v - cum[prev].get(m, 0)
     per = {p: {k: round(v / 1e9, 2) for k, v in d.items()} for p, d in sorted(P.items())}
+    FULL[name] = dict(full_statements(rep, sorted(P)), periods=sorted(P))
     return {'name': name, 'corp_code': code, 'stock_code': stock, 'basis': 'separate' if fs_used == {'OFS'} else 'consolidated', 'segments': segs, 'periods': per}
 
+FULL = {}
 def main():
     out = {'updated': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), 'unit': 'KRW bn', 'companies': []}
     old = {}
@@ -275,5 +331,11 @@ def main():
         if c: out['companies'].append(c)
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, 'w', encoding='utf-8') as f: json.dump(out, f, ensure_ascii=False, separators=(',', ':'))
+    # every line as filed, for the "As reported" view; a company that failed this time keeps its old lines
+    full = {}
+    try: full = json.load(open(OUT_FULL))['companies']
+    except Exception: pass
+    full.update(FULL)
+    with open(OUT_FULL, 'w', encoding='utf-8') as f: json.dump({'updated': out['updated'], 'unit': 'KRW bn', 'companies': full}, f, ensure_ascii=False, separators=(',', ':'))
 
 if __name__ == '__main__': main()
