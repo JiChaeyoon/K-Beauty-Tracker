@@ -1,0 +1,262 @@
+"""SG&A detail and revenue breakdowns (product, domestic / export, channel) read from the tables of the
+report documents themselves (DART document.xml). The statements API does not carry these.
+
+A table is used only when it proves itself: its total has to equal the SG&A / revenue figure of the same
+report, and its parts have to add up to that total. Anything else is left blank rather than guessed.
+
+Documents are slow to download (2-8 MB each), so the tables that may matter are cached by report number in
+data/dart_docs.json.gz; an update only downloads reports that are not in the cache yet."""
+import collections, gzip, io, json, os, re, time, urllib.request, zipfile
+from concurrent.futures import ThreadPoolExecutor
+
+CACHE_F = os.path.join(os.path.dirname(__file__), '..', 'data', 'dart_docs.json.gz')
+TAG = re.compile(r'<[^>]+>')
+def clean(x): return re.sub(r'\s+', ' ', TAG.sub('', x).replace('&cr;', ' ').replace('&nbsp;', ' ').replace('&amp;', '&').replace('\u3000', ' ')).strip()
+
+def tables(x):
+    """Every table of a document as a grid of cell text (merged cells repeated), with its section title and the text just before it."""
+    out, pos, section, mi = [], 0, '', 0
+    marks = [(m.start(), clean(m.group(0))) for m in re.finditer(r'<TITLE[^>]*>.*?</TITLE>', x, re.S)]
+    for m in re.finditer(r'<TABLE[^>]*>(.*?)</TABLE>', x, re.S):
+        while mi < len(marks) and marks[mi][0] < m.start(): section = marks[mi][1]; mi += 1
+        grid, span = [], {}
+        for tr in re.finditer(r'<TR[^>]*>(.*?)</TR>', m.group(1), re.S):
+            row, c = [], 0
+            for _, attr, body in re.findall(r'<(T[DHEU])([^>]*)>(.*?)</\1>', tr.group(1), re.S):
+                while (len(grid), c) in span: row.append(span[(len(grid), c)]); c += 1
+                rs = int((re.search(r'ROWSPAN="?(\d+)', attr, re.I) or [0, 1])[1]); cs = int((re.search(r'COLSPAN="?(\d+)', attr, re.I) or [0, 1])[1])
+                txt = clean(body)
+                for dc in range(cs):
+                    row.append(txt)
+                    for dr in range(1, rs): span[(len(grid) + dr, c)] = txt
+                    c += 1
+            while (len(grid), c) in span: row.append(span[(len(grid), c)]); c += 1
+            if row: grid.append(row)
+        ctx = clean(x[max(pos, m.start() - 600):m.start()])[-160:]
+        pos = m.end()
+        if grid: out.append({'s': section[:60], 'c': ctx, 'g': grid})
+    return out
+
+NUM = re.compile(r'^\(?-?[\d,]{4,}\)?$')
+def pick(ts):
+    """Keep SG&A-like tables (flag g) and the tables of the business section (flag b)."""
+    keep = []
+    for t in ts:
+        g = t['g']; flat = ' '.join(sum(g, []))
+        if len(g) < 3 or len(g) > 90 or not any(NUM.match(c.replace(' ', '')) for r in g for c in r): continue
+        sga = re.search(r'급여', flat) and re.search(r'지급수수료|광고선전비|감가상각비', flat) and len(g) >= 8
+        biz = re.search(r'사업의 내용|주요 제품|매출 및 수주|매출실적', t['s'])
+        if sga or biz: keep.append({'s': t['s'], 'c': t['c'], 'g': g, 'k': ('g' if sga else '') + ('b' if biz else '')})
+    return keep
+
+def load_cache():
+    try:
+        with gzip.open(CACHE_F, 'rt', encoding='utf-8') as f: return json.load(f)
+    except Exception: return {}
+
+def save_cache(c):
+    with gzip.GzipFile(CACHE_F, 'wb', mtime=0) as z: z.write(json.dumps(c, ensure_ascii=False, separators=(',', ':'), sort_keys=True).encode('utf-8'))
+
+def download(rcept, api, key):
+    err = None
+    for i in range(5):
+        try:
+            b = urllib.request.urlopen(f'{api}document.xml?crtfc_key={key}&rcept_no={rcept}', timeout=240).read()
+            z = zipfile.ZipFile(io.BytesIO(b)); x = z.read(max(z.infolist(), key=lambda i: i.file_size).filename)
+            try: return x.decode('utf-8')
+            except UnicodeDecodeError: return x.decode('euc-kr', 'replace')
+        except Exception as e: err = e; time.sleep(4 * (i + 1))
+    print('  document failed', rcept, type(err).__name__, flush=True); return None
+
+def ensure(cache, rcepts, api, key):
+    """Download the documents that are not cached yet. Returns how many were added."""
+    todo = [r for r in rcepts if r not in cache]
+    def one(r):
+        x = download(r, api, key)
+        return r, (pick(tables(x)) if x else None)
+    with ThreadPoolExecutor(3) as ex:
+        for r, t in ex.map(one, todo):
+            if t is not None: cache[r] = t
+    return len(todo)
+
+# ---------- reading the tables ----------
+def val(c):
+    c = c.replace(' ', '').replace(',', '')
+    if c in ('-', '–', '—'): return 0
+    m = re.match(r'^\(?(-?\d+)\)?$', c)
+    if not m: return None
+    return -int(m.group(1)) if c.startswith('(') else int(m.group(1))
+
+S_TOT = re.compile(r'(합계|총계|소계)$|^계$|^판매비(와|및)(일반)?관리비|^합계')
+def s_lab(s): return re.sub(r'(,판관비|\(판관비\)|\(\*\d*\)|\(주\d*\))$', '', re.sub(r'\s', '', s))
+# SG&A lines grouped into the same few items for every company, first match wins
+SGA_CATS = [('bad', 'Bad debt expense', r'대손'), ('sbc', 'Share-based compensation', r'주식보상'),
+    ('pay', 'Salaries & retirement benefits', r'급여|상여|잡급'), ('ben', 'Employee benefits', r'복리후생'),
+    ('adv', 'Advertising & promotion', r'광고선전|판매촉진'), ('scom', 'Sales & distribution commissions', r'판매수수료|유통수수료'),
+    ('fee', 'Commissions & service fees', r'지급수수료|외주용역'), ('frt', 'Freight, storage & packaging', r'운반|보관|포장비'),
+    ('exp', 'Export expenses', r'수출|해외시장개척'), ('rnd', 'R&D', r'연구|개발비'), ('da', 'Depreciation & amortisation', r'상각비'),
+    ('rent', 'Rent', r'임차료|리스료'), ('smp', 'Samples', r'견본'), ('tax', 'Taxes & dues', r'세금과공과')]
+def s_cat(label):
+    for k, _, rx in SGA_CATS:
+        if re.search(rx, label): return k
+    return 'other'
+
+def sga_match(ts, target):
+    """SG&A lines {label: KRW} from the first SG&A-like table with a column whose total equals target."""
+    if not target: return None
+    for t in ts:
+        g = t['g']
+        if 'g' not in t['k'] or re.search(r'재고자산의\s*변동|원재료', ' '.join(r[0] + ' ' + (r[1] if len(r) > 1 else '') for r in g)): continue
+        for c in range(1, max(len(r) for r in g)):
+            rows = []
+            for r in g:
+                v = val(r[c]) if len(r) > c else None
+                names = [x for x in r[:c] if x.strip() and val(x) is None]
+                if v is not None and names: rows.append((s_lab(names[-1]), v))
+            if len(rows) < 6: continue
+            tot = [v for l, v in rows if S_TOT.search(l)]; items = [(l, v) for l, v in rows if not S_TOT.search(l)]
+            for u in (1, 1000, 1000000):
+                if any(abs(x - target) <= max(abs(target) * 0.001, 2 * u) for x in [x * u for x in tot] + [sum(v for _, v in items) * u]):
+                    out = collections.OrderedDict()
+                    for l, v in items: out[l] = out.get(l, 0) + v * u
+                    if abs(sum(out.values()) - target) <= abs(target) * 0.02: return out
+    return None
+
+nz = lambda s: re.sub(r'[\s·ㆍ]|\(주\d*\)|\(\*\d*\)|주\d\)', '', s)
+R_TOT = re.compile(r'^(총?합계|총계|계|소계|누계|매출(액)?(합계|총계|계)|합계\(.*\))$')
+DOM = {'내수': 'dom', '국내': 'dom', '수출': 'exp', '해외': 'exp'}
+CHAN = re.compile(r'온라인|오프라인|홈쇼핑|자사몰|백화점|면세점|B2B|B2C')
+
+def rev_tables(ts, T):
+    """Tables of the business section whose rows add up to revenue T: a list of [(label path, KRW)]."""
+    out = []
+    if not T: return out
+    for t in ts:
+        g = t['g']
+        if 'b' not in t['k'] or not re.search(r'매출|수익|제품|판매', t['s'] + t['c'] + ' '.join(g[0])): continue
+        for c in range(1, max(len(r) for r in g)):
+            done = False
+            for u in (1, 1000, 1000000):
+                rows = []
+                for r in g:
+                    v = val(r[c]) if len(r) > c else None
+                    if v is None: continue
+                    fn = next((i for i, x in enumerate(r) if val(x) is not None), c)
+                    labs = []
+                    for x in r[:min(fn, c)]:
+                        x = nz(x)
+                        if x and (not labs or labs[-1] != x): labs.append(x)
+                    nums = tuple(r[min(fn, c):])
+                    if rows and rows[-1][2] == nums and v != 0 and rows[-1][0][:1] == labs[:1]: continue  # one merged cell repeated on several rows
+                    rows.append((labs, v * u, nums))
+                if not any(abs(v - T) <= max(abs(T) * 0.0005, 1.5 * u) for _, v, _ in rows): continue
+                leaf = [(l, v) for l, v, _ in rows if l and not any(R_TOT.match(x) for x in l)]
+                if len(leaf) >= 2 and abs(sum(v for _, v in leaf) - T) <= abs(T) * 0.005: out.append(leaf); done = True
+                break
+            if done: break
+    return out
+
+ADJ = re.compile(r'연결조정|내부거래|조정')
+SEG_ALIAS = [(r'MC\(MassCosmetic\)|DB\(DailyBeauty\)|헤어앤뷰티|Hair&Beauty', '데일리뷰티'), (r'^화장품사업(부문)?$', '화장품'), (r'^(전문의약품|제약)$', '제약'),
+    (r'^(식품|H&B)$', '식품·H&B'), (r'^(기초|기초화장품)$', '기초'), (r'^(색조|색조화장품)$', '색조'), (r'^etc$', '기타'), (r'^Beauty$', '뷰티'), (r'^화장품/뷰티$', '화장품·뷰티'), (r'^패션$', 'Fashion'), (r'^HB&B$', '식품·H&B'), (r'^임대(/기타)?$', '임대·기타'), (r'연결조정.*', '연결조정')]
+def alias(x):
+    for rx, a in SEG_ALIAS:
+        if re.search(rx, x): return a
+    return x
+EN = {'화장품': 'Cosmetics', '뷰티': 'Beauty', '뷰티디바이스': 'Beauty devices', '기타': 'Other', 'Fashion': 'Fashion', '기초': 'Skincare', '색조': 'Makeup',
+    '패키징': 'Packaging', '제약': 'Pharma', '식품·H&B': 'Food / H&B', '임대·기타': 'Rental / other', '화장품·뷰티': 'Cosmetics / Beauty', '연결조정': 'Consolidation adjustment', '제품': 'Products', '상품': 'Merchandise',
+    '용역': 'Services', '제품매출': 'Product sales', '기타매출': 'Other sales', '미스트': 'Mist', '선케어': 'Sun care', '크림': 'Cream', '마스크팩': 'Mask pack',
+    '이너뷰티': 'Inner beauty', '홈뷰티기기': 'Home beauty devices', '데일리뷰티': 'Daily Beauty (hair, body, oral)', '자사몰': 'Own online mall', '기타온라인': 'Other online',
+    'H&B스토어': 'H&B stores', '백화점': 'Department stores', '면세점': 'Duty free', '홈쇼핑': 'Home shopping', '해외B2B': 'Overseas B2B', '온라인': 'Online', '오프라인': 'Offline',
+    'H&B등': 'H&B stores etc.', '벤더등': 'Vendors etc.', '내수': 'Domestic', '수출': 'Export', '국내': 'Domestic', '해외': 'Overseas', '건강기능식품': 'Health supplements'}
+en = lambda parts: ': '.join(EN.get(p, p) for p in parts)
+
+def rev_groups(ts, T):
+    """{group: {label tuple: KRW}} for prod (product / business), dx (domestic / export) and ch (channel)."""
+    res = {}
+    for leaf in rev_tables(ts, T):
+        dom = [next((DOM[x] for x in l if x in DOM), None) for l, _ in leaf]
+        if sum(d is not None for d in dom) >= 2:
+            if any(CHAN.search(x) for l, _ in leaf for x in l):
+                if 'ch' not in res: res['ch'] = {tuple(l): v for l, v in leaf}
+            elif 'dx' not in res:
+                d = collections.OrderedDict()
+                for (l, v), k in zip(leaf, dom):
+                    key = ('내수',) if k == 'dom' else ('수출',) if k == 'exp' else ('연결조정',) if any(ADJ.search(x) for x in l) else ('기타',)
+                    d[key] = d.get(key, 0) + v
+                res['dx'] = d
+            continue
+        if any(CHAN.search(x) for l, _ in leaf for x in l):
+            if 'ch' not in res: res['ch'] = {tuple(l): v for l, v in leaf}
+            continue
+        if 'prod' in res: continue
+        paths = [[alias(x) for x in l] for l, _ in leaf]; d = collections.OrderedDict()
+        for p, (_, v) in zip(paths, leaf):
+            same = [q for q in paths if q[0] == p[0]]
+            key = (p[0],)
+            if len(same) > 1:
+                i = next((i for i in range(1, len(p)) if len({tuple(q[i:i + 1]) for q in same}) > 1), None)
+                if i is not None: key = (p[0], p[i])
+            d[key] = d.get(key, 0) + v
+        if len(d) >= 2: res['prod'] = d
+    return res
+
+GROUPS = [('prod', 'prod'), ('dx', 'dx'), ('ch', 'ch')]
+def add(P, rep, cache):
+    """Add sga:* and prod:/dx:/ch: values (KRW) to the periods P. Returns the segment entries for the site."""
+    labels, years = {}, sorted({y for y, _ in rep})
+    def put(p, grp, d, total, tol):
+        if p not in P or not d or total is None or abs(sum(d.values()) - total) > tol * abs(total) + 2e6: return
+        for k, v in d.items(): P[p][f'{grp}:{k}'] = v
+    diff = lambda a, b: None if a is None or b is None else collections.OrderedDict((k, a.get(k, 0) - b.get(k, 0)) for k in list(a) + [k for k in b if k not in a])
+    for y in years:
+        T = {k: cache.get(rep[(y, k)]['rcept_no']) for k in '123A' if (y, k) in rep}
+        # SG&A detail
+        q, cum = {}, {}
+        for k, ts in T.items():
+            if not ts or 'sga' not in rep[(y, k)]: continue
+            v3, vc = rep[(y, k)]['sga']
+            def cats(target):
+                m = sga_match(ts, target)
+                if m is None: return None
+                d = collections.OrderedDict()
+                for l, v in m.items(): d[s_cat(l)] = d.get(s_cat(l), 0) + v
+                d['other'] = d.get('other', 0) + target - sum(d.values())  # rounding of the note vs the statement
+                return d
+            if k == 'A': cum['A'] = cats(v3)
+            else:
+                q[k] = cats(v3); cum[k] = q[k] if k == '1' else cats(vc)
+        for k, prev in (('2', '1'), ('3', '2')):
+            if q.get(k) is None: q[k] = diff(cum.get(k), cum.get(prev))
+            if cum.get(k) is None and q.get(k) and cum.get(prev):
+                cum[k] = collections.OrderedDict((c, q[k].get(c, 0) + cum[prev].get(c, 0)) for c in list(cum[prev]) + [c for c in q[k] if c not in cum[prev]])
+        q['4'] = diff(cum.get('A'), cum.get('3'))
+        for k in '1234': put(f'{y}Q{k}', 'sga', q.get(k), P.get(f'{y}Q{k}', {}).get('sga'), 0.001)
+        put(f'{y}FY', 'sga', cum.get('A'), P.get(f'{y}FY', {}).get('sga'), 0.001)
+        # revenue breakdowns: the business section gives the year to date, so a quarter = this report minus the previous one
+        G = {}
+        for k, ts in T.items():
+            if not ts or 'rev' not in rep[(y, k)]: continue
+            v3, vc = rep[(y, k)]['rev']
+            G[k] = rev_groups(ts, v3 if k in 'A1' else vc)
+        for grp, _ in GROUPS:
+            c = {k: G[k].get(grp) for k in G}
+            for k, prev, p in (('1', None, f'{y}Q1'), ('2', '1', f'{y}Q2'), ('3', '2', f'{y}Q3'), ('A', '3', f'{y}Q4'), ('A', None, f'{y}FY')):
+                d = c.get(k) if prev is None else diff(c.get(k), c.get(prev))
+                if d:
+                    for key in d: labels[f'{grp}:{"/".join(key)}'] = en(key)
+                    put(p, grp, {'/'.join(key): v for key, v in d.items()}, P.get(p, {}).get('rev'), 0.015)
+    # a line seen in fewer than 4 periods is a one-off layout: drop that breakdown for those periods so the rows stay comparable
+    for grp, _ in GROUPS:
+        n = collections.Counter(k for d in P.values() for k in d if k.startswith(grp + ':'))
+        for d in P.values():
+            if any(n[k] < 4 for k in d if k.startswith(grp + ':')):
+                for k in [k for k in d if k.startswith(grp + ':')]: del d[k]
+    used = {k for d in P.values() for k in d if k.split(':')[0] in ('sga', 'prod', 'dx', 'ch')}
+    size = lambda k: -max(abs(d.get(k, 0)) for d in P.values())
+    out = []
+    for grp in ('prod', 'dx', 'ch'):
+        ks = sorted((k for k in used if k.startswith(grp + ':')), key=lambda k: (bool(re.search(r'기타$|연결조정', k)), size(k)))
+        out += [{'key': k, 'label': labels.get(k, k.split(':', 1)[1]), 'group': grp} for k in ks]
+    out += [{'key': f'sga:{k}', 'label': n, 'group': 'sga'} for k, n, _ in SGA_CATS[2:] + SGA_CATS[:2] + [('other', 'Other SG&A', '')] if f'sga:{k}' in used]
+    return out

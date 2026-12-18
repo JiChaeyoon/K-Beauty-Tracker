@@ -11,6 +11,8 @@ import io, json, os, re, sys, time, zipfile, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import dart_docs as docs
 
 KEY = os.environ.get('DART_API_KEY', '').strip()
 if not KEY: sys.exit('DART_API_KEY is not set')
@@ -355,6 +357,9 @@ def build(name, code, stock):
     with ThreadPoolExecutor(3) as ex:
         facts = [] if RAW_IN else list(ex.map(lambda yk: xbrl_facts(rep[yk]['rcept_no'], REPORTS[yk[1]]), order))
     segs = add_segments(P, facts)
+    # SG&A detail and product / domestic-export / channel revenue from the report documents
+    if not RAW_IN: docs.ensure(DOCS, [e['rcept_no'] for e in rep.values()], API, KEY)
+    segs += docs.add(P, rep, DOCS)
     # balance sheet: balance at each period end. cash flow: reports are cumulative, so a quarter = this report minus the previous one
     for y in years:
         cum = {k: rep[(y, k)]['cf'] for k in '123A' if (y, k) in rep}
@@ -369,6 +374,7 @@ def build(name, code, stock):
     return {'name': name, 'corp_code': code, 'stock_code': stock, 'basis': 'separate' if fs_used == {'OFS'} else 'consolidated', 'segments': segs, 'periods': per}
 
 FULL = {}
+DOCS = docs.load_cache()
 # Development aid: DART_RAW_OUT=file saves the statement rows DART returned (gzip JSON); DART_RAW_IN=file builds from such a file instead of calling DART.
 RAW_F = ('rcept_no', 'sj_div', 'account_id', 'account_nm', 'thstrm_amount', 'thstrm_add_amount', 'ord')
 RAW_OUT = {} if os.environ.get('DART_RAW_OUT') else None
@@ -381,6 +387,7 @@ def main():
     old = {}
     try: old = {c['name']: c for c in json.load(open(OUT))['companies']}
     except Exception: pass
+    ndocs = len(DOCS)
     for name, code, stock in COMPANIES:
         try:
             c = build(name, code, stock); print(name, len(c['periods']), 'periods', len(c['segments']), 'segments', flush=True)
@@ -388,6 +395,7 @@ def main():
             print(name, 'FAILED:', e, '- keeping old data', flush=True); c = old.get(name)
         if c: out['companies'].append(c)
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
+    if len(DOCS) != ndocs: docs.save_cache(DOCS); print('report documents cached:', len(DOCS), flush=True)
     with open(OUT, 'w', encoding='utf-8') as f: json.dump(out, f, ensure_ascii=False, separators=(',', ':'))
     if RAW_OUT is not None:
         import gzip
