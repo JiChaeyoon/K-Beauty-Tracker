@@ -65,6 +65,7 @@ def download(rcept, api, key):
             z = zipfile.ZipFile(io.BytesIO(b)); x = z.read(max(z.infolist(), key=lambda i: i.file_size).filename)
             try: return x.decode('utf-8')
             except UnicodeDecodeError: return x.decode('euc-kr', 'replace')
+        except zipfile.BadZipFile: return ''  # DART has no document file for this report: remember that, do not retry on every update
         except Exception as e: err = e; time.sleep(4 * (i + 1))
     print('  document failed', rcept, type(err).__name__, flush=True); return None
 
@@ -73,7 +74,7 @@ def ensure(cache, rcepts, api, key):
     todo = [r for r in rcepts if r not in cache]
     def one(r):
         x = download(r, api, key)
-        return r, (pick(tables(x)) if x else None)
+        return r, (pick(tables(x)) if x is not None else None)
     with ThreadPoolExecutor(3) as ex:
         for r, t in ex.map(one, todo):
             if t is not None: cache[r] = t
