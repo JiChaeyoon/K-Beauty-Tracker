@@ -183,13 +183,15 @@ def full_statements(rep, periods):
     order = sorted(rep, key=lambda yk: (yk[0], '4' if yk[1] == 'A' else yk[1]), reverse=True)
     out = {}
     for st in ('is', 'bs', 'cf'):
-        master, info = [], {}
-        for yk in order:
+        master, info, age = [], {}, {}
+        for n, yk in enumerate(order):
             prev = None
             for key, i, nm, v, cum, blk in rep[yk]['raw'].get(st, []):
                 if key not in info:
-                    info[key] = (i, nm, blk)
-                    if prev is not None: master.insert(master.index(prev) + 1, key)
+                    info[key] = (i, nm, blk); age[key] = n
+                    same = [n for n, k in enumerate(master) if info[k][2] == blk and k != key]
+                    if prev is not None and info[prev][2] == blk: master.insert(master.index(prev) + 1, key)
+                    elif prev is not None: master.insert(same[-1] + 1 if same else master.index(prev) + 1, key)  # first line of a section: keep sections together
                     else:  # first line of an older report: start of its section
                         at = next((n for n, k in enumerate(master) if info[k][2] == blk), len(master)); master.insert(at, key)
                 prev = key
@@ -213,7 +215,9 @@ def full_statements(rep, periods):
             if not any(vals[k]) or 'AtBeginningOfPeriod' in k or '기초' in info[k][1]: continue
             nm = (info[k][2], re.sub(r'[\s()·ㆍ,.-]', '', info[k][1]))
             tgt = next((t for t in byname.get(nm, []) if not any(a is not None and b is not None for a, b in zip(vals[t], vals[k]))), None)
-            if tgt: vals[tgt] = [a if a is not None else b for a, b in zip(vals[tgt], vals[k])]
+            if tgt:
+                vals[tgt] = [a if a is not None else b for a, b in zip(vals[tgt], vals[k])]
+                if age[k] < age[tgt]: info[tgt] = info[k]; age[tgt] = age[k]  # show the newest code and name
             else: keep.append(k); byname.setdefault(nm, []).append(k)
         out[st] = [{'id': info[k][0], 'ko': info[k][1], 'v': vals[k]} for k in keep]
     return out

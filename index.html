@@ -346,7 +346,7 @@ tbody tr:hover td{background:var(--hl)}
       <div class="run" id="isRun" hidden></div>
       <div class="gthead"><span class="stat" id="isStat">Loading DART data…</span><span id="isUpd" class="upd"></span></div>
       <div class="bar"><div class="seg" data-s="isC"></div></div>
-      <div class="bar"><div class="seg" data-s="isF"></div><div class="seg" data-s="isP"></div></div>
+      <div class="bar"><div class="seg" data-s="isF"></div><div class="seg" data-s="isP"></div><div class="seg" data-s="isV"></div><div class="seg" data-s="isN"></div></div>
       <div class="ishead"><h2 id="isTtl"></h2><span class="big" id="isLv"></span><span id="isLy"></span></div>
       <div class="legend" id="isLegend"></div>
       <div class="fig" id="isFig"><div class="tip"></div></div>
@@ -408,7 +408,7 @@ const sel = saved && Array.isArray(saved.hs) && Array.isArray(saved.cn) ? saved 
 let cache = store.json('ch2_cache', null);
 if (!cache || !cache.s) cache = {from: '', to: '', months: [], s: {}, names: {}, at: 0};
 let M = [];
-const st = Object.assign({tab:'trend', flow:'exp', cn:'ALL', hs:'3304', per:'3Y', freq:'M', unit:'mn', cby:'cn', cmode:'amt', cpickHs:'3304', cpickCn:'ALL', metric:'exp', dby:'hs', dpickCn:'ALL', dpickHs:'3304', order:'asc', isC:'Amorepacific', isF:'Q', isP:'All', isK:'rev', bsK:'b_assets', cfK:'c_cfo'}, store.json('ch2_view', {}), {more:false});
+const st = Object.assign({tab:'trend', flow:'exp', cn:'ALL', hs:'3304', per:'3Y', freq:'M', unit:'mn', cby:'cn', cmode:'amt', cpickHs:'3304', cpickCn:'ALL', metric:'exp', dby:'hs', dpickCn:'ALL', dpickHs:'3304', order:'asc', isC:'Amorepacific', isF:'Q', isP:'All', isK:'rev', bsK:'b_assets', cfK:'c_cfo', isV:'S', isN:'en'}, store.json('ch2_view', {}), {more:false});
 const saveSel = () => { store.set('ch2_sel', JSON.stringify(sel)); store.set('ch2_custom', JSON.stringify(custom)); };
 const saveView = () => { const {more, ...v} = st; store.set('ch2_view', JSON.stringify(v)); };
 
@@ -1325,6 +1325,7 @@ async function dupdPoll(){
       // read the new file straight from the repository; the public page takes a minute or two to catch up
       const f = await ghFetch('/contents/data/dart.json?ref=main', {headers: {Accept: 'application/vnd.github.raw+json'}});
       if (f.ok){ DART.data = await f.json(); DART.err = ''; render(); }
+      FULL.data = null; if (st.isV === 'F') fullLoad(true);
       dupd.msg = ''; toast('DART data updated');
     } else dupd.msg = `Update failed (check the DART API key at the top). <a href="${esc(run.html_url)}" target="_blank" rel="noopener" style="color:var(--acc)">Details</a>`;
   } catch(e){ dupd.state = 'idle'; dupd.msg = esc(e.message); }
@@ -1475,6 +1476,26 @@ const CF_ROWS = [['c_cfo','Operating cash flow','b'],['c_da','Depreciation & amo
 const DTABS = ['is','bs','cf'];
 const STMT = {is: {rows: IS_ROWS, def: 'rev', file: 'income_statement', sk: 'isK'}, bs: {rows: BS_ROWS, def: 'b_assets', file: 'balance_sheet', sk: 'bsK'}, cf: {rows: CF_ROWS, def: 'c_cfo', file: 'cash_flow', sk: 'cfK'}};
 const stmt = () => STMT[st.tab] || STMT.is;
+// "As reported": every line of each statement as the company filed it (data/dart_full.json, loaded when first needed)
+const FULL = {data: null, busy: false, err: ''};
+async function fullLoad(fresh){
+  if (FULL.busy) return; FULL.busy = true; FULL.err = '';
+  try {
+    let r = fresh && ghTok() ? await ghFetch('/contents/data/dart_full.json?ref=main', {headers: {Accept: 'application/vnd.github.raw+json'}}) : null;
+    if (!r || !r.ok) r = await fetch('data/dart_full.json', {cache: 'no-cache'});
+    if (!r.ok) throw new Error('HTTP ' + r.status); FULL.data = await r.json();
+  } catch(e){ FULL.err = 'Could not load data/dart_full.json (' + e.message + ').'; }
+  FULL.busy = false; if (DTABS.includes(st.tab)) render();
+}
+const FULL_B = ['Assets','CurrentAssets','NoncurrentAssets','Liabilities','CurrentLiabilities','NoncurrentLiabilities','Equity','EquityAndLiabilities','Revenue','GrossProfit','OperatingIncomeLoss','ProfitLossBeforeTax','ProfitLoss',
+  'CashFlowsFromUsedInOperatingActivities','CashFlowsFromUsedInInvestingActivities','CashFlowsFromUsedInFinancingActivities','CashAndCashEquivalentsAtEndOfPeriodCf'];
+const fullEn = id => { const t = id.replace(/Cf$/, '').replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/([A-Z])([A-Z][a-z])/g, '$1 $2').replace(/ From Used In /, ' from (used in) ').replace(/Noncurrent/g, 'Non-current').replace(/Noncontrolling/g, 'Non-controlling').replace(/Rightofuse/g, 'Right-of-use').replace(/Shortterm/g, 'Short-term').replace(/Longterm/g, 'Long-term');
+  return t[0] + t.slice(1).replace(/ ([A-Z])(?=[a-z])/g, (m, ch) => ' ' + ch.toLowerCase()); };
+function fullOf(co){ const c = FULL.data && FULL.data.companies[co.name]; if (!c) return null; if (!c.ix){ c.ix = {}; c.periods.forEach((p, i) => c.ix[p] = i); } return c; }
+function fullRows(co){
+  const c = fullOf(co); if (!c) return [];
+  return (c[st.tab] || []).map((l, i) => ({k: `f:${i}:${l.id || l.ko}`, n: st.isN === 'ko' || !l.id ? l.ko : fullEn(l.id), c: FULL_B.includes(l.id) ? 'b' : '', tip: l.id ? (st.isN === 'ko' ? fullEn(l.id) : l.ko) : ''}));
+}
 const isCo = () => DART.data && DART.data.companies.find(c => c.name === st.isC);
 function isRows(co){
   const out = [];
@@ -1496,6 +1517,7 @@ function isPeriods(co){ return Object.keys(co.periods).filter(p => st.isF === 'A
 const isLab = p => p.endsWith('FY') ? p.slice(0, 4) : p.slice(5) + 'Q' + p.slice(2, 4);
 const isPrev = p => p.endsWith('FY') ? (+p.slice(0, 4) - 1) + 'FY' : (+p.slice(0, 4) - 1) + p.slice(4);
 function isVal(co, p, k){
+  if (k.startsWith('f:')){ const c = fullOf(co), l = c && (c[st.tab] || [])[+k.split(':')[1]], x = l && c.ix[p] !== undefined ? l.v[c.ix[p]] : null; return x === undefined ? null : x; }
   const d = co.periods[p]; if (!d) return null;
   const r = (a, b) => d[a] !== undefined && d[b] ? d[a] / d[b] * 100 : null;
   if (k === 'gpm') return r('gp', 'rev'); if (k === 'sgar') return r('sga', 'rev'); if (k === 'opm') return r('op', 'rev'); if (k === 'npm') return r('np', 'rev');
@@ -1516,8 +1538,16 @@ function renderIs(){
   const D = DART.data, seg = (key, opts) => { const el = document.querySelector(`.seg[data-s="${key}"]`); fix(key, opts.map(o => o[0])); el.innerHTML = segHtml(opts, st[key]); };
   if (!D){ $('isStat').textContent = DART.err || 'Loading DART data…'; noData('isFig', DART.err || 'Loading…'); $('isTable').innerHTML = ''; grids.is = grids.isc = null; return; }
   seg('isC', D.companies.map(c => [c.name, c.name])); seg('isF', [['Q','Quarterly'],['A','Annual']]); seg('isP', [['3Y','3Y'],['5Y','5Y'],['10Y','10Y'],['All','All']]);
-  const S = stmt(), co = isCo(), rows = isRows(co); if (!rows.some(r => r.k === st[S.sk])) st[S.sk] = S.def;
-  const K = st[S.sk];
+  seg('isV', [['S','Summary'],['F','As reported']]); const fullV = st.isV === 'F', nEl = document.querySelector('.seg[data-s="isN"]');
+  nEl.hidden = !fullV; if (fullV) seg('isN', [['en','English'],['ko','한국어']]);
+  const S = stmt(), co = isCo();
+  if (fullV && !((fullOf(co) || {})[st.tab] || []).length){
+    if (!FULL.data && !FULL.err) fullLoad();
+    const m = FULL.err || (FULL.data ? 'No as-reported lines for this company yet. Press Update.' : 'Loading all lines…');
+    $('isStat').textContent = m; noData('isFig', m); $('isTable').innerHTML = ''; $('isTtl').textContent = $('isLv').textContent = $('isLy').textContent = $('isLegend').textContent = $('isNote').textContent = ''; grids.is = grids.isc = null; return;
+  }
+  const sk = S.sk + (fullV ? 'F' : ''), rows = fullV ? fullRows(co) : isRows(co); if (!rows.some(r => r.k === st[sk])) st[sk] = fullV ? (rows[0] || {}).k : S.def;
+  const K = st[sk];
   const all = isPeriods(co), last = all[all.length - 1];
   const u = new Date(D.updated);
   $('isStat').innerHTML = `<span>Last updated ${kstUtc(u)}</span><span>Data to <b>${esc(isLab(last))}</b></span><span>${esc(co.basis === 'separate' ? 'Separate' : 'Consolidated')}, KRW bn</span>`;
@@ -1541,17 +1571,18 @@ function renderIs(){
   // table
   $('isTable').innerHTML = `<thead><tr><th>KRW bn</th>${all.map(p => `<th>${esc(isLab(p))}</th>`).join('')}</tr></thead><tbody>`
     + rows.map(r => r.g ? `<tr class="g"><td>${esc(r.g)}</td>${all.map(() => '<td></td>').join('')}</tr>`
-      : `<tr class="it ${r.c || ''} ${r.k === K ? 'on' : ''}" data-k="${esc(r.k)}" tabindex="0"><td>${esc(r.n)}</td>${all.map(p => { const x = isVal(co, p, r.k); return `<td class="${x !== null && x < 0 ? 'neg' : ''}">${x === null ? '' : isNum(x) + (r.u || '')}</td>`; }).join('')}</tr>`).join('') + '</tbody>';
+      : `<tr class="it ${r.c || ''} ${r.k === K ? 'on' : ''}" data-k="${esc(r.k)}" tabindex="0"><td${r.tip ? ` title="${esc(r.tip)}"` : ''}>${esc(r.n)}</td>${all.map(p => { const x = isVal(co, p, r.k); return `<td class="${x !== null && x < 0 ? 'neg' : ''}">${x === null ? '' : isNum(x) + (r.u || '')}</td>`; }).join('')}</tr>`).join('') + '</tbody>';
   const sc = $('isTable').parentElement; requestAnimationFrame(() => { sc.scrollLeft = sc.scrollWidth; });
-  grids.is = {src: 'DART (FSS)', file: `DART_${co.name}_${S.file}_${st.isF === 'A' ? 'annual' : 'quarterly'}`,
+  grids.is = {src: 'DART (FSS)', file: `DART_${co.name}_${S.file}${fullV ? '_as_reported' : ''}_${st.isF === 'A' ? 'annual' : 'quarterly'}`,
     head: ['KRW bn', ...all.map(isLab)], rows: rows.filter(r => !r.g).map(r => [(r.c === 's' ? '  ' : '') + (r.ex || r.n) + (r.u ? ' (%)' : ''), ...all.map(p => { const x = isVal(co, p, r.k); return x === null ? null : {v: x, d: 1}; })])};
   const firstSeg = co.segments.length ? Object.keys(co.periods).sort().find(p => co.segments.some(x => x.key in co.periods[p])) : null;
   const common = 'Each period uses the figure in its own report (later restatements not applied).';
-  $('isNote').textContent = st.tab === 'bs' ? `${co.name}: balances at each period end. ${common} Totals come from DART's standard accounts; receivables, payables, financial assets and borrowings are grouped by account name because companies label them differently (borrowings = loans and bonds, or "financial liabilities" where a company reports only that; leases shown separately). Negative net debt means net cash.`
+  $('isNote').textContent = fullV ? `${co.name}: every line as the company filed it with DART, in the order of its latest report; lines only older reports have are slotted in where they were. Signs are as filed (some companies show outflows as positive numbers). ${st.tab === 'cf' ? 'Quarters = this report minus the previous one (reports are cumulative). ' : st.tab === 'is' ? 'Q4 = full year minus 9-month cumulative. ' : ''}${common} English names come from the standard account codes; lines without a standard code keep the Korean name. Hover a name to see the other language.`
+    : st.tab === 'bs' ? `${co.name}: balances at each period end. ${common} Totals come from DART's standard accounts; receivables, payables, financial assets and borrowings are grouped by account name because companies label them differently (borrowings = loans and bonds, or "financial liabilities" where a company reports only that; leases shown separately). Negative net debt means net cash.`
     : st.tab === 'cf' ? `${co.name}: quarterly reports give cash flows from the start of the year, so a quarter = this report minus the previous one. Outflows (capex, dividends) are negative. ${common} Depreciation & amortisation is shown only where the company lists it on the cash flow statement.`
     : `${co.name}: statements from ${isLab(all[0])}${firstSeg ? `; segment / region lines from ${isLab(firstSeg)}` : ''}. Q4 = full year minus 9-month cumulative. ${common} Segment and region lines come from the XBRL notes, which DART has in machine-readable form only for recent reports; they are shown only for periods where the parts add up to total revenue (some companies report them before intercompany eliminations, so they are left out).`;
 }
-$('isTable').addEventListener('click', e => { const tr = e.target.closest('tr.it'); if (!tr) return; st[stmt().sk] = tr.dataset.k; saveView(); renderIs(); });
+$('isTable').addEventListener('click', e => { const tr = e.target.closest('tr.it'); if (!tr) return; st[stmt().sk + (st.isV === 'F' ? 'F' : '')] = tr.dataset.k; saveView(); renderIs(); });
 $('isTable').addEventListener('keydown', e => { const tr = e.target.closest('tr.it'); if (tr && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); tr.click(); } });
 
 /* ---------- theme, tabs ---------- */
