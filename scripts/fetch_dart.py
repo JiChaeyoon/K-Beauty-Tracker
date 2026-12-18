@@ -121,47 +121,86 @@ def cf_items(rows):
     if da: out['c_da'] = sum(da)
     return out
 
+BS_BLOCK = {'CurrentAssets': 'ca', 'NoncurrentAssets': 'nca', 'Assets': 'as', 'CurrentLiabilities': 'cl', 'NoncurrentLiabilities': 'ncl', 'Liabilities': 'li', 'Equity': 'eq', 'EquityAndLiabilities': 'el',
+    '유동자산': 'ca', '비유동자산': 'nca', '자산총계': 'as', '유동부채': 'cl', '비유동부채': 'ncl', '부채총계': 'li', '자본총계': 'eq', '부채와자본총계': 'el', '자본과부채총계': 'el', '부채및자본총계': 'el'}
+CF_TAIL = re.compile(r'^(EffectOfExchangeRate|IncreaseDecreaseInCash|CashAndCashEquivalentsAt)')
+CF_TAIL_NM = re.compile(r'^(기초|기말|분기말|반기말|당기말).*현금|환율변동|현금및현금성자산의?(순)?증|현금의(순)?증|외화환산으로인한현금|외화표시현금')
+IS_RANK = [r'EarningsPerShare|EarningsLossPerShare|주당', r'^ComprehensiveIncome|총포괄', r'OtherComprehensive|^GainsLosses|포괄', r'^Revenue|^매출액|^영업수익|^수익\(매출액\)|^매출$', r'^CostOfSales|^매출원가',
+    r'^GrossProfit|^매출총이익', r'SellingGeneral|^판매비', r'^OperatingIncomeLoss|^영업이익|^영업손익', r'^Other(Gains|Income)|^기타수익|^기타이익', r'^Other(Losses|Expense)|^기타비용|^기타손실', r'NonOperating|기타영업외',
+    r'^FinanceIncome|^금융수익', r'^FinanceCosts|^금융비용|^금융원가', r'Associates|EquityMethod|관계기업|지분법', r'ProfitLossBeforeTax|법인세비용차감전|법인세차감전', r'^IncomeTax|^법인세',
+    r'ContinuingOperations|계속영업', r'Discontinued|중단영업', r'^ProfitLoss$|순이익$|순손익$|순이익\(손실\)$', r'^ProfitLossAttributableToOwners|지배기업', r'^ProfitLossAttributableToNon|비지배']
+IS_POS = [103, 102, 101, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]
+def is_rank(i, n):
+    for rx, pos in zip(IS_RANK, IS_POS):
+        if re.search(rx, i) or re.search(rx, n): return pos
+    return 7.5
+
 def raw_lines(rows):
-    """Every line of a report as filed: {'is'|'bs'|'cf': [(key, account id, Korean name, amount, cumulative amount)]}."""
+    """Every line of a report as filed: {'is'|'bs'|'cf': [(key, account id, Korean name, amount, cumulative amount, block)]}.
+    DART returns recent reports sorted by account code inside each section, not in statement order, so sections are
+    put back in the usual order (assets, liabilities, equity / operating, investing, financing) and a scrambled
+    income statement is sorted into the standard sequence."""
     out = {}
     divs = {r.get('sj_div') for r in rows}
     for st, div in (('is', 'IS' if 'IS' in divs else 'CIS'), ('bs', 'BS'), ('cf', 'CF')):
-        rs = [r for r in rows if r.get('sj_div') == div]
-        try: rs.sort(key=lambda r: int(r.get('ord') or 0))
-        except ValueError: pass
+        rs = [r for r in rows if r.get('sj_div') == div and num(r.get('thstrm_amount')) is not None]
+        std = lambda r: aid(r) if re.match(r'^[A-Za-z]', aid(r)) else ''
+        if st == 'is':
+            first = next((n for n, r in enumerate(rs) if is_rank(std(r), anm(r)) == 0), 0)
+            if first > 2: rs = sorted(rs, key=lambda r: is_rank(std(r), anm(r)))
+            tagged = [('p', r) for r in rs]
+        elif st == 'bs':
+            blk, tagged = 'ca', []
+            for r in rs:
+                b = BS_BLOCK.get(std(r)) or BS_BLOCK.get(anm(r))
+                if b: blk = b
+                elif blk == 'li' and (std(r) in ('EquityAttributableToOwnersOfParent', 'IssuedCapital') or anm(r) in ('자본금', '지배기업소유주지분', '지배기업의소유주에게귀속되는자본')): blk = 'eq'
+                tagged.append((blk, r))
+            tagged.sort(key=lambda t: ['ca', 'nca', 'as', 'cl', 'ncl', 'li', 'eq', 'el'].index(t[0]))
+        else:
+            blk, tagged = 'o', []
+            for r in rs:
+                i, n = std(r), anm(r)
+                if CF_TAIL.match(i) or (not i and CF_TAIL_NM.search(n)): tagged.append(('t', r)); continue
+                m = re.match(r'CashFlowsFromUsedIn(O|I|F)\w+Activities$', i) or re.match(r'^(영업|투자|재무)활동.*현금흐름$', n)
+                if m: blk = {'O': 'o', 'I': 'i', 'F': 'f', '영업': 'o', '투자': 'i', '재무': 'f'}[m.group(1)]
+                tagged.append((blk, r))
+            tail = lambda r: 0 if 'Before' in aid(r) else 1 if 'Effect' in aid(r) or '환율' in anm(r) or '외화' in anm(r) else 3 if 'AtEnd' in aid(r) or re.match('기말|분기말|반기말|당기말', anm(r)) else 2
+            tagged.sort(key=lambda t: ('oift'.index(t[0]), tail(t[1]) if t[0] == 't' else 0))
         seen, lines = {}, []
-        for r in rs:
-            v = num(r.get('thstrm_amount'))
-            if v is None: continue
-            i, nm = aid(r), r['account_nm'].strip()
-            key = i if re.match(r'^[A-Za-z]', i) else 'x:' + anm(r)
+        for blk, r in tagged:
+            i = std(r); key = blk + '|' + (i or 'x:' + anm(r))
             seen[key] = seen.get(key, 0) + 1
             if seen[key] > 1: key += f'#{seen[key]}'
-            lines.append((key, i if re.match(r'^[A-Za-z]', i) else '', nm, v, num(r.get('thstrm_add_amount'))))
+            lines.append((key, i, r['account_nm'].strip(), num(r['thstrm_amount']), num(r.get('thstrm_add_amount')), blk))
         out[st] = lines
     return out
 
 def full_statements(rep, periods):
-    """As-reported lines of each statement over time. Line order follows the newest report; lines that
-    only older reports have are slotted in after the line they followed there."""
+    """As-reported lines of each statement over time. Line order follows the newest report; lines that only older
+    reports have are slotted in after the line they followed there. Lines with the same name in the same section
+    that never appear in the same period (a company changing the account code) are joined into one row."""
     order = sorted(rep, key=lambda yk: (yk[0], '4' if yk[1] == 'A' else yk[1]), reverse=True)
     out = {}
     for st in ('is', 'bs', 'cf'):
         master, info = [], {}
         for yk in order:
             prev = None
-            for key, i, nm, v, cum in rep[yk]['raw'].get(st, []):
+            for key, i, nm, v, cum, blk in rep[yk]['raw'].get(st, []):
                 if key not in info:
-                    info[key] = (i, nm); master.insert(master.index(prev) + 1 if prev in info and prev in master else len(master) if prev else 0, key)
+                    info[key] = (i, nm, blk)
+                    if prev is not None: master.insert(master.index(prev) + 1, key)
+                    else:  # first line of an older report: start of its section
+                        at = next((n for n, k in enumerate(master) if info[k][2] == blk), len(master)); master.insert(at, key)
                 prev = key
         vals = {key: [None] * len(periods) for key in master}
         for pi, p in enumerate(periods):
             y, fy = int(p[:4]), p.endswith('FY'); q = None if fy else p[-1]
             k = 'A' if fy or q == '4' else q
             if (y, k) not in rep: continue
-            cur = {key: (v, cum) for key, _, _, v, cum in rep[(y, k)]['raw'].get(st, [])}
+            cur = {l[0]: (l[3], l[4]) for l in rep[(y, k)]['raw'].get(st, [])}
             pk = None if fy or q == '1' else str(int(q) - 1)
-            prv = {key: (v, cum) for key, _, _, v, cum in rep[(y, pk)]['raw'].get(st, [])} if pk and (y, pk) in rep else None
+            prv = {l[0]: (l[3], l[4]) for l in rep[(y, pk)]['raw'].get(st, [])} if pk and (y, pk) in rep else None
             for key, (v, cum) in cur.items():
                 level = st == 'bs' or 'AtEndOfPeriod' in key or 'AtBeginningOfPeriod' in key or re.search(r'기말|기초', info[key][1])
                 if level or fy or (st == 'is' and q != '4') or (st == 'cf' and q == '1'): x = v
@@ -169,9 +208,14 @@ def full_statements(rep, periods):
                 elif st == 'is': x = v - prv[key][1] if key in prv and prv[key][1] is not None else None  # Q4 = year - 9-month cumulative
                 else: x = v - (prv[key][0] if key in prv else 0)                                             # cash flow: this report - previous report
                 if x is not None: vals[key][pi] = round(x / 1e9, 2)
-        lines = [{'id': info[k][0], 'ko': info[k][1], 'v': vals[k]} for k in master
-                 if any(x for x in vals[k]) and 'AtBeginningOfPeriod' not in k and '기초' not in info[k][1]]
-        out[st] = lines
+        keep, byname = [], {}
+        for k in master:
+            if not any(vals[k]) or 'AtBeginningOfPeriod' in k or '기초' in info[k][1]: continue
+            nm = (info[k][2], re.sub(r'[\s()·ㆍ,.-]', '', info[k][1]))
+            tgt = next((t for t in byname.get(nm, []) if not any(a is not None and b is not None for a, b in zip(vals[t], vals[k]))), None)
+            if tgt: vals[tgt] = [a if a is not None else b for a, b in zip(vals[tgt], vals[k])]
+            else: keep.append(k); byname.setdefault(nm, []).append(k)
+        out[st] = [{'id': info[k][0], 'ko': info[k][1], 'v': vals[k]} for k in keep]
     return out
 
 def statements(code):
@@ -183,7 +227,10 @@ def statements(code):
             if d.get('status') == '000': return j, fs, d['list']
             if d.get('status') != '013': break
         return j, None, None
-    with ThreadPoolExecutor(4) as ex: res = list(ex.map(one, jobs))
+    if RAW_IN: res = [((int(j.split('-')[0]), j.split('-')[1]), fs, rows) for j, (fs, rows) in RAW_IN[code].items()]
+    else:
+        with ThreadPoolExecutor(4) as ex: res = list(ex.map(one, jobs))
+    if RAW_OUT is not None: RAW_OUT[code] = {f'{y}-{k}': (fs, [{f: r.get(f) for f in RAW_F} for r in rows]) for (y, k), fs, rows in res if rows}
     rep, fs_used = {}, set()
     for (y, k), fs, rows in res:
         if not rows: continue
@@ -302,7 +349,7 @@ def build(name, code, stock):
     # segments / regions from XBRL, oldest report first so newer reports win
     order = sorted([yk for yk in rep if yk[0] >= XBRL_FROM], key=lambda yk: (yk[0], '4' if yk[1] == 'A' else yk[1]))
     with ThreadPoolExecutor(3) as ex:
-        facts = list(ex.map(lambda yk: xbrl_facts(rep[yk]['rcept_no'], REPORTS[yk[1]]), order))
+        facts = [] if RAW_IN else list(ex.map(lambda yk: xbrl_facts(rep[yk]['rcept_no'], REPORTS[yk[1]]), order))
     segs = add_segments(P, facts)
     # balance sheet: balance at each period end. cash flow: reports are cumulative, so a quarter = this report minus the previous one
     for y in years:
@@ -318,6 +365,13 @@ def build(name, code, stock):
     return {'name': name, 'corp_code': code, 'stock_code': stock, 'basis': 'separate' if fs_used == {'OFS'} else 'consolidated', 'segments': segs, 'periods': per}
 
 FULL = {}
+# Development aid: DART_RAW_OUT=file saves the statement rows DART returned (gzip JSON); DART_RAW_IN=file builds from such a file instead of calling DART.
+RAW_F = ('rcept_no', 'sj_div', 'account_id', 'account_nm', 'thstrm_amount', 'thstrm_add_amount', 'ord')
+RAW_OUT = {} if os.environ.get('DART_RAW_OUT') else None
+RAW_IN = None
+if os.environ.get('DART_RAW_IN'):
+    import gzip
+    RAW_IN = json.load(gzip.open(os.environ['DART_RAW_IN'], 'rt', encoding='utf-8'))
 def main():
     out = {'updated': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), 'unit': 'KRW bn', 'companies': []}
     old = {}
@@ -331,6 +385,9 @@ def main():
         if c: out['companies'].append(c)
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, 'w', encoding='utf-8') as f: json.dump(out, f, ensure_ascii=False, separators=(',', ':'))
+    if RAW_OUT is not None:
+        import gzip
+        with gzip.open(os.environ['DART_RAW_OUT'], 'wt', encoding='utf-8') as f: json.dump(RAW_OUT, f, ensure_ascii=False, separators=(',', ':'))
     # every line as filed, for the "As reported" view; a company that failed this time keeps its old lines
     full = {}
     try: full = json.load(open(OUT_FULL))['companies']
