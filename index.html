@@ -200,7 +200,7 @@ tbody tr:hover td{background:var(--hl)}
     <span class="knote">Saved in this browser only</span>
     <div class="khelp" id="tokHelp" hidden>The GitHub token lets this page update Google Trends and DART (the DART key is saved, encrypted, as a GitHub secret) and share loaded customs data with other PCs. <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Create a token</a>: Repository access → Only select repositories → this repository; Permissions → Actions: Read and write, Contents: Read and write, and Secrets: Read and write (for the DART key). Then paste it above. GitHub shows the token only once; if you lost it, open the token on GitHub and press Regenerate token.</div>
   </section>
-  <div class="secs" id="secs"><button type="button" data-sec="trade">Exports / Imports</button><button type="button" data-sec="search">Google Search</button><button type="button" data-sec="dart">DART</button><button type="button" data-sec="krx">Stocks</button><button type="button" data-sec="mfds">Industry</button></div>
+  <div class="secs" id="secs"><button type="button" data-sec="trade">Exports / Imports</button><button type="button" data-sec="search">Google Search</button><button type="button" data-sec="dart">DART</button><button type="button" data-sec="krx">Stocks</button><button type="button" data-sec="mfds">식약처</button></div>
   <section class="card" id="qCard">
     <div class="q">
       <div class="f" id="fHs">
@@ -235,7 +235,7 @@ tbody tr:hover td{background:var(--hl)}
     <button data-tab="sx" data-sec="search" type="button">Search vs exports</button>
     <button data-tab="is" data-sec="dart" type="button">Income statement</button><button data-tab="bs" data-sec="dart" type="button">Balance sheet</button><button data-tab="cf" data-sec="dart" type="button">Cash flow</button><button data-tab="ra" data-sec="dart" type="button">Ratios</button>
     <button data-tab="kp" data-sec="krx" type="button">Price</button><button data-tab="kf" data-sec="krx" type="button">Performance</button><button data-tab="ks" data-sec="krx" type="button">Snapshot</button>
-    <button data-tab="mn" data-sec="mfds" type="button">New firms</button><button data-tab="ml" data-sec="mfds" type="button">Functional launches</button><button data-tab="mc" data-sec="mfds" type="button">By company</button>
+    <button data-tab="mn" data-sec="mfds" type="button">New registrations</button><button data-tab="ml" data-sec="mfds" type="button">Functional launches</button><button data-tab="mc" data-sec="mfds" type="button">By company</button>
   </nav>
 
   <section id="v-trend" class="card">
@@ -2315,7 +2315,7 @@ async function mfUpdate(){
       : e.kind === 'limit' ? esc(e.message)
       : e.kind === 'key' ? `The key was refused (${esc(e.message)}). Check that 식품의약품안전처_화장품 관련 정보 and 식품의약품안전처_기능성화장품 보고품목정보 are approved for this key; a new approval can take an hour or two to work.`
       : `Some data could not be loaded (${esc(e.message)}).`;
-  } else toast('Industry data updated');
+  } else toast('MFDS data updated');
   render();
   if (errs.length < 2) mfShareSave();
 }
@@ -2329,7 +2329,7 @@ async function mfShareSave(){
       if (g.status !== 200 && g.status !== 404) throw g;
       const sha = g.status === 200 ? (await g.json()).sha : undefined;
       const r = await ghFetch(`/contents/${MF_PATH}`, {method: 'PUT', headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({message: `Save industry data (reports to ${MF.r && MF.r.last || '?'})`, content: b64(JSON.stringify(MF)), branch: 'main', ...(sha ? {sha} : {})})});
+        body: JSON.stringify({message: `Save MFDS data (reports to ${MF.r && MF.r.last || '?'})`, content: b64(JSON.stringify(MF)), branch: 'main', ...(sha ? {sha} : {})})});
       if (r.ok){ mf.share = 'ok'; return mfHead(); }
       if (r.status !== 409 && r.status !== 422) throw r;
     }
@@ -2361,6 +2361,7 @@ function mfSeries(months, vec, width){
   return out.slice(-keep);
 }
 const mfFmt = n => n === null || n === undefined || !isFinite(n) ? '–' : Math.round(n).toLocaleString('en-US');
+const mfPer = () => ({M: 'month', Q: 'quarter', Y: 'year'})[st.mF];
 const mfLastDay = () => MF.r && MF.r.last || '';
 
 /* header */
@@ -2370,7 +2371,7 @@ function mfHead(){
     : mf.share === 'off' ? 'Not shared with other PCs <button class="link" id="mfTok" type="button">Add token</button>' : mf.share ? `<span style="color:var(--yoy)">${esc(mf.share)}</span> <button class="link" id="mfRetry" type="button">Retry</button>` : '';
   const ld = mfLastDay();
   $('mfStat').innerHTML = any ? `<span>Last updated ${kstUtc(MF.at)}</span>${ld ? `<span>Reports to <b>${kxDate(ld)}</b></span>` : ''}${MF.f ? `<span>${mfFmt(MF.f.n)} firms registered</span>` : ''}<span>${sh}</span>`
-    : '<span>No industry data yet. Press Update to load it (the first load reads every report since 2008 and takes 15–20 minutes).</span>';
+    : '<span>No MFDS data yet. Press Update to load it (the first load reads every report since 2008 and takes 15–20 minutes).</span>';
   $('mfUpd').innerHTML = mf.busy ? `<button class="btn sm" type="button" disabled>Updating ${mf.what}… ${mf.done}/${mf.total}</button>` : '<button class="btn go" id="mfUpdBtn" type="button" style="height:32px;padding:0 18px">Update</button>';
   if ($('mfUpdBtn')) $('mfUpdBtn').onclick = mfUpdate;
   if ($('mfTok')) $('mfTok').onclick = tokOpen;
@@ -2402,14 +2403,14 @@ const mfSeg = (key, opts) => { const el = document.querySelector(`.seg[data-s="$
 function mfNew(){
   const m = MF.f && MF.f.m || {}, now = new Date(), cur = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}`;
   const S = mfSeries(mfMonths(m, cur), ym => m[ym] || [0, 0], 2);
-  $('mfTtl').innerHTML = '<h2>New cosmetics firms registered</h2>';
-  $('mfNote').textContent = 'Counted by registration date (화장품제조업 / 화장품책임판매업 등록). The register lists firms that are registered today, so firms that later closed are not counted; older periods are therefore understated. 2012 is inflated: many firms registered earlier carry a 2012 date from that year’s re-registration. * = period to date.';
+  $('mfTtl').innerHTML = `<h2>New cosmetics business registrations per ${mfPer()}</h2><span class="sub" style="margin:0">count in each period, not cumulative</span>`;
+  $('mfNote').textContent = 'Each bar = registrations made in that period (by 등록일), not a running total. Manufacturer (화장품제조업) and brand owner (화장품책임판매업) registrations are counted separately, so a company holding both counts twice, and each registered factory counts once. The register lists firms that are registered today, so firms that later closed are not counted; older periods are therefore understated. 2012 is inflated: many firms registered earlier carry a 2012 date from that year’s re-registration. * = period to date.';
   mfDraw({series: S, parts: MF_FIRM, unit: 'firms', file: 'MFDS_new_firms', partial: true});
 }
 function mfLaunch(){
   const m = MF.r && MF.r.m || {}, ld = mfLastDay(), orig = st.mV === 'orig';
   const S = mfSeries(mfMonths(m, ld || '000000'), ym => { const v = m[ym] || [0,0,0,0,0,0,0,0]; return orig ? v.slice(0, 2) : v.slice(2); }, orig ? 2 : 6);
-  $('mfTtl').innerHTML = '<h2>Functional cosmetics reported</h2>';
+  $('mfTtl').innerHTML = `<h2>Functional cosmetics products reported per ${mfPer()}</h2><span class="sub" style="margin:0">count in each period, not cumulative</span>`;
   $('mfNote').textContent = 'New products reported to MFDS as functional cosmetics (기능성화장품 보고), by report date; withdrawn reports excluded. A product with sun protection counts as Sun protection even if it also claims whitening or anti-wrinkle. Imported = 보고구분 수입 (a few early reports marked 제조/수입 count as Korea). The list is thin before 2013 and most reports before 2014 do not state the claim. * = period to date.';
   mfDraw({series: S, parts: orig ? MF_ORIG : MF_CLAIM, unit: 'products', file: `MFDS_functional_${orig ? 'by_origin' : 'by_claim'}`, partial: true});
 }
@@ -2425,15 +2426,15 @@ function mfCompany(){
   if (!st.mC || !MF.r || !MF.r.co[st.mC]) st.mC = (rank[0] || {}).k || '';
   const pos = new Map(rank.map((r, i) => [r.k, i + 1])), grp = t => ({g: t});
   const shown = q ? rank.filter(r => r.name.replace(/\s+/g, '').toLowerCase().includes(q)).slice(0, 30) : [grp('Companies we follow'), ...rank.filter(r => r.listed), grp('Most reports, last 12 months'), ...rank.slice(0, 25)];
-  $('mfCoTable').innerHTML = `<thead><tr><th>Company</th><th>Last 12 months</th><th>Previous 12 months</th><th>YoY</th><th>Since 2008</th></tr></thead><tbody>`
+  $('mfCoTable').innerHTML = `<thead><tr><th>Company</th><th>Last 12 months<small>products reported</small></th><th>Previous 12 months<small>products reported</small></th><th>YoY</th><th>Since 2008<small>products reported</small></th></tr></thead><tbody>`
     + shown.map(r => r.g ? `<tr class="g"><td colspan="5">${esc(r.g)}</td></tr>` : `<tr class="it${r.k === st.mC ? ' on' : ''}" data-c="${esc(r.k)}" tabindex="0"><td><span style="color:var(--mute);display:inline-block;min-width:34px">${pos.get(r.k)}</span>${esc(r.name)}${r.listed ? ` <small style="color:var(--mute)">${esc(r.listed)}</small>` : ''}</td><td>${mfFmt(r.a)}</td><td>${mfFmt(r.b)}</td><td class="${cls(r.b ? (r.a / r.b - 1) * 100 : null)}">${r.b ? fmtP((r.a / r.b - 1) * 100) : '–'}</td><td>${mfFmt(r.t)}</td></tr>`).join('')
     + (shown.length ? '' : `<tr><td colspan="5" style="text-align:left;color:var(--mute)">${MF.r ? 'No company matches.' : 'No data yet — press Update.'}</td></tr>`) + '</tbody>';
-  grids.mfc = {src: 'Ministry of Food and Drug Safety (data.go.kr)', file: `MFDS_functional_by_company_to_${mfLastDay()}`, head: ['Company', 'Last 12 months', 'Previous 12 months', 'YoY %', 'Since 2008'],
+  grids.mfc = {src: 'Ministry of Food and Drug Safety (data.go.kr)', file: `MFDS_functional_by_company_to_${mfLastDay()}`, head: ['Company', 'Products reported, last 12 months', 'Products reported, previous 12 months', 'YoY %', 'Products reported since 2008'],
     rows: rank.map(r => [r.name, {v: r.a, d: 0}, {v: r.b, d: 0}, r.b ? {v: (r.a / r.b - 1) * 100, d: 1} : null, {v: r.t, d: 0}])};
   const c = MF.r && MF.r.co[st.mC], m = {}, ld = mfLastDay(); if (c) for (let j = 0; j < c[1].length; j += 2) m[mfYmOf(c[1][j])] = c[1][j + 1];
   const S = c ? mfSeries(mfMonths(MF.r.m, ld || '000000'), ym => [m[ym] || 0], 1) : [];
-  $('mfTtl').innerHTML = c ? `<h2>${esc(c[0])}</h2><span class="sub" style="margin:0">functional cosmetics reported</span>` : '';
-  $('mfNote').textContent = 'Reports are filed by the brand owner (책임판매업자), so contract manufacturers such as Cosmax or Kolmar show few. Ranked by reports in the last 12 months to the latest report date (number on the left = rank). Click a row to chart it. * = period to date.';
+  $('mfTtl').innerHTML = c ? `<h2>${esc(c[0])}</h2><span class="sub" style="margin:0">functional cosmetics products reported per ${mfPer()}</span>` : '';
+  $('mfNote').textContent = 'Counts functional cosmetics products (기능성화장품 보고품목) each company reported to MFDS: one report = one product claiming whitening, anti-wrinkle, sun protection, hair dye etc. that meets an MFDS-listed standard. Reports are filed by the brand owner (책임판매업자), so contract manufacturers such as Cosmax or Kolmar show few. Ranked by reports in the last 12 months to the latest report date (number on the left = rank). Click a row to chart it. * = period to date.';
   mfDraw({series: S, parts: [['Reports', '#4c8dff']], unit: 'products', file: `MFDS_functional_${c ? c[0] : ''}`, partial: true});
 }
 function renderMf(){
