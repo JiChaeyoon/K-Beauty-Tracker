@@ -358,7 +358,8 @@ def build(name, code, stock):
         facts = [] if RAW_IN else list(ex.map(lambda yk: xbrl_facts(rep[yk]['rcept_no'], REPORTS[yk[1]]), order))
     segs = add_segments(P, facts)
     # SG&A detail and product / domestic-export / channel revenue from the report documents
-    if not RAW_IN: docs.ensure(DOCS, [e['rcept_no'] for e in rep.values()], API, KEY)
+    if not RAW_IN and docs.ensure(DOCS, [e['rcept_no'] for e in rep.values()], API, KEY): DIRTY.append(name)
+    DEBUG[name] = {f'{y}{k}': e['rcept_no'] for (y, k), e in rep.items()}
     segs += docs.add(P, rep, DOCS)
     # balance sheet: balance at each period end. cash flow: reports are cumulative, so a quarter = this report minus the previous one
     for y in years:
@@ -375,6 +376,7 @@ def build(name, code, stock):
 
 FULL = {}
 DOCS = docs.load_cache()
+DIRTY, DEBUG = [], {}
 # Development aid: DART_RAW_OUT=file saves the statement rows DART returned (gzip JSON); DART_RAW_IN=file builds from such a file instead of calling DART.
 RAW_F = ('rcept_no', 'sj_div', 'account_id', 'account_nm', 'thstrm_amount', 'thstrm_add_amount', 'ord')
 RAW_OUT = {} if os.environ.get('DART_RAW_OUT') else None
@@ -395,7 +397,8 @@ def main():
             print(name, 'FAILED:', e, '- keeping old data', flush=True); c = old.get(name)
         if c: out['companies'].append(c)
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
-    if len(DOCS) != ndocs: docs.save_cache(DOCS); print('report documents cached:', len(DOCS), flush=True)
+    json.dump(DEBUG, open(os.path.join(os.path.dirname(OUT), 'dart_rcepts_debug.json'), 'w'))
+    if DIRTY or len(DOCS) != ndocs: docs.save_cache(DOCS); print('report documents cached:', len(DOCS), flush=True)
     with open(OUT, 'w', encoding='utf-8') as f: json.dump(out, f, ensure_ascii=False, separators=(',', ':'))
     if RAW_OUT is not None:
         import gzip

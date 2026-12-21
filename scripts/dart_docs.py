@@ -46,7 +46,8 @@ def pick(ts):
         if len(g) < 3 or len(g) > 90 or not any(NUM.match(c.replace(' ', '')) for r in g for c in r): continue
         sga = re.search(r'급여', flat) and re.search(r'지급수수료|광고선전비|감가상각비', flat) and len(g) >= 8
         biz = re.search(r'사업의 내용|주요 제품|매출 및 수주|매출실적', t['s'])
-        if sga or biz: keep.append({'s': t['s'], 'c': t['c'], 'g': g, 'k': ('g' if sga else '') + ('b' if biz else '')})
+        da = len(g) <= 120 and any(re.search(r'상각', r[0]) and '대손' not in r[0] for r in g if r)  # depreciation / amortisation lines (notes)
+        if sga or biz or da: keep.append({'s': t['s'], 'c': t['c'], 'g': g, 'k': ('g' if sga else '') + ('b' if biz else '') + ('d' if da else '')})
     return keep
 
 def load_cache():
@@ -71,13 +72,15 @@ def download(rcept, api, key):
 
 def ensure(cache, rcepts, api, key):
     """Download the documents that are not cached yet. Returns how many were added."""
-    todo = [r for r in rcepts if r not in cache]
+    seen = set(cache.setdefault('_d', []))  # reports already read with the depreciation tables kept (older cache entries lack them)
+    todo = [r for r in rcepts if r not in cache or r not in seen]
     def one(r):
         x = download(r, api, key)
         return r, (pick(tables(x)) if x is not None else None)
     with ThreadPoolExecutor(3) as ex:
         for r, t in ex.map(one, todo):
-            if t is not None: cache[r] = t
+            if t is not None: cache[r] = t; cache['_d'].append(r)
+    cache['_d'] = sorted(set(cache['_d']))
     return len(todo)
 
 # ---------- reading the tables ----------
