@@ -182,7 +182,6 @@ tbody tr:hover td{background:var(--hl)}
 .kchips button.on{color:var(--ink);border-color:var(--c)}
 #raTable td:first-child,#raTable th:first-child{position:sticky;left:0;background:var(--card);z-index:1;text-align:left;white-space:nowrap}#raTable tr.it{cursor:pointer}#raTable tr.it:hover td,#raTable tr.on td{background:linear-gradient(var(--hl),var(--hl)),var(--card)}#raTable tr.on td:first-child{box-shadow:inset 3px 0 0 var(--acc)}#raTable tr.g td{color:var(--mute);font-size:12px;padding-top:12px;border-bottom:0}#raFig{height:400px}.kchips button.on i{opacity:1}.kchips button:disabled{cursor:default}
 .tip .kt{width:auto;font-size:12px;color:#fff}.tip .kt td{padding:0 0 0 12px;border:0;text-align:right;background:none!important}.tip .kt td:first-child{padding:0;text-align:left;color:#aab}
-#mfBody.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:24px;align-items:start}@media(max-width:900px){#mfBody.two{grid-template-columns:minmax(0,1fr)}}#mfBody.two .kq{margin-top:0}#mfCoTable .rk{color:var(--mute);display:inline-block;min-width:28px}#mfCoTable small{color:var(--mute)}
 #mfCoTable tr.it{cursor:pointer}#mfCoTable tr.it:hover td,#mfCoTable tr.on td{background:linear-gradient(var(--hl),var(--hl)),var(--card)}#mfCoTable tr.on td:first-child{box-shadow:inset 3px 0 0 var(--acc)}#mfCoTable th{position:sticky;top:0;background:var(--card);z-index:1}#mfCoTable tr.g td{color:var(--mute);font-size:12px;padding-top:12px;text-align:left}
 #kSTable th.srt{cursor:pointer}#kSTable tr.it{cursor:pointer}
 </style>
@@ -452,26 +451,21 @@ tbody tr:hover td{background:var(--hl)}
       <div class="gthead"><span class="stat" id="mfStat"></span><span id="mfUpd" class="upd"></span></div>
       <div class="prog" id="mfProg" hidden><div></div></div>
       <div class="alert" id="mfAlert" hidden></div>
+      <div id="mfCo" hidden>
+        <div id="mfCoTable"></div>
+        <div class="tools" style="margin-top:8px;padding-top:8px"><button class="btn sm" data-copy="mfc" type="button">Copy ranking</button><button class="btn sm" data-xlsx="mfc" type="button">Download ranking</button></div>
+      </div>
       <div class="bar" id="mfV"><div class="seg" data-s="mV"></div></div>
       <div class="bar"><div class="seg" data-s="mF"></div><div class="seg" data-s="mP"></div><span id="mfShareSeg" style="display:contents"><div class="seg" data-s="mS"></div></span></div>
-      <div id="mfBody">
-        <div id="mfCo" hidden>
-          <div class="bar"><div class="seg" data-s="mL"></div><input id="mfCoIn" placeholder="Search company" autocomplete="off" style="flex:1;min-width:140px;height:30px"></div>
-          <div class="scroll tall" style="max-height:430px"><table id="mfCoTable"></table></div>
-        </div>
-        <div id="mfMain">
-          <div class="kq" id="mfTtl"></div>
-          <div class="legend" id="mfLeg"></div>
-          <div class="fig" id="mfFig"><svg></svg><div class="nodata" hidden></div><div class="tip"></div></div>
-        </div>
-      </div>
+      <div class="kq" id="mfTtl"></div>
+      <div class="legend" id="mfLeg"></div>
+      <div class="fig" id="mfFig"><svg></svg><div class="nodata" hidden></div><div class="tip"></div></div>
       <div class="scroll" style="margin-top:14px"><table id="mfTable"></table></div>
       <button class="btn sm morebtn" id="mfMore" type="button" hidden></button>
       <div class="note" id="mfNote"></div>
       <div class="tools">
         <button class="btn sm" data-copy="mf" type="button">Copy data</button>
         <button class="btn sm" data-xlsx="mf" type="button">Download Excel</button>
-        <span id="mfRankTools" style="display:contents"><button class="btn sm" data-copy="mfc" type="button">Copy ranking</button><button class="btn sm" data-xlsx="mfc" type="button">Download ranking</button></span>
         <span class="src">Source: Ministry of Food and Drug Safety (data.go.kr)</span>
       </div>
     </div>
@@ -2207,9 +2201,9 @@ const MF_FIRM = [['Manufacturers', '#4c8dff'], ['Brand owners (responsible selle
 const MF_CLAIM = [['Sun protection', '#f0a640'], ['Whitening + anti-wrinkle', '#c678dd'], ['Whitening', '#4c8dff'], ['Anti-wrinkle', '#5fc4d6'], ['Hair (dye, hair loss)', '#4cc38a'], ['Other / not stated', '#7f8898']];
 const MF_ORIG = [['Made in Korea', '#4c8dff'], ['Imported', '#f0a640']];
 // companies pinned to the top of the ranking, matched by business registration number (사업자등록번호)
-const MF_LISTED = {'1068643373': 'Amorepacific', '1078198143': 'LG H&H', '2208889441': 'APR', '8408800333': "d'Alba Global", '1438119635': 'Cosmax',
-  '3078138444': 'Kolmar Korea', '3078102816': 'Kolmar Korea', '3038124119': 'Cosmecca Korea', '2118622189': 'Clio', '5398501130': 'VT',
-  '3078502513': 'Aekyung Industrial', '1148653270': 'Tonymoly', '2208723971': "It's Hanbul", '3058138977': 'Neopharm', '1088600365': 'Manyo', '1208600633': 'iFamilySC'};
+const MF_LISTED = {'2208889441': 'APR', '1068643373': 'Amorepacific', '8408800333': "d'Alba Global", '1438119635': 'Cosmax',
+  '3038124119': 'Cosmecca Korea', '3078138444': 'Kolmar Korea', '3078102816': 'Kolmar Korea', '1078198143': 'LG H&H'};
+const MF_FOLLOW = ['APR', 'Amorepacific', "d'Alba Global", 'Cosmax', 'Cosmecca Korea', 'Kolmar Korea', 'LG H&H'];
 // claim group of one report: sun protection first (SPF/PA or a UV claim), then whitening / wrinkle, hair, other
 function mfClaim(ee, spf){
   const t = ee || '';
@@ -2226,7 +2220,7 @@ function mfClaim(ee, spf){
 const mfEmpty = () => ({v: 1, at: 0, f: null, r: null});
 let MF = store.json('mf_cache', null); if (!MF || MF.v !== 1) MF = mfEmpty();
 const mf = {busy: false, done: 0, total: 0, err: '', share: '', what: '', co: ''};
-Object.assign(st, {mV: 'claim', mF: 'Q', mP: '10Y', mS: 'n', mL: 'fol'}, Object.fromEntries(Object.entries(store.json('ch2_view', {})).filter(([k]) => /^m[A-Z]/.test(k))));
+Object.assign(st, {mV: 'claim', mF: 'Q', mP: '10Y', mS: 'n'}, Object.fromEntries(Object.entries(store.json('ch2_view', {})).filter(([k]) => /^m[A-Z]/.test(k))));
 const mfSave = () => { if (!store.set('mf_cache', JSON.stringify(MF))) store.del('mf_cache'); };
 const mfYm = d => /^\d{8}$/.test(d || '') ? d.slice(0, 6) : '';
 const mfMi = ym => (+ym.slice(0,4) - 2000) * 12 + +ym.slice(4,6) - 1, mfYmOf = i => `${2000 + Math.floor(i / 12)}${String(i % 12 + 1).padStart(2, '0')}`;
@@ -2386,7 +2380,7 @@ function mfHead(){
 
 /* one stacked chart + period table, shared by the three tabs */
 function mfDraw(o){ // o: {series, parts: [[name, colour]], unit, file, partial}
-  const S = o.series, share = st.mS === 'p' && o.parts.length > 1, ln = !share && st.mF !== 'M' && !o.noLine, tot = S.map(p => p.v.reduce((a, b) => a + b, 0));
+  const S = o.series, share = st.mS === 'p' && o.parts.length > 1, ln = !share && st.mF !== 'M', tot = S.map(p => p.v.reduce((a, b) => a + b, 0));
   const val = (p, i) => share ? (tot[S.indexOf(p)] ? p.v[i] / tot[S.indexOf(p)] * 100 : null) : p.v[i];
   const yoyOf = j => { const back = st.mF === 'Y' ? 1 : st.mF === 'Q' ? 4 : 12, b = tot[j - back]; return j >= back && b ? (tot[j] / b - 1) * 100 : null; };
   const labs = S.map((p, j) => p.lab + (j === S.length - 1 && o.partial ? '*' : ''));
@@ -2399,7 +2393,7 @@ function mfDraw(o){ // o: {series, parts: [[name, colour]], unit, file, partial}
   const idx = S.map((_, j) => j).reverse(), lim = st.more ? idx.length : 12, multi = o.parts.length > 1;
   $('mfTable').innerHTML = `<thead><tr><th>${{M: 'Month', Q: 'Quarter', Y: 'Year'}[st.mF]}</th>${o.parts.map(p => `<th>${esc(p[0])}<small>${share ? '%' : esc(o.unit)}</small></th>`).join('')}${multi ? `<th>Total<small>${esc(o.unit)}</small></th>` : ''}<th>YoY<small>total</small></th></tr></thead><tbody>`
     + idx.slice(0, lim).map(j => `<tr><td>${esc(labs[j])}</td>${o.parts.map((p, i) => `<td>${share ? (val(S[j], i) ?? 0).toFixed(1) : mfFmt(S[j].v[i])}</td>`).join('')}${multi ? `<td>${mfFmt(tot[j])}</td>` : ''}<td class="${cls(yoy[j])}">${fmtP(yoy[j])}</td></tr>`).join('') + '</tbody>';
-  $('mfMore').hidden = idx.length <= 12 || st.tab === 'mc'; $('mfMore').textContent = st.more ? 'Show less' : `Show all ${idx.length}`;
+  $('mfMore').hidden = idx.length <= 12; $('mfMore').textContent = st.more ? 'Show less' : `Show all ${idx.length}`;
   grids.mf = {src: 'Ministry of Food and Drug Safety (data.go.kr)', file: `${o.file}_${{M: 'monthly', Q: 'quarterly', Y: 'annual'}[st.mF]}${share ? '_share' : ''}`,
     head: [{M: 'Month', Q: 'Quarter', Y: 'Year'}[st.mF], ...o.parts.map(p => `${p[0]} (${share ? '%' : o.unit})`), ...(multi ? [`Total (${o.unit})`] : []), 'YoY % (total)'],
     rows: S.map((s, j) => [labs[j], ...o.parts.map((p, i) => share ? (val(s, i) === null ? null : {v: val(s, i), d: 1}) : {v: s.v[i], d: 0}), ...(multi ? [{v: tot[j], d: 0}] : []), pctCell(yoy[j])])};
@@ -2419,36 +2413,44 @@ function mfLaunch(){
   $('mfNote').textContent = 'New products reported to MFDS as functional cosmetics (기능성화장품 보고), by report date; withdrawn reports excluded. A product with sun protection counts as Sun protection even if it also claims whitening or anti-wrinkle. Imported = 보고구분 수입 (a few early reports marked 제조/수입 count as Korea). The list is thin before 2013 and most reports before 2014 do not state the claim. * = period to date.';
   mfDraw({series: S, parts: orig ? MF_ORIG : MF_CLAIM, unit: 'products', file: `MFDS_functional_${orig ? 'by_origin' : 'by_claim'}`, partial: true});
 }
-function mfCoRank(){
+function mfCoRank(){ // one row per company; the companies we follow are merged by name (Kolmar Korea files under two numbers)
   const R = MF.r; if (!R) return [];
   const ld = mfLastDay(), e = ymIdx(ld.slice(0,4) + '-' + ld.slice(4,6)), win = (a, b) => ym => { const i = ymIdx(ym.slice(0,4) + '-' + ym.slice(4)); return i > e - a && i <= e - b; };
-  const last = win(12, 0), prev = win(24, 12);
-  return Object.entries(R.co).map(([k, [name, arr]]) => { let a = 0, b = 0, t = 0; for (let j = 0; j < arr.length; j += 2){ const ym = mfYmOf(arr[j]), n = arr[j + 1]; t += n; if (last(ym)) a += n; else if (prev(ym)) b += n; } return {k, name, a, b, t, listed: MF_LISTED[k] || ''}; })
-    .sort((x, y) => y.a - x.a || y.t - x.t);
+  const last = win(12, 0), prev = win(24, 12), by = new Map();
+  for (const [k, [name, arr]] of Object.entries(R.co)){
+    const fol = MF_LISTED[k] || '', key = fol ? 'f:' + fol : k, r = by.get(key) || {k: key, name: fol || name, fol, m: {}, a: 0, b: 0, t: 0};
+    for (let j = 0; j < arr.length; j += 2){ const ym = mfYmOf(arr[j]), n = arr[j + 1]; r.m[ym] = (r.m[ym] || 0) + n; r.t += n; if (last(ym)) r.a += n; else if (prev(ym)) r.b += n; }
+    by.set(key, r);
+  }
+  return [...by.values()].sort((x, y) => y.a - x.a || y.t - x.t);
 }
 function mfCompany(){
   const rank = mfCoRank(), q = mf.co.trim().replace(/\s+/g, '').toLowerCase();
-  if (!st.mC || !MF.r || !MF.r.co[st.mC]) st.mC = (rank[0] || {}).k || '';
-  const pos = new Map(rank.map((r, i) => [r.k, i + 1]));
-  const shown = q ? rank.filter(r => r.name.replace(/\s+/g, '').toLowerCase().includes(q)).slice(0, 30) : st.mL === 'top' ? rank.slice(0, 30) : rank.filter(r => r.listed);
-  const nm = r => r.listed || r.name.replace(/^\(주\)|\(주\)$|^주식회사|주식회사$/g, '').trim();
-  $('mfCoTable').innerHTML = `<thead><tr><th>Company</th><th>Last 12M</th><th>YoY</th></tr></thead><tbody>`
-    + shown.map(r => `<tr class="it${r.k === st.mC ? ' on' : ''}" data-c="${esc(r.k)}" tabindex="0" title="${esc(r.name)}"><td><span class="rk">${pos.get(r.k)}</span>${esc(nm(r))}</td><td>${mfFmt(r.a)}</td><td class="${cls(r.b ? (r.a / r.b - 1) * 100 : null)}">${r.b ? fmtP((r.a / r.b - 1) * 100) : '–'}</td></tr>`).join('')
-    + (shown.length ? '' : `<tr><td colspan="3" style="text-align:left;color:var(--mute)">${MF.r ? 'No company matches.' : 'No data yet — press Update.'}</td></tr>`) + '</tbody>';
+  if (!rank.some(r => r.k === st.mC)) st.mC = 'f:Amorepacific';
+  const pos = new Map(rank.map((r, i) => [r.k, i + 1])), grp = t => ({g: t});
+  const fol = MF_FOLLOW.map(n => rank.find(r => r.fol === n)).filter(Boolean);
+  const top = q ? rank.filter(r => r.name.replace(/\s+/g, '').toLowerCase().includes(q)).slice(0, 100) : rank.slice(0, 100);
+  const head = '<thead><tr><th>Company</th><th>Last 12 months<small>products reported</small></th><th>Previous 12 months<small>products reported</small></th><th>YoY</th><th>Since 2008<small>products reported</small></th></tr></thead>';
+  const row = r => `<tr class="it${r.k === st.mC ? ' on' : ''}" data-c="${esc(r.k)}" tabindex="0"><td><span style="color:var(--mute);display:inline-block;min-width:34px">${pos.get(r.k)}</span>${esc(r.name)}</td><td>${mfFmt(r.a)}</td><td>${mfFmt(r.b)}</td><td class="${cls(r.b ? (r.a / r.b - 1) * 100 : null)}">${r.b ? fmtP((r.a / r.b - 1) * 100) : '–'}</td><td>${mfFmt(r.t)}</td></tr>`;
+  const empty = t => `<tr><td colspan="5" style="text-align:left;color:var(--mute)">${t}</td></tr>`;
+  const qv = $('mfCoIn') ? $('mfCoIn').value : mf.co;
+  const keep = $('mfCoTable').querySelector('.tall'), sy = keep ? keep.scrollTop : 0;
+  $('mfCoTable').innerHTML = `<h3 style="margin-top:4px">Companies we track</h3><div class="scroll"><table>${head}<tbody>${fol.map(row).join('') || empty(MF.r ? 'No reports found.' : 'No data yet — press Update.')}</tbody></table></div>`
+    + `<div class="bar" style="margin:20px 0 6px;justify-content:space-between"><h3 style="margin:0">Top 100, last 12 months</h3><input id="mfCoIn" placeholder="Search company" autocomplete="off" style="width:240px;max-width:100%;height:30px"></div>`
+    + `<div class="scroll tall"><table>${head}<tbody>${top.map(row).join('') || empty(MF.r ? 'No company matches.' : 'No data yet — press Update.')}</tbody></table></div>`;
+  $('mfCoTable').querySelector('.tall').scrollTop = sy;
+  const inp = $('mfCoIn'); inp.value = qv; inp.oninput = e => { mf.co = e.target.value; mfCompany(); const i = $('mfCoIn'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); };
   grids.mfc = {src: 'Ministry of Food and Drug Safety (data.go.kr)', file: `MFDS_functional_by_company_to_${mfLastDay()}`, head: ['Company', 'Products reported, last 12 months', 'Products reported, previous 12 months', 'YoY %', 'Products reported since 2008'],
-    rows: rank.map(r => [r.name, {v: r.a, d: 0}, {v: r.b, d: 0}, r.b ? {v: (r.a / r.b - 1) * 100, d: 1} : null, {v: r.t, d: 0}])};
-  const c = MF.r && MF.r.co[st.mC], m = {}, ld = mfLastDay(); if (c) for (let j = 0; j < c[1].length; j += 2) m[mfYmOf(c[1][j])] = c[1][j + 1];
+    rows: rank.slice(0, 1000).map(r => [r.name, {v: r.a, d: 0}, {v: r.b, d: 0}, r.b ? {v: (r.a / r.b - 1) * 100, d: 1} : null, {v: r.t, d: 0}])};
+  const c = rank.find(r => r.k === st.mC), m = c ? c.m : {}, ld = mfLastDay();
   const S = c ? mfSeries(mfMonths(MF.r.m, ld || '000000'), ym => [m[ym] || 0], 1) : [];
-  const cr = rank.find(r => r.k === st.mC);
-  $('mfTtl').innerHTML = c ? `<h2>${esc(cr ? nm(cr) : c[0])}</h2><span class="sub" style="margin:0">functional cosmetics products reported per ${mfPer()}</span>` : '';
-  $('mfNote').textContent = 'Last 12M = functional cosmetics products (기능성화장품 보고) the company reported to MFDS in the 12 months to the latest report; one report = one product. Filed by the brand owner, so contract manufacturers (Cosmax, Kolmar) show few. Number = rank among all companies.';
-  mfDraw({series: S, parts: [['Products reported', '#4c8dff']], noLine: true, unit: 'products', file: `MFDS_functional_${c ? c[0] : ''}`, partial: true});
+  $('mfTtl').innerHTML = c ? `<h2>${esc(c.name)}</h2><span class="sub" style="margin:0">functional cosmetics products reported per ${mfPer()}</span>` : '';
+  $('mfNote').textContent = 'Counts functional cosmetics products (기능성화장품 보고품목) each company reported to MFDS: one report = one product claiming whitening, anti-wrinkle, sun protection, hair dye etc. that meets an MFDS-listed standard. Reports are filed by the brand owner (책임판매업자), so contract manufacturers such as Cosmax or Kolmar show few. Ranked by products reported in the last 12 months to the latest report date (number on the left = rank). Search covers all companies. Click a row to chart it. * = period to date.';
+  mfDraw({series: S, parts: [['Reports', '#4c8dff']], unit: 'products', file: `MFDS_functional_${c ? c.name : ''}`, partial: true});
 }
 function renderMf(){
   mfHead();
-  const co = st.tab === 'mc'; $('mfV').hidden = st.tab !== 'ml'; $('mfShareSeg').hidden = co; $('mfCo').hidden = !co; $('mfBody').classList.toggle('two', co);
-  $('mfTable').parentElement.hidden = co; $('mfRankTools').hidden = co ? false : true; if (co) $('mfMore').hidden = true;
-  mfSeg('mL', [['fol', 'Companies we follow'], ['top', 'Top 30']]);
+  $('mfV').hidden = st.tab !== 'ml'; $('mfShareSeg').hidden = st.tab === 'mc'; $('mfCo').hidden = st.tab !== 'mc';
   mfSeg('mV', [['claim', 'By claim'], ['orig', 'Korea vs imported']]);
   mfSeg('mF', [['M', 'Monthly'], ['Q', 'Quarterly'], ['Y', 'Annual']]);
   mfSeg('mP', [['3Y', '3Y'], ['5Y', '5Y'], ['10Y', '10Y'], ['All', 'All']]);
@@ -2456,7 +2458,6 @@ function renderMf(){
   if (st.tab === 'mn') mfNew(); else if (st.tab === 'ml') mfLaunch(); else mfCompany();
 }
 $('mfMore').onclick = () => { st.more = !st.more; renderMf(); };
-$('mfCoIn').oninput = e => { mf.co = e.target.value; mfCompany(); };
 $('mfCoTable').addEventListener('click', e => { const tr = e.target.closest('tr.it'); if (tr){ st.mC = tr.dataset.c; st.more = false; saveView(); mfCompany(); } });
 $('mfCoTable').addEventListener('keydown', e => { const tr = e.target.closest('tr.it'); if (tr && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); tr.click(); } });
 
