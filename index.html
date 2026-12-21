@@ -118,7 +118,7 @@ tbody tr:hover td{background:var(--hl)}
 .two{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;align-items:start;margin-top:4px}
 @media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
 #copyOut{position:fixed;left:-9999px;top:0;width:10px;height:10px}
-.secs{display:flex;gap:6px;margin:0 0 14px}
+.secs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
 .secs button{flex:0 1 auto;border:1px solid var(--line);background:var(--card);color:var(--mute);font:inherit;font-size:14.5px;font-weight:600;padding:9px 18px;border-radius:6px;cursor:pointer}
 .secs button:hover{color:var(--ink)}
 .secs button.on{background:var(--acc);border-color:var(--acc);color:#fff}
@@ -161,7 +161,7 @@ tbody tr:hover td{background:var(--hl)}
 .tall{max-height:380px;overflow-y:auto}
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--acc);color:#fff;padding:9px 16px;border-radius:6px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:30}
 .toast.show{opacity:1}
-@media(max-width:600px){h1{font-size:24px}th,td{padding:6px 6px}}
+@media(max-width:600px){h1{font-size:24px}th,td{padding:6px 6px}.secs button{padding:7px 11px;font-size:13.5px}.kf{flex-wrap:wrap}.kf input{max-width:100%}.knote{margin-left:0}}
 .ishead{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;margin:4px 0 0}
 .ishead h2{margin:0}.ishead .big{font-size:22px;font-weight:700}
 #isTable tr.it{cursor:pointer}#isTable tr.it:hover td,#isTable tr.on td{background:linear-gradient(var(--hl),var(--hl)),var(--card)}
@@ -318,7 +318,7 @@ tbody tr:hover td{background:var(--hl)}
       <div class="fig" id="gtFig"><div class="tip"></div></div>
       <div class="scroll" style="margin-top:14px"><table id="gtTable"></table></div>
       <div class="tools">
-        <button class="btn sm" data-copy="gt" type="button">Copy data</button>
+        <button class="btn sm" data-copy="gt" type="button">Copy table</button>
         <button class="btn sm" data-xlsx="gt" type="button">Download Excel</button>
         <span class="src">Source: Google Trends</span>
       </div>
@@ -350,7 +350,8 @@ tbody tr:hover td{background:var(--hl)}
       <div class="scroll"><table id="sxCor"></table></div>
       <div class="note">Pearson r, with the number of months in brackets. Level r is inflated when both series trend up, so read the YoY columns. A higher r under "search earlier" than under "same month" means search moves before exports.</div>
       <h3>By month</h3>
-      <div class="scroll tall"><table id="sxTable"></table></div>
+      <div class="scroll"><table id="sxTable"></table></div>
+      <button class="btn sm morebtn" id="sxShowAll" type="button" hidden></button>
     </div>
     <div class="tools">
       <button class="btn sm" data-copy="sx" type="button">Copy table</button>
@@ -369,7 +370,7 @@ tbody tr:hover td{background:var(--hl)}
       <div class="legend" id="isLegend"></div>
       <div class="fig" id="isFig"><div class="tip"></div></div>
       <div class="tools">
-        <button class="btn sm" data-copy="isc" type="button">Copy data</button>
+        <button class="btn sm" data-copy="isc" type="button">Copy table</button>
         <button class="btn sm" data-xlsx="isc" type="button">Download Excel</button>
         <span class="src">Source: DART (FSS)</span>
       </div>
@@ -381,7 +382,7 @@ tbody tr:hover td{background:var(--hl)}
         <div class="legend" id="raLeg"></div>
         <div class="fig" id="raFig"><div class="tip"></div></div>
         <div class="tools">
-          <button class="btn sm" data-copy="rac" type="button">Copy data</button>
+          <button class="btn sm" data-copy="rac" type="button">Copy table</button>
           <button class="btn sm" data-xlsx="rac" type="button">Download Excel</button>
           <span class="src">Source: DART (FSS)</span>
         </div>
@@ -430,7 +431,7 @@ tbody tr:hover td{background:var(--hl)}
       <div id="kx-kf" hidden>
         <div class="bar"><div class="kchips" id="kFChips"></div></div>
         <div class="bar"><div class="seg" id="kFR"></div></div>
-        <div class="legend" id="kFLeg"></div>
+        <div class="legend" id="kFLeg" hidden></div>
         <div class="fig" id="kFFig"><svg></svg><div class="nodata" hidden></div><div class="tip"></div></div>
         <div class="note">Start of period = 100. Dashed lines are the KOSPI and KOSDAQ indices.</div>
       </div>
@@ -440,9 +441,9 @@ tbody tr:hover td{background:var(--hl)}
         <div class="note" id="kSNote"></div>
       </div>
       <div class="tools">
-        <button class="btn sm" data-copy="kx" type="button">Copy data</button>
+        <button class="btn sm" data-copy="kx" type="button">Copy table</button>
         <button class="btn sm" data-xlsx="kx" type="button">Download Excel</button>
-        <span class="src">Source: Financial Services Commission (data.go.kr)</span>
+        <span class="src" id="kxSrc">Source: Financial Services Commission (data.go.kr)</span>
       </div>
     </div>
   </section>
@@ -460,11 +461,11 @@ tbody tr:hover td{background:var(--hl)}
       <button class="btn sm morebtn" id="mfMore" type="button" hidden></button>
       <div id="mfCo" hidden style="margin-top:18px">
         <div id="mfCoTable"></div>
-        <div class="tools" style="margin-top:8px;padding-top:8px"><button class="btn sm" data-copy="mfc" type="button">Copy ranking</button><button class="btn sm" data-xlsx="mfc" type="button">Download ranking</button></div>
+        <div class="tools" style="margin-top:8px;padding-top:8px"><button class="btn sm" data-copy="mfc" type="button">Copy table</button><button class="btn sm" data-xlsx="mfc" type="button">Download Excel</button></div>
       </div>
       <div class="note" id="mfNote"></div>
       <div class="tools">
-        <button class="btn sm" data-copy="mf" type="button">Copy data</button>
+        <button class="btn sm" data-copy="mf" type="button">Copy table</button>
         <button class="btn sm" data-xlsx="mf" type="button">Download Excel</button>
         <span class="src">Source: Ministry of Food and Drug Safety (data.go.kr)</span>
       </div>
@@ -511,7 +512,9 @@ const sel = saved && Array.isArray(saved.hs) && Array.isArray(saved.cn) ? saved 
 let cache = store.json('ch2_cache', null);
 if (!cache || !cache.s) cache = {from: '', to: '', months: [], s: {}, names: {}, at: 0};
 let M = [];
-const st = Object.assign({tab:'trend', flow:'exp', cn:'ALL', hs:'3304', per:'3Y', freq:'M', unit:'mn', cby:'cn', cmode:'amt', cpickHs:'3304', cpickCn:'ALL', metric:'exp', dby:'hs', dpickCn:'ALL', dpickHs:'3304', order:'asc', isC:'Amorepacific', isF:'Q', isP:'All', isK:'rev', bsK:'b_assets', cfK:'c_cfo', isV:'S', isN:'en', raC:'cmp', raK:'roe', raF:'Q', raP:'5Y'}, store.json('ch2_view', {}), {more:false});
+const st = Object.assign({tab:'trend', flow:'exp', cn:'ALL', hs:'3304', per:'3Y', freq:'M', unit:'mn', cby:'cn', cmode:'amt', cpickHs:'3304', cpickCn:'ALL', metric:'exp', dby:'hs', dpickCn:'ALL', dpickHs:'3304', order:'desc', isC:'Amorepacific', isF:'Q', isP:'All', isK:'rev', bsK:'b_assets', cfK:'c_cfo', isV:'S', isN:'en', raC:'cmp', raK:'roe', raF:'Q', raP:'All'}, store.json('ch2_view', {}), {more:false});
+// one-time switch to the new defaults (Table tab newest first, Ratios all years)
+if (!st.v2){ st.order = 'desc'; st.raP = 'All'; st.v2 = 1; }
 const saveSel = () => { store.set('ch2_sel', JSON.stringify(sel)); store.set('ch2_custom', JSON.stringify(custom)); };
 const saveView = () => { const {more, ...v} = st; store.set('ch2_view', JSON.stringify(v)); };
 
@@ -559,7 +562,7 @@ function agg(vals, freq){
   if (freq === 'M') return {labels: M.slice(), v: vals.slice()};
   const map = new Map();
   M.forEach((m,i) => {
-    const y = m.slice(0,4), q = Math.ceil(+m.slice(5,7)/3), k = freq === 'Q' ? `${y}-Q${q}` : y;
+    const y = m.slice(0,4), q = Math.ceil(+m.slice(5,7)/3), k = freq === 'Q' ? `${q}Q${y.slice(2)}` : y;
     const o = map.get(k) || {n:0, s:0}; o.n++; o.s += vals[i]; map.set(k, o);
   });
   const need = freq === 'Q' ? 3 : 12, labels = [], v = [];
@@ -722,10 +725,11 @@ function renderTrend(){
     + rows.slice(0, lim).map(i => `<tr><td>${esc(s.labels[i])}</td><td>${fmtV(s.v[i])}</td><td class="${cls(s.yoy[i])}">${fmtP(s.yoy[i])}</td>${showPop ? `<td class="${cls(s.pop[i])}">${fmtP(s.pop[i])}</td>` : ''}</tr>`).join('') + '</tbody>';
   $('tMore').hidden = rows.length <= 12;
   $('tMore').textContent = st.more ? 'Show less' : `Show all ${rows.length}`;
-  grids.trend = {name: `${st.hs}_${st.cn}`, head: [perName(), `${hsName(st.hs)} ${st.hs} ${FLOW[st.flow]}, ${cnName(st.cn)} (${uLab()})`, 'YoY %', ...(showPop ? [`${popName()} %`] : [])],
+  grids.trend = {name: `${st.hs}_${st.cn}`, span: [s.labels[0], s.labels[s.labels.length-1]], head: [perName(), `${hsName(st.hs)} ${st.hs} ${FLOW[st.flow]}, ${cnName(st.cn)} (${uLab()})`, 'YoY %', ...(showPop ? [`${popName()} %`] : [])],
     rows: s.labels.map((l,i) => [l, numCell(s.v[i]), pctCell(s.yoy[i]), ...(showPop ? [pctCell(s.pop[i])] : [])])};
 }
 $('tMore').onclick = () => { st.more = !st.more; renderTrend(); };
+$('sxShowAll').onclick = () => { st.more = !st.more; renderSx(); };
 
 /* ---------- compare ---------- */
 function renderCompare(){
@@ -759,7 +763,7 @@ function renderCompare(){
     + ranked.map(r => { const ps = prevSh(r), d = r.sh !== null && ps !== null ? r.sh - ps : null;
       return `<tr><td><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:${r.color};margin-right:7px"></i>${esc(r.name)}</td><td>${fmtV(r.v)}</td><td class="${cls(r.yoy)}">${fmtP(r.yoy)}</td><td>${r.sh === null ? '–' : r.sh.toFixed(1) + '%'}</td><td class="${cls(d)}">${d === null ? '–' : (d >= 0 ? '+' : '') + d.toFixed(1)}</td></tr>`; }).join('')
     + `<tr><td><b>Total</b></td><td><b>${fmtV(tot.v[last])}</b></td><td class="${cls(tot.yoy[last])}">${fmtP(tot.yoy[last])}</td><td>100%</td><td></td></tr></tbody>`;
-  grids.compare = {name: byCn ? `${st.cpickHs}_by_country` : `${st.cpickCn}_by_product`,
+  grids.compare = {name: byCn ? `${st.cpickHs}_by_country` : `${st.cpickCn}_by_product`, span: [labels[0], labels[last]],
     head: [perName(), ...items.map(it => `${it.name} (${share ? '%' : uLab()})`), `Total (${uLab()})`],
     rows: labels.map((l,i) => [l, ...items.map(it => share ? (tot.v[i] ? {v: it.s.v[i] / tot.v[i] * 100, d: 1} : null) : numCell(it.s.v[i])), numCell(tot.v[i])])};
 }
@@ -777,7 +781,7 @@ function renderData(){
   const metricLab = `${FLOW[st.metric]} (${uLab()})`, scope = byHs ? cnName(st.dpickCn) : `${hsName(st.dpickHs)} ${st.dpickHs}`;
   $('dTable').innerHTML = `<thead><tr><th>${esc(metricLab)}<small>${esc(scope)}</small></th>${cols.map(c => `<th>${esc(c.head)}<small>${esc(c.sub)}</small></th>`).join('')}</tr></thead><tbody>`
     + idx.map(i => `<tr><td>${esc(labels[i])}</td>${cols.map(c => `<td>${c.s ? fmtV(c.s.v[i]) : '–'}</td>`).join('')}</tr>`).join('') + '</tbody>';
-  grids.data = {name: byHs ? `${st.dpickCn}_products` : `${st.dpickHs}_countries`,
+  grids.data = {name: byHs ? `${st.dpickCn}_products` : `${st.dpickHs}_countries`, span: [labels[0], labels[labels.length-1]],
     head: [`${metricLab}, ${scope}`, ...cols.map(c => byHs ? `${c.head} ${c.sub}` : c.head)], rows: idx.map(i => [labels[i], ...cols.map(c => c.s ? numCell(c.s.v[i]) : null)])};
 }
 
@@ -804,7 +808,7 @@ document.querySelectorAll('[data-xlsx]').forEach(b => b.onclick = () => {
   const g = grids[b.dataset.xlsx]; if (!g) return toast('Nothing to download yet');
   const blob = buildXlsx(exportRows(g), [12]);
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-  a.download = (g.file ? `${g.file}.xlsx` : `Customs_${g.name}_${M[0] || ''}_${M[M.length-1] || ''}.xlsx`).replace(/[^\w.-]+/g, '_');
+  a.download = (g.file ? `${g.file}.xlsx` : `Customs_${g.name}_${(g.span || [M[0], M[M.length-1]]).join('_')}.xlsx`).replace(/[^\w.-]+/g, '_');
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 });
 
@@ -1073,7 +1077,7 @@ const GT_GEO = {'':'Worldwide', WW:'Worldwide', WORLDWIDE:'Worldwide', WORLD:'Wo
   '미국':'US', '영국':'UK', '독일':'Germany', '프랑스':'France', '일본':'Japan', '대한민국':'Korea', '한국':'Korea', '전 세계':'Worldwide', '전세계':'Worldwide'};
 const GT_ORDER = ['Worldwide','US','UK','Germany','France','Japan','Korea'];
 const GT_GRAN = {month:'Monthly', week:'Weekly', day:'Daily'};
-const GT_RANGE = {month:[['All','All'],['36','3Y'],['24','2Y'],['12','1Y']], week:[['All','All'],['104','2Y'],['52','1Y'],['26','6M']], day:[['All','All'],['60','60D'],['30','30D'],['14','14D']]};
+const GT_RANGE = {month:[['12','1Y'],['24','2Y'],['36','3Y'],['All','All']], week:[['26','6M'],['52','1Y'],['104','2Y'],['All','All']], day:[['14','14D'],['30','30D'],['60','60D'],['All','All']]};
 const GT = {json: null, err: '', panels: []};
 store.del('gt_up');
 Object.entries({gtP:'K-beauty brands', gtG:'US', gtR:'month', gtN:'All', gtS:'raw', gtM:'y', sxC:'US', sxK:'kb', sxH:'3304', sxP:'All'}).forEach(([k, v]) => { if (!(k in st)) st[k] = v; });
@@ -1523,7 +1527,7 @@ function renderSx(){
   if (!M.length) return msg('Load exports first in the Exports / Imports section: pick a product (e.g. Cosmetics 3304) and World, US, Japan, UK, Germany or France, then press Load.');
   const hs = viewHs(), cns = ['ALL', ...viewCountries(false)].filter(c => SX_GEO[c] && (gtFind('K-beauty', SX_GEO[c], 'month') || gtFind('K-culture', SX_GEO[c], 'month')) && hs.some(h => has(h, c)));
   if (!cns.length) return msg('No loaded country has Google Trends data. In the Exports / Imports section, add World, US, Japan, UK, Germany or France and press Load.');
-  gtSeg('sxC', cns.map(c => [c, c === 'ALL' ? 'World / Worldwide search' : cnName(c)]));
+  gtSeg('sxC', cns.map(c => [c, c === 'ALL' ? 'World' : cnName(c)]));
   gtSeg('sxK', SX_K.filter(k => sxSearch(k[0], SX_GEO[st.sxC])));
   gtSeg('sxH', hs.filter(h => has(h, st.sxC)).map(h => [h, hsName(h), h]));
   gtSeg('sxP', [['1Y','1Y'],['3Y','3Y'],['All','All']]);
@@ -1548,8 +1552,9 @@ function renderSx(){
   $('sxCor').innerHTML = `<thead><tr><th>Search series (${esc(geo)})</th><th>Level</th><th>MoM %</th><th>YoY %<small>same month</small></th><th>YoY %<small>search 1M earlier</small></th><th>YoY %<small>search 2M earlier</small></th><th>YoY %<small>search 3M earlier</small></th></tr></thead><tbody>`
     + rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('') + '</tbody>';
   const ye = yo(e), ys = yo(sv), idx = lab.map((_, i) => s0 + i).reverse();
+  $('sxShowAll').hidden = idx.length <= 12; $('sxShowAll').textContent = st.more ? 'Show less' : `Show all ${idx.length}`;
   $('sxTable').innerHTML = `<thead><tr><th>Month</th><th>Exports<small>${uLab()}</small></th><th>Exports YoY</th><th>${esc(kn)}<small>${esc(geo)}</small></th><th>Search YoY</th></tr></thead><tbody>`
-    + idx.map(i => `<tr><td>${M[i]}</td><td>${fmtV(e[i])}</td><td class="${cls(ye[i])}">${fmtP(ye[i])}</td><td>${gtFmt(sv[i], sd)}</td><td class="${cls(ys[i])}">${fmtP(ys[i])}</td></tr>`).join('') + '</tbody>';
+    + idx.slice(0, st.more ? idx.length : 12).map(i => `<tr><td>${M[i]}</td><td>${fmtV(e[i])}</td><td class="${cls(ye[i])}">${fmtP(ye[i])}</td><td>${gtFmt(sv[i], sd)}</td><td class="${cls(ys[i])}">${fmtP(ys[i])}</td></tr>`).join('') + '</tbody>';
   grids.sx = {src: 'Korea Customs Service, Google Trends', file: `SearchVsExports_${st.sxH}_${st.sxC}_${lab[0]}_${lab[lab.length-1]}`,
     head: ['Month', `${hsName(st.sxH)} ${st.sxH} ${dest} (${uLab()})`, 'Exports YoY %', `${kn}, ${geo}`, 'Search YoY %'],
     rows: idx.slice().reverse().map(i => [M[i], numCell(e[i]), pctCell(ye[i]), sv[i] === null ? null : {v: sv[i], d: sd}, pctCell(ys[i])])};
@@ -1612,6 +1617,8 @@ function isRows(co){
       return;
     }
     if (!Object.keys(co.periods).some(p => isVal(co, p, k) !== null)) return;
+    // other income / expenses: hidden where the company now reports only the net line (below)
+    if (k === 'oth_inc' || k === 'oth_exp'){ const ps = isPeriods(co), l = ps[ps.length - 1]; if (l && isVal(co, l, 'oth') !== null && isVal(co, l, k) === null) return; }
     out.push({k, n, c, u});
   });
   return out;
@@ -1665,9 +1672,10 @@ function renderIs(){
   $('isTtl').textContent = `${co.name}: ${name}`;
   $('isLv').textContent = li >= 0 && v[li] !== null ? isNum(v[li]) + (pct ? '%' : '') : '';
   $('isLy').innerHTML = li >= 0 && y[li] !== null ? `<span class="${cls(y[li])}">${y[li] >= 0 ? '+' : ''}${y[li].toFixed(1)}${pct ? '%p' : '%'}</span> <span class="sub" style="display:inline">YoY, ${esc(isLab(ps[li]))}</span>` : '';
-  $('isLegend').innerHTML = `<span><i style="background:${PAL[0]}"></i>${esc(name)} (${pct ? '%' : 'KRW bn'})</span><span><i class="ln" style="background:${PAL[1]}"></i>YoY ${pct ? 'change (%p)' : '%'}</span>`;
+  const yLine = !(st.tab === 'cf' && !pct); // cash flows change sign, so a YoY % line says little
+  $('isLegend').innerHTML = `<span><i style="background:${PAL[0]}"></i>${esc(name)} (${pct ? '%' : 'KRW bn'})</span>` + (yLine ? `<span><i class="ln" style="background:${PAL[1]}"></i>YoY ${pct ? 'change (%p)' : '%'}</span>` : '');
   if (!ps.length) noData('isFig', 'No data for this line.');
-  else chart('isFig', {labels: ps.map(isLab), stacks: [{color: PAL[0], v}], line: {color: PAL[1], v: y, unit: pct ? 'YoY %p' : 'YoY', fmt: pct ? (t => `${t}%p`) : undefined},
+  else chart('isFig', {labels: ps.map(isLab), stacks: [{color: PAL[0], v}], line: yLine ? {color: PAL[1], v: y, unit: pct ? 'YoY %p' : 'YoY', fmt: pct ? (t => `${t}%p`) : undefined} : null,
     yUnit: pct ? '%' : 'KRW bn', yFmt: t => t.toLocaleString('en-US', {maximumFractionDigits: Math.abs(t) < 10 ? 1 : 0}),
     tipRows: i => [`${name} ${v[i] === null ? '–' : isNum(v[i]) + (pct ? '%' : '')}`, `YoY ${y[i] === null ? '–' : (y[i] >= 0 ? '+' : '') + y[i].toFixed(1) + (pct ? '%p' : '%')}`]});
   grids.isc = {src: 'DART (FSS)', file: `DART_${co.name}_${name}_${st.isF === 'A' ? 'annual' : 'quarterly'}`,
@@ -1676,8 +1684,8 @@ function renderIs(){
   // table
   $('isTable').innerHTML = `<thead><tr><th>KRW bn</th>${all.map(p => `<th>${esc(isLab(p))}</th>`).join('')}</tr></thead><tbody>`
     + rows.map(r => r.g ? `<tr class="g"><td>${esc(r.g)}</td>${all.map(() => '<td></td>').join('')}</tr>`
-      : `<tr class="it ${r.c || ''} ${r.k === K ? 'on' : ''}" data-k="${esc(r.k)}" tabindex="0"><td${r.tip ? ` title="${esc(r.tip)}"` : ''}>${esc(r.n)}</td>${all.map(p => { const x = isVal(co, p, r.k); return `<td class="${x !== null && x < 0 ? 'neg' : ''}">${x === null ? '' : isNum(x) + (r.u || '')}</td>`; }).join('')}</tr>`).join('') + '</tbody>';
-  const sc = $('isTable').parentElement; requestAnimationFrame(() => { sc.scrollLeft = sc.scrollWidth; });
+      : `<tr class="it ${r.c || ''} ${r.k === K ? 'on' : ''}" data-k="${esc(r.k)}" tabindex="0"><td${r.tip ? ` title="${esc(r.tip)}"` : ''}>${esc(r.n)}</td>${all.map(p => { const x = isVal(co, p, r.k); return `<td class="${x !== null && x < 0 && r.k !== 'b_netdebt' ? 'neg' : ''}">${x === null ? '' : isNum(x) + (r.u || '')}</td>`; }).join('')}</tr>`).join('') + '</tbody>';
+  stickyFit($('isTable'), true);
   grids.is = {src: 'DART (FSS)', file: `DART_${co.name}_${S.file}${fullV ? '_as_reported' : ''}_${st.isF === 'A' ? 'annual' : 'quarterly'}`,
     head: ['KRW bn', ...all.map(isLab)], rows: rows.filter(r => !r.g).map(r => [(r.c === 's' ? '  ' : '') + (r.ex || r.n) + (r.u ? ' (%)' : ''), ...all.map(p => { const x = isVal(co, p, r.k); return x === null ? null : {v: x, d: 1}; })])};
   const firstSeg = co.segments.length ? Object.keys(co.periods).sort().find(p => co.segments.some(x => x.key in co.periods[p])) : null;
@@ -1690,6 +1698,23 @@ function renderIs(){
 $('isTable').addEventListener('click', e => { const tr = e.target.closest('tr.it'); if (!tr) return; st[stmt().sk + (st.isV === 'F' ? 'F' : '')] = tr.dataset.k; saveView(); renderIs(); });
 $('isTable').addEventListener('keydown', e => { const tr = e.target.closest('tr.it'); if (tr && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); tr.click(); } });
 
+// Tables with a fixed name column: widen that column so the period columns on screen are never cut in half,
+// then scroll to the latest period (right end) when asked.
+function stickyFit(tb, toEnd){
+  const sc = tb.parentElement, h0 = tb.querySelector('thead th'); if (!h0) return;
+  h0.style.minWidth = h0.style.width = '';
+  requestAnimationFrame(() => {
+    const hs = [...tb.querySelectorAll('thead th')];
+    if (sc.scrollWidth > sc.clientWidth + 1){
+      const sw = hs[0].getBoundingClientRect().width, avail = sc.clientWidth - sw; let sum = 0;
+      for (let i = hs.length - 1; i > 0; i--){ const w = hs[i].getBoundingClientRect().width; if (sum + w > avail) break; sum += w; }
+      const extra = Math.floor(avail - sum); if (extra > 0) h0.style.minWidth = h0.style.width = (sw + extra) + 'px';
+    }
+    sc.scrollLeft = toEnd ? sc.scrollWidth : 0;
+  });
+}
+const stickyRo = new ResizeObserver(es => es.forEach(e => { const tb = e.target.querySelector('table'); if (tb && tb.offsetParent) stickyFit(tb, e.target.scrollLeft > 0 || tb.id === 'isTable'); }));
+['isTable','raTable'].forEach(id => stickyRo.observe($(id).parentElement));
 /* ---------- DART: ratios (company comparison) ---------- */
 // Every ratio comes from data/dart.json (interest paid from data/dart_full.json). TTM = last four quarters
 // (annual view: the year itself). Balance-sheet averages = (start + end of those 12 months) / 2.
@@ -1812,10 +1837,10 @@ function renderRa(){
   // table: all ratios
   const cols = cmp ? D.companies.map(c => ({h: c.name, f: r => raVal(c, last, r[0])})) : all.map(p => ({h: isLab(p), f: r => raVal(D.companies[sel], p, r[0])}));
   const body = RA_G.map(([g, gl]) => `<tr class="g"><td>${esc(gl)}</td>${cols.map(() => '<td></td>').join('')}</tr>` + RA.filter(r => r[2] === g).map(r =>
-    `<tr class="it ${r[0] === K ? 'on' : ''}" data-k="${r[0]}" tabindex="0"><td title="${esc(r[4])}">${esc(r[1])}</td>${cols.map(c => { const x = c.f(r); return `<td class="${x !== null && x < 0 ? 'neg' : ''}">${raFmt(x, r[3], r[5] || 1)}</td>`; }).join('')}</tr>`).join('')).join('');
+    `<tr class="it ${r[0] === K ? 'on' : ''}" data-k="${r[0]}" tabindex="0"><td title="${esc(r[4])}">${esc(r[1])}</td>${cols.map(c => { const x = c.f(r); return `<td class="${x !== null && x < 0 && r[0] !== 'nde' ? 'neg' : ''}">${raFmt(x, r[3], r[5] || 1)}</td>`; }).join('')}</tr>`).join('')).join('');
   $('raTable').innerHTML = `<thead><tr><th>${cmp ? isLab(last) : esc(D.companies[sel].name)}</th>${cols.map(c => `<th>${esc(c.h)}</th>`).join('')}</tr></thead><tbody>${body}</tbody>`;
   $('raSub').textContent = cmp ? `All ratios, ${isLab(last)}. Click a line to chart it.` : 'All ratios, oldest to newest. Click a line to chart it.';
-  const sc = $('raTable').parentElement; requestAnimationFrame(() => { sc.scrollLeft = cmp ? 0 : sc.scrollWidth; });
+  stickyFit($('raTable'), !cmp);
   grids.ra = {src: 'DART (FSS)', file: `DART_ratios_${cmp ? 'compare_' + isLab(last) : D.companies[sel].name + '_' + (st.raF === 'A' ? 'annual' : 'quarterly')}`, head: [cmp ? isLab(last) : D.companies[sel].name, ...cols.map(c => c.h)],
     rows: RA_G.flatMap(([g, gl]) => RA.filter(r => r[2] === g).map(r => [`${r[1]} (${r[3]})`, ...cols.map(c => { const x = c.f(r); return x === null || !isFinite(x) ? null : {v: x, d: r[3] === 'days' ? 0 : r[5] || 1}; })]))};
   $('raNote').textContent = 'Hover a ratio name for its formula. TTM = last four quarters (annual view: the full year); averages use the balances at the start and end of those twelve months, so ROE = net margin × asset turnover × equity multiplier exactly. '
@@ -2072,7 +2097,8 @@ function kxCandle(){
   const pd = (mx - mn) * .06 || mx * .05; mx += pd; mn -= pd;
   const y = v => T + (mx - v) / (mx - mn) * ph, yv = v => vy + vh - v / vmax * vh, x = i => Lp + (i + .5) * bw;
   const step = kxNice((mx - mn) / 5); let g = '';
-  for (let v = Math.ceil(mn / step) * step; v <= mx; v += step) g += `<line x1="${Lp}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" opacity=".6"/><text x="${W - R + 6}" y="${y(v) + 4}">${kxFmt(v)}</text>`;
+  const yLast = y(vis[n - 1].c);
+  for (let v = Math.ceil(mn / step) * step; v <= mx; v += step) g += `<line x1="${Lp}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" opacity=".6"/>` + (Math.abs(y(v) - yLast) < 16 ? '' : `<text x="${W - R + 6}" y="${y(v) + 4}">${kxFmt(v)}</text>`);
   g += `<line x1="${Lp}" x2="${W - R}" y1="${vy + vh}" y2="${vy + vh}" stroke="var(--line)"/><text x="${W - R + 6}" y="${vy + 10}">${vmax >= 1e6 ? kxFmt(vmax / 1e6, 1) + 'M' : kxFmt(vmax / 1e3) + 'K'}</text>`;
   const lk = st.kI === 'M' && n > 30 ? 'Y' : 'M'; let last = '', lx = -1e9;
   vis.forEach((b, i) => { const k = lk === 'Y' ? b.d.slice(0,4) : b.d.slice(0,6); if (k !== last){ if (i && x(i) - lx > 64){ g += `<line x1="${x(i)}" x2="${x(i)}" y1="${T}" y2="${vy + vh}" stroke="var(--line)" opacity=".6"/><text x="${x(i)}" y="${H - 6}" text-anchor="middle">${kxXLab(b.d, lk)}</text>`; lx = x(i); } last = k; } });
@@ -2172,7 +2198,7 @@ function kxSnap(){
   $('kSTable').innerHTML = `<thead><tr><th>Company</th>${KX_COLS.map((c, i) => `<th data-j="${i}" class="srt">${c[0]}${j === i ? ' ▾' : ''}<small>${c[1]}</small></th>`).join('')}</tr></thead><tbody>`
     + rows.map(r => `<tr class="it" data-c="${r.c.code}" tabindex="0"><td>${esc(r.c.k)}</td>${r.v.map((v, i) => i >= 1 && i <= 6 ? `<td class="${kxCls(v)}">${kxPct(v)}</td>` : i >= 10 ? `<td>${v === null ? '–' : v.toFixed(i === 11 ? 2 : 1) + (i === 13 ? '%' : 'x')}</td>` : `<td>${kxFmt(v)}</td>`).join('')}</tr>`).join('') + '</tbody>';
   const fp = rows.map(r => r.f && r.f.p).filter(Boolean).sort(); $('kSNote').textContent = fp.length ? `Valuation uses the latest results on DART (${isLab(fp[fp.length - 1])}${fp[0] !== fp[fp.length - 1] ? `; ${isLab(fp[0])} for some` : ''}) and the closing market cap of common shares. PER = market cap / TTM net profit to owners; PBR = market cap / equity to owners; EV/EBITDA = (market cap + net debt + non-controlling interests) / TTM EBITDA, blank where depreciation & amortisation is missing for one of the last four quarters; dividend yield = TTM dividends paid / market cap. Blank PER = loss.` : '';
-  grids.kx = {src: 'Financial Services Commission (data.go.kr)', file: `Stocks_snapshot_${last || ''}`, head: ['Company', ...KX_COLS.map(c => `${c[0]} (${c[1]})`)],
+  grids.kx = {src: 'Financial Services Commission (data.go.kr); DART (FSS)', file: `Stocks_snapshot_${last || ''}`, head: ['Company', ...KX_COLS.map(c => `${c[0]} (${c[1]})`)],
     rows: rows.map(r => [r.c.k, ...r.v.map((v, i) => v === null ? null : {v, d: i >= 1 && i <= 6 || i >= 10 ? (i === 11 ? 2 : 1) : 0})])};
 }
 $('kSTable').addEventListener('click', e => { const th = e.target.closest('th[data-j]'); if (th){ st.kSort = st.kSort === th.dataset.j ? '' : th.dataset.j; saveView(); return kxSnap(); }
@@ -2184,6 +2210,7 @@ function renderKx(){
   kxUp();
   ['kp','kf','ks'].forEach(t => $('kx-' + t).hidden = t !== st.tab);
   kxHead();
+  $('kxSrc').textContent = 'Source: Financial Services Commission (data.go.kr)' + (st.tab === 'kf' ? '' : '; DART (FSS)');
   if (st.tab === 'kp') kxPrice(); else if (st.tab === 'kf') kxPerf(); else kxSnap();
 }
 const kxRo = new ResizeObserver(() => { if (st.tab === 'kp') kxCandle(); else if (st.tab === 'kf') kxPerfDraw(); });
@@ -2204,7 +2231,7 @@ const MF_ORIG = [['Made in Korea', '#4c8dff'], ['Imported', '#f0a640']];
 // companies pinned to the top of the ranking, matched by business registration number (사업자등록번호)
 const MF_LISTED = {'2208889441': 'APR', '1068643373': 'Amorepacific', '8408800333': "d'Alba Global", '1438119635': 'Cosmax',
   '3038124119': 'Cosmecca Korea', '3078138444': 'Kolmar Korea', '3078102816': 'Kolmar Korea', '1078198143': 'LG H&H'};
-const MF_FOLLOW = ['APR', 'Amorepacific', "d'Alba Global", 'Cosmax', 'Cosmecca Korea', 'Kolmar Korea', 'LG H&H'];
+const MF_FOLLOW = ['APR', 'Amorepacific', "d'Alba Global", 'Cosmax', 'Kolmar Korea', 'Cosmecca Korea', 'LG H&H'];
 // claim group of one report: sun protection first (SPF/PA or a UV claim), then whitening / wrinkle, hair, other
 function mfClaim(ee, spf){
   const t = ee || '';
@@ -2226,6 +2253,7 @@ const mfSave = () => { if (!store.set('mf_cache', JSON.stringify(MF))) store.del
 const mfYm = d => /^\d{8}$/.test(d || '') ? d.slice(0, 6) : '';
 const mfMi = ym => (+ym.slice(0,4) - 2000) * 12 + +ym.slice(4,6) - 1, mfYmOf = i => `${2000 + Math.floor(i / 12)}${String(i % 12 + 1).padStart(2, '0')}`;
 const mfSig = x => [x.REPORT_DATE, x.ENTP_SEQ, x.ITEM_NAME].join('|');
+const mfName = n => (n || '').replace(/주식회사|유한책임회사|유한회사|[(（]\s*(주|유|유한)\s*[)）]|㈜/g, ' ').replace(/\s+/g, ' ').trim() || n;
 const mfCoKey = (biz, name) => (biz || '').replace(/\D/g, '') || 'n:' + (name || '').replace(/\s+/g, '');
 // add API rows to the cache (rows already filtered to new ones)
 function mfAddReports(R, items){
@@ -2353,7 +2381,7 @@ const mfMonths = (m, upto) => { const ks = Object.keys(m || {}).sort(); if (!ks.
 function mfSeries(months, vec, width){
   const by = st.mF, out = []; let cur = null;
   for (const ym of months){
-    const y = ym.slice(0,4), mo = +ym.slice(4), lab = by === 'Y' ? y : by === 'Q' ? `${y} Q${Math.ceil(mo / 3)}` : `${y}-${ym.slice(4)}`;
+    const y = ym.slice(0,4), mo = +ym.slice(4), lab = by === 'Y' ? y : by === 'Q' ? `${Math.ceil(mo / 3)}Q${y.slice(2)}` : `${y}-${ym.slice(4)}`;
     if (!cur || cur.lab !== lab){ cur = {lab, v: new Array(width).fill(0), n: 0, end: ym}; out.push(cur); }
     vec(ym).forEach((x, i) => cur.v[i] += x || 0); cur.n++; cur.end = ym;
   }
@@ -2370,7 +2398,7 @@ function mfHead(){
   const sh = mf.share === 'saving' ? 'Saving for other PCs…' : mf.share === 'ok' ? '<span style="color:var(--pos)">✓ Shared with other PCs</span>'
     : mf.share === 'off' ? 'Not shared with other PCs <button class="link" id="mfTok" type="button">Add token</button>' : mf.share ? `<span style="color:var(--yoy)">${esc(mf.share)}</span> <button class="link" id="mfRetry" type="button">Retry</button>` : '';
   const ld = mfLastDay();
-  $('mfStat').innerHTML = any ? `<span>Last updated ${kstUtc(MF.at)}</span>${ld ? `<span>Reports to <b>${kxDate(ld)}</b></span>` : ''}${MF.f ? `<span>${mfFmt(MF.f.n)} firms registered</span>` : ''}<span>${sh}</span>`
+  $('mfStat').innerHTML = any ? `<span>Last updated ${kstUtc(MF.at)}</span>${ld ? `<span>Reports to <b>${kxDate(ld)}</b></span>` : ''}${MF.f && st.tab === 'mn' ? `<span>${mfFmt(MF.f.n)} firms registered</span>` : ''}<span>${sh}</span>`
     : '<span>No MFDS data yet. Press Update to load it (the first load reads every report since 2008 and takes 15–20 minutes).</span>';
   $('mfUpd').innerHTML = mf.busy ? `<button class="btn sm" type="button" disabled>Updating ${mf.what}… ${mf.done}/${mf.total}</button>` : '<button class="btn go" id="mfUpdBtn" type="button" style="height:32px;padding:0 18px">Update</button>';
   if ($('mfUpdBtn')) $('mfUpdBtn').onclick = mfUpdate;
@@ -2387,7 +2415,7 @@ function mfDraw(o){ // o: {series, parts: [[name, colour]], unit, file, partial}
   const labs = S.map((p, j) => p.lab + (j === S.length - 1 && o.partial ? '*' : ''));
   $('mfLeg').innerHTML = o.parts.map(p => `<span><i style="background:${p[1]}"></i>${esc(p[0])}</span>`).join('') + (ln ? `<span><i class="ln" style="background:var(--mute)"></i>YoY %${o.parts.length > 1 ? ' (total)' : ''}</span>` : '');
   if (!S.length){ noData('mfFig', 'No data yet — press Update.'); $('mfTable').innerHTML = ''; $('mfMore').hidden = true; grids.mf = null; return; }
-  const yoy = S.map((_, j) => yoyOf(j));
+  const yoy = S.map((_, j) => o.partial && j === S.length - 1 ? null : yoyOf(j)); // the period to date is not a full period, so no YoY
   chart('mfFig', {labels: labs, stacks: o.parts.map((p, i) => ({color: p[1], v: S.map(s => val(s, i))})), line: ln ? {color: 'var(--mute)', v: yoy} : null,
     yUnit: share ? '%' : o.unit, yFmt: t => share ? t.toFixed(0) : t.toLocaleString('en-US', {maximumFractionDigits: 0}), yMax: share ? 100 : 0,
     tipRows: j => [...o.parts.map((p, i) => `${p[0]}: ${share ? (val(S[j], i) ?? 0).toFixed(1) + '%' : mfFmt(S[j].v[i])}`).reverse(), ...(o.parts.length > 1 ? [`Total: ${mfFmt(tot[j])}`] : []), ...(share ? [] : [`YoY ${fmtP(yoy[j])}`])]});
@@ -2411,14 +2439,14 @@ function mfNew(){
   const m = MF.f && MF.f.m || {}, now = new Date(), cur = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}`;
   const S = mfSeries(mfMonths(m, cur), ym => m[ym] || [0, 0], 2);
   $('mfTtl').innerHTML = `<h2>New cosmetics business registrations per ${mfPer()}</h2><span class="sub" style="margin:0">count in each period, not cumulative</span>`;
-  $('mfNote').textContent = 'Each bar = registrations made in that period (by 등록일), not a running total. Manufacturer (화장품제조업) and brand owner (화장품책임판매업) registrations are counted separately, so a company holding both counts twice, and each registered factory counts once. The register lists firms that are registered today, so firms that later closed are not counted; older periods are therefore understated. 2012 is inflated: many firms registered earlier carry a 2012 date from that year’s re-registration. * = period to date.';
+  $('mfNote').textContent = 'Each bar = registrations made in that period (by 등록일), not a running total. Manufacturer (화장품제조업) and brand owner (화장품책임판매업) registrations are counted separately, so a company holding both counts twice, and each registered factory counts once. The register lists firms that are registered today, so firms that later closed are not counted; older periods are therefore understated. 2012 is inflated: many firms registered earlier carry a 2012 date from that year’s re-registration. * = period to date (no YoY until the period is complete).';
   mfDraw({series: S, parts: MF_FIRM, unit: 'firms', file: 'MFDS_new_firms', partial: true});
 }
 function mfLaunch(){
   const m = MF.r && MF.r.m || {}, ld = mfLastDay(), orig = st.mV === 'orig';
   const S = mfSeries(mfMonths(m, ld || '000000'), ym => { const v = m[ym] || [0,0,0,0,0,0,0,0]; return orig ? v.slice(0, 2) : v.slice(2); }, orig ? 2 : 6);
   $('mfTtl').innerHTML = `<h2>Functional cosmetics products reported per ${mfPer()}</h2><span class="sub" style="margin:0">count in each period, not cumulative</span>`;
-  $('mfNote').textContent = 'New products reported to MFDS as functional cosmetics (기능성화장품 보고), by report date; withdrawn reports excluded. A product with sun protection counts as Sun protection even if it also claims whitening or anti-wrinkle. Imported = 보고구분 수입 (a few early reports marked 제조/수입 count as Korea). The list is thin before 2013 and most reports before 2014 do not state the claim. * = period to date.';
+  $('mfNote').textContent = 'New products reported to MFDS as functional cosmetics (기능성화장품 보고), by report date; withdrawn reports excluded. A product with sun protection counts as Sun protection even if it also claims whitening or anti-wrinkle. Imported = 보고구분 수입 (a few early reports marked 제조/수입 count as Korea). The list is thin before 2013 and most reports before 2014 do not state the claim. * = period to date (no YoY until the period is complete).';
   mfDraw({series: S, parts: orig ? MF_ORIG : MF_CLAIM, unit: 'products', file: `MFDS_functional_${orig ? 'by_origin' : 'by_claim'}`, partial: true});
 }
 function mfCoRank(){ // one row per company; the companies we follow are merged by name (Kolmar Korea files under two numbers)
@@ -2426,7 +2454,7 @@ function mfCoRank(){ // one row per company; the companies we follow are merged 
   const ld = mfLastDay(), e = ymIdx(ld.slice(0,4) + '-' + ld.slice(4,6)), win = (a, b) => ym => { const i = ymIdx(ym.slice(0,4) + '-' + ym.slice(4)); return i > e - a && i <= e - b; };
   const last = win(12, 0), prev = win(24, 12), by = new Map();
   for (const [k, [name, arr]] of Object.entries(R.co)){
-    const fol = MF_LISTED[k] || '', key = fol ? 'f:' + fol : k, r = by.get(key) || {k: key, name: fol || name, fol, m: {}, a: 0, b: 0, t: 0};
+    const fol = MF_LISTED[k] || '', key = fol ? 'f:' + fol : k, r = by.get(key) || {k: key, name: fol || mfName(name), fol, m: {}, a: 0, b: 0, t: 0};
     for (let j = 0; j < arr.length; j += 2){ const ym = mfYmOf(arr[j]), n = arr[j + 1]; r.m[ym] = (r.m[ym] || 0) + n; r.t += n; if (last(ym)) r.a += n; else if (prev(ym)) r.b += n; }
     by.set(key, r);
   }
@@ -2448,12 +2476,12 @@ function mfCompany(){
     + `<div class="scroll tall"><table>${head}<tbody>${top.map(row).join('') || empty(MF.r ? 'No company matches.' : 'No data yet — press Update.')}</tbody></table></div>`;
   $('mfCoTable').querySelector('.tall').scrollTop = sy;
   const inp = $('mfCoIn'); inp.value = qv; inp.oninput = e => { mf.co = e.target.value; mfCompany(); const i = $('mfCoIn'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); };
-  grids.mfc = {src: 'Ministry of Food and Drug Safety (data.go.kr)', file: `MFDS_functional_by_company_to_${mfLastDay()}`, head: ['Company', 'Products reported, last 12 months', 'Products reported, previous 12 months', 'YoY %', 'Products reported since 2008'],
-    rows: rank.slice(0, 1000).map(r => [r.name, {v: r.a, d: 0}, {v: r.b, d: 0}, r.b ? {v: (r.a / r.b - 1) * 100, d: 1} : null, {v: r.t, d: 0}])};
+  grids.mfc = {src: 'Ministry of Food and Drug Safety (data.go.kr)', file: `MFDS_functional_top100_to_${mfLastDay()}`, head: ['Rank', 'Company', 'Products reported, last 12 months', 'Products reported, previous 12 months', 'YoY %', 'Products reported since 2008'],
+    rows: top.map(r => [{v: pos.get(r.k), d: 0}, r.name, {v: r.a, d: 0}, {v: r.b, d: 0}, r.b ? {v: (r.a / r.b - 1) * 100, d: 1} : null, {v: r.t, d: 0}])};
   const c = rank.find(r => r.k === st.mC), m = c ? c.m : {}, ld = mfLastDay();
   const S = c ? mfSeries(mfMonths(MF.r.m, ld || '000000'), ym => [m[ym] || 0], 1) : [];
   $('mfTtl').innerHTML = c ? `<h2>${esc(c.name)}</h2><span class="sub" style="margin:0">functional cosmetics products reported per ${mfPer()}</span>` : '';
-  $('mfNote').textContent = 'Counts functional cosmetics products (기능성화장품 보고품목) each company reported to MFDS: one report = one product claiming whitening, anti-wrinkle, sun protection, hair dye etc. that meets an MFDS-listed standard. Reports are filed by the brand owner (책임판매업자), so contract manufacturers such as Cosmax or Kolmar show few. Ranked by products reported in the last 12 months to the latest report date (number on the left = rank). Search covers all companies. Click a row to chart it. * = period to date.';
+  $('mfNote').textContent = 'Counts functional cosmetics products (기능성화장품 보고품목) each company reported to MFDS: one report = one product claiming whitening, anti-wrinkle, sun protection, hair dye etc. that meets an MFDS-listed standard. Reports are filed by the brand owner (책임판매업자), so contract manufacturers such as Cosmax or Kolmar show few. Ranked by products reported in the last 12 months to the latest report date (number on the left = rank). Search covers all companies. Click a row to chart it. * = period to date (no YoY until the period is complete).';
   mfDraw({series: S, parts: [['Reports', '#4c8dff']], wide: true, unit: 'products', file: `MFDS_functional_${c ? c.name : ''}`, partial: true});
 }
 function renderMf(){
