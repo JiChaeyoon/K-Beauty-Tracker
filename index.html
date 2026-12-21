@@ -199,7 +199,7 @@ tbody tr:hover td{background:var(--hl)}
     <span class="knote">Saved in this browser only</span>
     <div class="khelp" id="tokHelp" hidden>The GitHub token lets this page update Google Trends and DART (the DART key is saved, encrypted, as a GitHub secret) and share loaded customs data with other PCs. <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Create a token</a>: Repository access → Only select repositories → this repository; Permissions → Actions: Read and write, Contents: Read and write, and Secrets: Read and write (for the DART key). Then paste it above. GitHub shows the token only once; if you lost it, open the token on GitHub and press Regenerate token.</div>
   </section>
-  <div class="secs" id="secs"><button type="button" data-sec="trade">Exports / Imports</button><button type="button" data-sec="search">Google Search</button><button type="button" data-sec="dart">DART</button><button type="button" data-sec="krx">KRX</button></div>
+  <div class="secs" id="secs"><button type="button" data-sec="trade">Exports / Imports</button><button type="button" data-sec="search">Google Search</button><button type="button" data-sec="dart">DART</button><button type="button" data-sec="krx">Stocks</button></div>
   <section class="card" id="qCard">
     <div class="q">
       <div class="f" id="fHs">
@@ -440,7 +440,7 @@ tbody tr:hover td{background:var(--hl)}
       <div class="tools">
         <button class="btn sm" data-copy="kx" type="button">Copy data</button>
         <button class="btn sm" data-xlsx="kx" type="button">Download Excel</button>
-        <span class="src">Source: KRX (FSC, data.go.kr)</span>
+        <span class="src">Source: Financial Services Commission (data.go.kr)</span>
       </div>
     </div>
   </section>
@@ -2032,7 +2032,7 @@ function kxBand(co, r){
   chart('kBFig', {labels: rows.map(x => kxDate(x[0])), stacks: [], lines: [...lines, price], yUnit: 'KRW', yFmt: t => t.toLocaleString('en-US'),
     tipRows: i => [`Close ${kxFmt(rows[i][4])}`, `${lab} ${mult[i] ? mult[i].toFixed(dp) + 'x' : '–'}`, ...lines.slice().reverse().map(l => `${l.k.toFixed(dp)}x ${l.v[i] === null ? '–' : kxFmt(l.v[i])}`)]});
   $('kBNote').textContent = `Each band = the price at which ${co.k} would trade at that ${lab}, using the latest ${kind === 'PER' ? 'trailing four-quarter net profit to owners' : 'equity to owners'} filed on DART by that day (results counted from 45 days after quarter end, 90 days after year end). Bands are spread over the ${lab} range of the period shown (10th to 90th percentile); a band more than twice the period's highest price is not drawn. Market cap of common shares; prices adjusted for share splits.`;
-  grids.kx = {src: 'KRX (FSC, data.go.kr); DART (FSS)', file: `KRX_${co.k}_${lab}_band_${st.kR}`, head: ['Date', 'Close (KRW)', `${lab} (x)`, ...lines.map(l => `${l.k.toFixed(dp)}x (KRW)`)],
+  grids.kx = {src: 'Financial Services Commission (data.go.kr); DART (FSS)', file: `Stocks_${co.k}_${lab}_band_${st.kR}`, head: ['Date', 'Close (KRW)', `${lab} (x)`, ...lines.map(l => `${l.k.toFixed(dp)}x (KRW)`)],
     rows: rows.map((x, i) => [kxDate(x[0]), {v: x[4], d: 0}, mult[i] ? {v: mult[i], d: dp} : null, ...lines.map(l => l.v[i] === null ? null : {v: l.v[i], d: 0})])};
 }
 function kxCandle(){
@@ -2071,7 +2071,7 @@ function kxCandle(){
   };
   svg.onpointerleave = () => { tip.style.display = 'none'; xh.innerHTML = ''; };
   const co = kxCo(), days = kxDaily(co.code).filter(r => r[0] >= vis[0].d && r[0] <= (lb.d2 || lb.d));
-  grids.kx = {src: 'KRX (FSC, data.go.kr)', file: `KRX_${co.k}_${st.kI === 'D' ? 'daily' : st.kI === 'W' ? 'weekly' : 'monthly'}_${vis[0].d}_${lb.d2 || lb.d}`,
+  grids.kx = {src: 'Financial Services Commission (data.go.kr)', file: `Stocks_${co.k}_${st.kI === 'D' ? 'daily' : st.kI === 'W' ? 'weekly' : 'monthly'}_${vis[0].d}_${lb.d2 || lb.d}`,
     head: ['Date', 'Open', 'High', 'Low', 'Close', 'Volume', ...(st.kI === 'D' ? ['Value (KRW mn)', 'Mkt cap (KRW bn)'] : [])],
     rows: st.kI === 'D' ? days.map(r => [kxDate(r[0]), ...[1,2,3,4,5].map(j => r[j] === null ? null : {v: Math.round(r[j]), d: 0}), r[6] === null ? null : {v: r[6] / 1e6, d: 0}, r[7] === null ? null : {v: r[7] / 1e9, d: 1}])
       : vis.map(b => [kxDate(b.d), ...[b.o, b.h, b.l, b.c, b.v].map(v => ({v: Math.round(v), d: 0}))])};
@@ -2126,7 +2126,7 @@ function kxPerfDraw(){
     tip.innerHTML = `<b>${kxDate(D[i])}</b><table class="kt">${rows.map(([s, v]) => `<tr><td style="color:${s.c}">${esc(s.k)}</td><td>${kxFmt(v, 1)}</td><td>${kxPct(v - 100)}</td></tr>`).join('')}</table>`;
     tip.style.display = 'block'; const tw = tip.offsetWidth; tip.style.left = (px + 16 + tw > W ? px - tw - 16 : px + 16) + 'px'; tip.style.top = '10px'; };
   svg.onpointerleave = () => { tip.style.display = 'none'; xh.innerHTML = ''; };
-  grids.kx = {src: 'KRX (FSC, data.go.kr)', file: `KRX_performance_${st.kFR}_${D[0]}_${D[N - 1]}`, head: ['Date', ...ser.map(s => `${s.k} (start = 100)`)],
+  grids.kx = {src: 'Financial Services Commission (data.go.kr)', file: `Stocks_performance_${st.kFR}_${D[0]}_${D[N - 1]}`, head: ['Date', ...ser.map(s => `${s.k} (start = 100)`)],
     rows: D.map(d => [kxDate(d), ...ser.map(s => { const v = s.m.get(d); return v === undefined ? null : {v, d: 1}; })])};
 }
 $('kFChips').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; const c = b.dataset.c; st.kF = st.kF.includes(c) ? st.kF.filter(x => x !== c) : [...st.kF, c]; saveView(); kxPerf(); };
@@ -2145,7 +2145,7 @@ function kxSnap(){
   $('kSTable').innerHTML = `<thead><tr><th>Company</th>${KX_COLS.map((c, i) => `<th data-j="${i}" class="srt">${c[0]}${j === i ? ' ▾' : ''}<small>${c[1]}</small></th>`).join('')}</tr></thead><tbody>`
     + rows.map(r => `<tr class="it" data-c="${r.c.code}" tabindex="0"><td>${esc(r.c.k)}</td>${r.v.map((v, i) => i >= 1 && i <= 6 ? `<td class="${kxCls(v)}">${kxPct(v)}</td>` : i >= 10 ? `<td>${v === null ? '–' : v.toFixed(i === 11 ? 2 : 1) + (i === 13 ? '%' : 'x')}</td>` : `<td>${kxFmt(v)}</td>`).join('')}</tr>`).join('') + '</tbody>';
   const fp = rows.map(r => r.f && r.f.p).filter(Boolean).sort(); $('kSNote').textContent = fp.length ? `Valuation uses the latest results on DART (${isLab(fp[fp.length - 1])}${fp[0] !== fp[fp.length - 1] ? `; ${isLab(fp[0])} for some` : ''}) and the closing market cap of common shares. PER = market cap / TTM net profit to owners; PBR = market cap / equity to owners; EV/EBITDA = (market cap + net debt + non-controlling interests) / TTM EBITDA, blank where depreciation & amortisation is missing for one of the last four quarters; dividend yield = TTM dividends paid / market cap. Blank PER = loss.` : '';
-  grids.kx = {src: 'KRX (FSC, data.go.kr)', file: `KRX_snapshot_${last || ''}`, head: ['Company', ...KX_COLS.map(c => `${c[0]} (${c[1]})`)],
+  grids.kx = {src: 'Financial Services Commission (data.go.kr)', file: `Stocks_snapshot_${last || ''}`, head: ['Company', ...KX_COLS.map(c => `${c[0]} (${c[1]})`)],
     rows: rows.map(r => [r.c.k, ...r.v.map((v, i) => v === null ? null : {v, d: i >= 1 && i <= 6 || i >= 10 ? (i === 11 ? 2 : 1) : 0})])};
 }
 $('kSTable').addEventListener('click', e => { const th = e.target.closest('th[data-j]'); if (th){ st.kSort = st.kSort === th.dataset.j ? '' : th.dataset.j; saveView(); return kxSnap(); }
