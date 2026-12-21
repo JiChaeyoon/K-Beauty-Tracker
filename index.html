@@ -169,6 +169,19 @@ tbody tr:hover td{background:var(--hl)}
 #isTable td:first-child,#isTable th:first-child{position:sticky;left:0;background:var(--card);z-index:1}
 #isTable tr.b td:first-child{font-weight:700}#isTable tr.s td{color:var(--mute)}#isTable tr.s td:first-child{padding-left:24px}
 #isTable tr.g td{color:var(--mute);font-size:12px;padding-top:12px;border-bottom:0}
+.kup{color:var(--kup,#ef4f5a)}.kdn{color:var(--kdn,#3d8bff)}
+.kq{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;margin:4px 0 2px}.kq h2{margin:0}.kq .big{font-size:26px;font-weight:700}.kch{font-weight:600;font-size:14px}
+.kstat{display:flex;flex-wrap:wrap;gap:4px 22px;font-size:13px;color:var(--mute);margin:0 0 10px}.kstat b{color:var(--ink);font-weight:600;margin-left:5px}
+.fig.kfig{height:480px}.kfig,#kFFig{touch-action:pan-y;user-select:none}.kfig>svg,#kFFig>svg{cursor:crosshair}
+@media(max-width:600px){.fig.kfig{height:380px}}
+.seg.kma button.on{background:none;color:var(--ink);box-shadow:inset 0 -2px 0 var(--c)}
+.kl2{color:var(--mute);font-size:12px}
+.kchips{display:flex;flex-wrap:wrap;gap:6px}
+.kchips button{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card2);color:var(--mute);font:inherit;font-size:13px;padding:5px 10px;border-radius:4px;cursor:pointer}
+.kchips button i{width:10px;height:10px;border-radius:2px;background:var(--c);opacity:.35}
+.kchips button.on{color:var(--ink);border-color:var(--c)}.kchips button.on i{opacity:1}.kchips button:disabled{cursor:default}
+.tip .kt{width:auto;font-size:12px;color:#fff}.tip .kt td{padding:0 0 0 12px;border:0;text-align:right;background:none!important}.tip .kt td:first-child{padding:0;text-align:left;color:#aab}
+#kSTable th.srt{cursor:pointer}#kSTable tr.it{cursor:pointer}
 </style>
 </head>
 <body>
@@ -185,7 +198,7 @@ tbody tr:hover td{background:var(--hl)}
     <span class="knote">Saved in this browser only</span>
     <div class="khelp" id="tokHelp" hidden>The GitHub token lets this page update Google Trends and DART (the DART key is saved, encrypted, as a GitHub secret) and share loaded customs data with other PCs. <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Create a token</a>: Repository access → Only select repositories → this repository; Permissions → Actions: Read and write, Contents: Read and write, and Secrets: Read and write (for the DART key). Then paste it above. GitHub shows the token only once; if you lost it, open the token on GitHub and press Regenerate token.</div>
   </section>
-  <div class="secs" id="secs"><button type="button" data-sec="trade">Exports / Imports</button><button type="button" data-sec="search">Google Search</button><button type="button" data-sec="dart">DART</button></div>
+  <div class="secs" id="secs"><button type="button" data-sec="trade">Exports / Imports</button><button type="button" data-sec="search">Google Search</button><button type="button" data-sec="dart">DART</button><button type="button" data-sec="krx">KRX</button></div>
   <section class="card" id="qCard">
     <div class="q">
       <div class="f" id="fHs">
@@ -219,6 +232,7 @@ tbody tr:hover td{background:var(--hl)}
     <button data-tab="gt" data-sec="search" type="button">Search interest</button>
     <button data-tab="sx" data-sec="search" type="button">Search vs exports</button>
     <button data-tab="is" data-sec="dart" type="button">Income statement</button><button data-tab="bs" data-sec="dart" type="button">Balance sheet</button><button data-tab="cf" data-sec="dart" type="button">Cash flow</button>
+    <button data-tab="kp" data-sec="krx" type="button">Price</button><button data-tab="kf" data-sec="krx" type="button">Performance</button><button data-tab="ks" data-sec="krx" type="button">Snapshot</button>
   </nav>
 
   <section id="v-trend" class="card">
@@ -364,6 +378,37 @@ tbody tr:hover td{background:var(--hl)}
         <button class="btn sm" data-copy="is" type="button">Copy table</button>
         <button class="btn sm" data-xlsx="is" type="button">Download Excel</button>
         <span class="src">Source: DART (FSS)</span>
+      </div>
+    </div>
+  </section>
+  <section id="v-kx" hidden>
+    <div class="card">
+      <div class="gthead"><span class="stat" id="kxStat"></span><span id="kxUpd" class="upd"></span></div>
+      <div class="prog" id="kxProg" hidden><div></div></div>
+      <div class="alert" id="kxAlert" hidden></div>
+      <div id="kx-kp">
+        <div class="bar"><div class="seg" data-s="kC"></div></div>
+        <div class="bar"><div class="seg" data-s="kI"></div><div class="seg" data-s="kR"></div><div class="seg kma" id="kMa"></div><span class="kl2">Up colour</span><div class="seg" data-s="kU"></div></div>
+        <div class="kq" id="kQuote"></div>
+        <div class="kstat" id="kStat"></div>
+        <div class="fig kfig" id="kFig"><svg></svg><div class="nodata" hidden></div><div class="tip"></div></div>
+        <div class="note">Scroll to zoom, drag to move, double-click to reset. Prices adjusted for share splits.</div>
+      </div>
+      <div id="kx-kf" hidden>
+        <div class="bar"><div class="kchips" id="kFChips"></div></div>
+        <div class="bar"><div class="seg" id="kFR"></div></div>
+        <div class="legend" id="kFLeg"></div>
+        <div class="fig" id="kFFig"><svg></svg><div class="nodata" hidden></div><div class="tip"></div></div>
+        <div class="note">Start of period = 100. Dashed lines are the KOSPI and KOSDAQ indices.</div>
+      </div>
+      <div id="kx-ks" hidden>
+        <div class="scroll"><table id="kSTable"></table></div>
+        <div class="note">Click a row to open its chart; click a column name to sort. 1W / 1M / 3M / 1Y = 5 / 21 / 63 / 252 trading days.</div>
+      </div>
+      <div class="tools">
+        <button class="btn sm" data-copy="kx" type="button">Copy data</button>
+        <button class="btn sm" data-xlsx="kx" type="button">Download Excel</button>
+        <span class="src">Source: KRX (FSC, data.go.kr)</span>
       </div>
     </div>
   </section>
@@ -1585,18 +1630,338 @@ function renderIs(){
 $('isTable').addEventListener('click', e => { const tr = e.target.closest('tr.it'); if (!tr) return; st[stmt().sk + (st.isV === 'F' ? 'F' : '')] = tr.dataset.k; saveView(); renderIs(); });
 $('isTable').addEventListener('keydown', e => { const tr = e.target.closest('tr.it'); if (tr && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); tr.click(); } });
 
+/* ---------- KRX: share prices (FSC 주식시세정보 / 지수시세정보 via data.go.kr) ---------- */
+// The Update button calls data.go.kr from this page with the data.go.kr key (same key as customs).
+// Only days after the last saved day are fetched. The result is kept in this browser (kx_cache) and,
+// with the GitHub token, saved to data/krx.json so other PCs see it. Prices are as traded; a share
+// split or consolidation (listed shares jump and price moves the other way) is adjusted for.
+const KX_COS = [
+  {k: 'APR', code: '278470', mkt: 'KOSPI'}, {k: 'Amorepacific', code: '090430', mkt: 'KOSPI'}, {k: "d'Alba Global", code: '483650', mkt: 'KOSPI'},
+  {k: 'Cosmax', code: '192820', mkt: 'KOSPI'}, {k: 'Kolmar Korea', code: '161890', mkt: 'KOSPI'}, {k: 'Cosmecca Korea', code: '241710', mkt: 'KOSDAQ'}];
+const KX_IDX = [{k: 'KOSPI', nm: '코스피'}, {k: 'KOSDAQ', nm: '코스닥'}];
+const KX_CLR = ['#4c8dff','#f0a640','#c678dd','#5fc4d6','#ff7aa8','#9bd36a'], KX_ICLR = ['#aab2c0','#6f7887'];
+const KX_MA = {5: '#d8dce4', 20: '#f0a640', 60: '#c678dd', 120: '#5fc4d6'};
+const KX_RG = [['1M',21],['3M',63],['6M',126],['1Y',252],['3Y',756],['5Y',1260],['All',1e9]];
+const KX_EP = {
+  s: ['https://apis.data.go.kr/1160100/GetStockSecuritiesInfoService_V3/getStockPriceInfo', 'https://apis.data.go.kr/1160100/GetStockSecuritiesInfoService_V3/getStockPriceInfo_V3', 'https://apis.data.go.kr/1160100/service/GetStockSecuritiesInfoService/getStockPriceInfo'],
+  i: ['https://apis.data.go.kr/1160100/GetMarketIndexInfoService_V3/getStockMarketIndex', 'https://apis.data.go.kr/1160100/GetMarketIndexInfoService_V3/getStockMarketIndex_V3', 'https://apis.data.go.kr/1160100/service/GetMarketIndexInfoService/getStockMarketIndex']};
+const KX_PATH = 'data/krx.json', KX_START = '20200101';
+// cache: {v, at, s: {code: [[yyyymmdd, open, high, low, close, volume, value KRW, mkt cap KRW, listed shares], …]}, i: {KOSPI: [[yyyymmdd, open, high, low, close], …]}}
+const kxEmpty = () => ({v: 1, at: 0, s: {}, i: {}});
+let KX = store.json('kx_cache', null); if (!KX || !KX.s) KX = kxEmpty();
+const kx = {busy: false, done: 0, total: 0, err: '', share: '', view: null, sig: '', bars: [], mas: {}, drag: null};
+Object.assign(st, {kC: '090430', kI: 'D', kR: '1Y', kU: 'kr', kFR: '1Y', kSort: ''}, Object.fromEntries(Object.entries(store.json('ch2_view', {})).filter(([k]) => /^k[A-Z]/.test(k))));
+if (!st.kMa) st.kMa = {20: 1, 60: 1};
+if (!Array.isArray(st.kF)) st.kF = KX_COS.map(c => c.code);
+const kxDate = d => `${d.slice(0,4)}-${d.slice(4,6)}-${d.slice(6,8)}`;
+const kxFmt = (n, d = 0) => n === null || n === undefined || !isFinite(n) ? '–' : n.toLocaleString('en-US', {minimumFractionDigits: d, maximumFractionDigits: d});
+const kxPct = n => n === null || n === undefined || !isFinite(n) ? '–' : (n > 0 ? '+' : '') + n.toFixed(1) + '%';
+const kxCls = n => n > 0 ? 'kup' : n < 0 ? 'kdn' : '';
+const kxLast = rows => rows && rows.length ? rows[rows.length - 1][0] : '';
+const kxSave = () => { if (!store.set('kx_cache', JSON.stringify(KX))) store.del('kx_cache'); };
+
+/* fetching */
+async function kxGet(kind, params){
+  const key = getKey(), stored = store.get('kx_ep_' + kind), eps = stored ? [stored, ...KX_EP[kind].filter(e => e !== stored)] : KX_EP[kind];
+  let firstErr = null;
+  for (const ep of eps){
+    const rows = []; let page = 1, total = Infinity;
+    try {
+      while (rows.length < total){
+        const q = new URLSearchParams({resultType: 'json', numOfRows: '1000', pageNo: String(page), ...params});
+        let res;
+        try { res = await fetch(`${ep}?serviceKey=${encKey(key)}&${q}`); }
+        catch(e){ throw Object.assign(new Error('Could not reach data.go.kr from this page (network or browser block).'), {kind: 'network'}); }
+        const text = await res.text(); let j = null; try { j = JSON.parse(text); } catch(e){}
+        const auth = (text.match(/SERVICE_[A-Z_]+|LIMITED_NUMBER[A-Z_]*|UNREGISTERED[A-Z_]*|API not found|Unauthorized|Forbidden/i) || [''])[0];
+        if (!j || !j.response){
+          if (/LIMITED/.test(auth)) throw Object.assign(new Error('Daily call limit reached for this key. Try again tomorrow.'), {kind: 'limit'});
+          throw Object.assign(new Error(auth || `HTTP ${res.status}`), {kind: 'ep'});
+        }
+        const h = j.response.header || {}, b = j.response.body || {};
+        if (h.resultCode && !/^0+$/.test(String(h.resultCode))) throw Object.assign(new Error(`API ${h.resultCode} ${h.resultMsg || ''}`), {kind: 'ep'});
+        total = +b.totalCount || 0;
+        let it = b.items && b.items.item; it = !it ? [] : Array.isArray(it) ? it : [it];
+        rows.push(...it); if (!it.length) break; page++;
+      }
+      if (store.get('kx_ep_' + kind) !== ep) store.set('kx_ep_' + kind, ep);
+      return rows;
+    } catch(e){ if (e.kind !== 'ep') throw e; firstErr = firstErr || e; }
+  }
+  throw firstErr;
+}
+const kxNum = v => { const n = parseFloat(String(v ?? '').replace(/,/g, '')); return isFinite(n) ? n : null; };
+const kxNext = d => { if (!d) return KX_START; const t = new Date(Date.UTC(+d.slice(0,4), +d.slice(4,6) - 1, +d.slice(6,8) + 1)); return t.toISOString().slice(0,10).replace(/-/g, ''); };
+function kxMerge(old, add){ const m = new Map((old || []).map(r => [r[0], r])); add.forEach(r => m.set(r[0], r)); return [...m.values()].sort((a, b) => a[0] < b[0] ? -1 : 1); }
+async function kxUpdate(){
+  if (kx.busy) return;
+  if (!getKey()){ toast('Add your data.go.kr key first'); return keyEditView(); }
+  kx.busy = true; kx.err = ''; kx.done = 0; kx.total = KX_COS.length + KX_IDX.length; render();
+  const jobs = [...KX_COS.map(c => async () => {
+      const rows = await kxGet('s', {likeSrtnCd: c.code, beginBasDt: kxNext(kxLast(KX.s[c.code]))});
+      const add = rows.filter(r => String(r.srtnCd || '').endsWith(c.code) && /^\d{8}$/.test(r.basDt))
+        .map(r => [r.basDt, kxNum(r.mkp), kxNum(r.hipr), kxNum(r.lopr), kxNum(r.clpr), kxNum(r.trqu), kxNum(r.trPrc), kxNum(r.mrktTotAmt), kxNum(r.lstgStCnt)])
+        .filter(r => r[4]);
+      if (add.length) KX.s[c.code] = kxMerge(KX.s[c.code], add);
+    }), ...KX_IDX.map(x => async () => {
+      const rows = await kxGet('i', {idxNm: x.nm, beginBasDt: kxNext(kxLast(KX.i[x.k]))});
+      const add = rows.filter(r => r.idxNm === x.nm && /^\d{8}$/.test(r.basDt)).map(r => [r.basDt, kxNum(r.mkp), kxNum(r.hipr), kxNum(r.lopr), kxNum(r.clpr)]).filter(r => r[4]);
+      if (add.length) KX.i[x.k] = kxMerge(KX.i[x.k], add);
+    })];
+  const errs = [];
+  for (const job of jobs){ // one at a time: few calls, and data.go.kr dislikes bursts
+    try { await job(); } catch(e){ errs.push(e); if (e.kind === 'network' || e.kind === 'limit') break; }
+    kx.done++; kxProgress();
+  }
+  kx.busy = false;
+  if (errs.length < jobs.length){ KX.at = Date.now(); kxSave(); kx.sig = ''; }
+  if (errs.length){
+    const e = errs[0];
+    kx.err = e.kind === 'network' ? 'Could not reach data.go.kr from this page. Check the internet connection and try again.'
+      : e.kind === 'limit' ? esc(e.message)
+      : /SERVICE_KEY|UNREGISTERED|Unauthorized|Forbidden/i.test(e.message) ? `The key was refused (${esc(e.message)}). Check that 금융위원회_주식시세정보 and 금융위원회_지수시세정보 are approved for this key; a new approval can take an hour or two to work.`
+      : `Some data could not be loaded (${esc(e.message)}).`;
+  } else toast('Stock data updated');
+  render();
+  if (errs.length < jobs.length) kxShareSave();
+}
+function kxProgress(){ const p = $('kxProg'); p.hidden = !kx.busy; p.firstElementChild.style.width = (kx.total ? kx.done / kx.total * 100 : 0) + '%'; }
+async function kxShareSave(){
+  if (!ghTok()){ kx.share = 'off'; return kxHead(); }
+  kx.share = 'saving'; kxHead();
+  try {
+    for (let k = 0; k < 3; k++){
+      const g = await ghFetch(`/contents/${KX_PATH}?ref=main`);
+      if (g.status !== 200 && g.status !== 404) throw g;
+      const sha = g.status === 200 ? (await g.json()).sha : undefined;
+      const r = await ghFetch(`/contents/${KX_PATH}`, {method: 'PUT', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({message: `Save stock data (to ${kxDate(kxLast(KX.s['090430']) || '00000000')})`, content: b64(JSON.stringify(KX)), branch: 'main', ...(sha ? {sha} : {})})});
+      if (r.ok){ kx.share = 'ok'; return kxHead(); }
+      if (r.status !== 409 && r.status !== 422) throw r;
+    }
+    throw new Error('Could not save — try again.');
+  } catch(e){
+    kx.share = e instanceof Response ? (e.status === 401 || e.status === 403 || e.status === 404 ? 'Not shared: the token needs Contents: Read and write' : `Not shared (GitHub error ${e.status})`) : 'Not shared: could not reach GitHub';
+    kxHead();
+  }
+}
+async function kxShareLoad(){
+  try {
+    const r = await fetch(KX_PATH, {cache: 'no-cache'}); if (!r.ok) return;
+    const d = await r.json();
+    if (d && d.s && d.at > (KX.at || 0) && !kx.busy){ KX = d; kxSave(); kx.share = 'ok'; kx.sig = ''; if (secOf(st.tab) === 'krx') render(); }
+  } catch(e){}
+}
+
+/* series */
+function kxAdj(rows){ // daily bars [d,o,h,l,c,v,val,cap,sh] adjusted for splits / consolidations
+  const out = rows.map(r => r.slice()); let f = 1;
+  for (let i = out.length - 1; i > 0; i--){
+    const a = rows[i - 1], b = rows[i];
+    if (a[8] && b[8] && a[4] && b[4]){ const s = b[8] / a[8], p = b[4] / a[4]; if ((s >= 1.4 || s <= 0.7) && Math.abs(p * s - 1) < 0.35) f /= s; }
+    if (f !== 1){ const r = out[i - 1]; for (const j of [1,2,3,4]) if (r[j] !== null) r[j] *= f; if (r[5] !== null) r[5] /= f; }
+  }
+  return out;
+}
+const kxDaily = code => { const r = KX.s[code]; if (!r || !r.length) return []; return r._adj || (Object.defineProperty(r, '_adj', {value: kxAdj(r), enumerable: false}), r._adj); };
+function kxAgg(rows, iv){
+  if (iv === 'D') return rows.map(r => ({d: r[0], o: r[1] ?? r[4], h: r[2] ?? r[4], l: r[3] ?? r[4], c: r[4], v: r[5] || 0}));
+  const out = []; let cur = null, key = '';
+  for (const r of rows){
+    let k; if (iv === 'W'){ const t = new Date(Date.UTC(+r[0].slice(0,4), +r[0].slice(4,6) - 1, +r[0].slice(6,8))); t.setUTCDate(t.getUTCDate() - (t.getUTCDay() + 6) % 7); k = t.toISOString().slice(0,10); } else k = r[0].slice(0,6);
+    if (k !== key){ cur = {d: r[0], o: r[1] ?? r[4], h: r[2] ?? r[4], l: r[3] ?? r[4], c: r[4], v: r[5] || 0}; out.push(cur); key = k; }
+    else { cur.h = Math.max(cur.h, r[2] ?? r[4]); cur.l = Math.min(cur.l, r[3] ?? r[4]); cur.c = r[4]; cur.v += r[5] || 0; cur.d2 = r[0]; }
+  }
+  return out;
+}
+const kxMaOf = (bars, n) => { let s = 0; return bars.map((b, i) => { s += b.c; if (i >= n) s -= bars[i - n].c; return i >= n - 1 ? s / n : null; }); };
+function kxRet(rows, back){ // rows: daily adjusted; back: trading days or 'ytd'
+  if (!rows.length) return null; const L = rows[rows.length - 1]; let b;
+  if (back === 'ytd') b = [...rows].reverse().find(r => r[0] < L[0].slice(0,4) + '0101'); else b = rows[rows.length - 1 - back];
+  return b ? (L[4] / b[4] - 1) * 100 : null;
+}
+const kxCo = () => KX_COS.find(c => c.code === st.kC) || KX_COS[1];
+const kxNice = r => { const p = Math.pow(10, Math.floor(Math.log10(r || 1))), m = r / p; return (m < 1.5 ? 1 : m < 3 ? 2 : m < 7 ? 5 : 10) * p; };
+const kxXLab = (d, k) => k === 'Y' ? d.slice(0,4) : d.slice(4,6) === '01' ? d.slice(0,4) : d.slice(2,4) + '.' + d.slice(4,6);
+function kxUp(){ const r = document.documentElement.style; r.setProperty('--kup', st.kU === 'us' ? 'var(--pos)' : '#ef4f5a'); r.setProperty('--kdn', st.kU === 'us' ? 'var(--neg)' : '#3d8bff'); }
+
+/* header (status + update) */
+function kxHead(){
+  const any = KX_COS.some(c => (KX.s[c.code] || []).length), last = KX_COS.map(c => kxLast(KX.s[c.code])).sort().pop();
+  const sh = kx.share === 'saving' ? 'Saving for other PCs…' : kx.share === 'ok' ? '<span style="color:var(--pos)">✓ Shared with other PCs</span>'
+    : kx.share === 'off' ? 'Not shared with other PCs <button class="link" id="kxTok" type="button">Add token</button>' : kx.share ? `<span style="color:var(--yoy)">${esc(kx.share)}</span> <button class="link" id="kxRetry" type="button">Retry</button>` : '';
+  $('kxStat').innerHTML = any ? `<span>Last updated ${kstUtc(KX.at)}</span><span>Data to <b>${kxDate(last)}</b></span><span>KRW, daily</span><span>${sh}</span>`
+    : '<span>No stock data yet. Press Update to load daily prices since 2020 (takes under a minute).</span>';
+  $('kxUpd').innerHTML = kx.busy ? `<button class="btn sm" type="button" disabled>Updating… ${kx.done}/${kx.total}</button>` : '<button class="btn go" id="kxUpdBtn" type="button" style="height:32px;padding:0 18px">Update</button>';
+  if ($('kxUpdBtn')) $('kxUpdBtn').onclick = kxUpdate;
+  if ($('kxTok')) $('kxTok').onclick = tokOpen;
+  if ($('kxRetry')) $('kxRetry').onclick = kxShareSave;
+  const a = $('kxAlert'); a.hidden = !kx.err; if (kx.err){ a.className = 'alert err'; a.innerHTML = kx.err; }
+  kxProgress();
+}
+
+/* Price: candles */
+function kxResetView(){
+  const per = {D: 1, W: 5, M: 21}[st.kI], days = (KX_RG.find(r => r[0] === st.kR) || KX_RG[3])[1];
+  kx.bars = kxAgg(kxDaily(st.kC), st.kI); kx.mas = {}; for (const n of [5,20,60,120]) kx.mas[n] = kxMaOf(kx.bars, n);
+  const n = Math.min(kx.bars.length, Math.max(20, Math.ceil(days / per)));
+  kx.view = {a: kx.bars.length - n, b: kx.bars.length};
+}
+function kxPrice(){
+  const seg = (key, opts) => { const el = document.querySelector(`.seg[data-s="${key}"]`); fix(key, opts.map(o => o[0])); el.innerHTML = segHtml(opts, st[key]); };
+  seg('kC', KX_COS.map(c => [c.code, c.k])); seg('kI', [['D','Daily'],['W','Weekly'],['M','Monthly']]); seg('kR', KX_RG.map(r => [r[0], r[0]])); seg('kU', [['kr','Red'],['us','Green']]);
+  $('kMa').innerHTML = [5,20,60,120].map(n => `<button type="button" data-v="${n}" style="--c:${KX_MA[n]}" class="${st.kMa[n] ? 'on' : ''}">MA${n}</button>`).join('');
+  kxUp();
+  const co = kxCo(), r = kxDaily(co.code);
+  const sig = [st.kC, st.kI, st.kR, r.length].join('|'); if (sig !== kx.sig){ kx.sig = sig; kxResetView(); }
+  if (r.length < 2){ $('kQuote').innerHTML = ''; $('kStat').innerHTML = ''; $('kFig').querySelector('svg').innerHTML = ''; $('kFig').querySelector('.nodata').hidden = false; $('kFig').querySelector('.nodata').textContent = 'No data yet — press Update.'; grids.kx = null; return; }
+  $('kFig').querySelector('.nodata').hidden = true;
+  const L = r[r.length - 1], P = r[r.length - 2], ch = L[4] - P[4], y = r.slice(-252);
+  $('kQuote').innerHTML = `<h2>${esc(co.k)}</h2><span class="sub" style="display:inline;margin:0">${co.code} · ${co.mkt}</span><span class="big">${kxFmt(L[4])}</span>`
+    + `<span class="kch ${kxCls(ch)}">${ch > 0 ? '▲' : ch < 0 ? '▼' : ''} ${kxFmt(Math.abs(ch))} (${kxPct(ch / P[4] * 100)})</span><span class="sub" style="display:inline;margin:0">Close, ${kxDate(L[0])}</span>`;
+  const hi = Math.max(...y.map(x => x[2] ?? x[4])), lo = Math.min(...y.map(x => x[3] ?? x[4])), v20 = r.slice(-20).filter(x => x[6] !== null), av = v20.length ? v20.reduce((s, x) => s + x[6], 0) / v20.length : null, ytd = kxRet(r, 'ytd');
+  $('kStat').innerHTML = [['Mkt cap', L[7] ? 'KRW ' + kxFmt(L[7] / 1e9) + ' bn' : '–'], ['52W range', kxFmt(lo) + ' – ' + kxFmt(hi)],
+    ['From 52W high', `<span class="${kxCls(L[4] / hi - 1)}">${kxPct((L[4] / hi - 1) * 100)}</span>`], ['YTD', `<span class="${kxCls(ytd)}">${kxPct(ytd)}</span>`],
+    ['Avg value 20D', av === null ? '–' : 'KRW ' + kxFmt(av / 1e9, 1) + ' bn']].map(([a, b]) => `<span>${a}<b>${b}</b></span>`).join('');
+  kxCandle();
+}
+function kxCandle(){
+  const fig = $('kFig'), svg = fig.querySelector('svg'), tip = fig.querySelector('.tip'), W = fig.clientWidth, H = fig.clientHeight;
+  if (!W || !kx.bars.length || fig.closest('[hidden]')) return;
+  const bars = kx.bars, mas = kx.mas, V = kx.view, vis = bars.slice(V.a, V.b), n = vis.length;
+  const Lp = 8, R = 66, T = 10, B = 24, gap = 8, ph = (H - T - B - gap) * .76, vh = (H - T - B - gap) - ph, vy = T + ph + gap, bw = (W - Lp - R) / n;
+  let mx = -Infinity, mn = Infinity, vmax = 1;
+  vis.forEach((b, i) => { mx = Math.max(mx, b.h); mn = Math.min(mn, b.l); vmax = Math.max(vmax, b.v); for (const m in st.kMa) if (st.kMa[m]){ const v = mas[m][V.a + i]; if (v){ mx = Math.max(mx, v); mn = Math.min(mn, v); } } });
+  const pd = (mx - mn) * .06 || mx * .05; mx += pd; mn -= pd;
+  const y = v => T + (mx - v) / (mx - mn) * ph, yv = v => vy + vh - v / vmax * vh, x = i => Lp + (i + .5) * bw;
+  const step = kxNice((mx - mn) / 5); let g = '';
+  for (let v = Math.ceil(mn / step) * step; v <= mx; v += step) g += `<line x1="${Lp}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" opacity=".6"/><text x="${W - R + 6}" y="${y(v) + 4}">${kxFmt(v)}</text>`;
+  g += `<line x1="${Lp}" x2="${W - R}" y1="${vy + vh}" y2="${vy + vh}" stroke="var(--line)"/><text x="${W - R + 6}" y="${vy + 10}">${vmax >= 1e6 ? kxFmt(vmax / 1e6, 1) + 'M' : kxFmt(vmax / 1e3) + 'K'}</text>`;
+  const lk = st.kI === 'M' && n > 30 ? 'Y' : 'M'; let last = '', lx = -1e9;
+  vis.forEach((b, i) => { const k = lk === 'Y' ? b.d.slice(0,4) : b.d.slice(0,6); if (k !== last){ if (i && x(i) - lx > 64){ g += `<line x1="${x(i)}" x2="${x(i)}" y1="${T}" y2="${vy + vh}" stroke="var(--line)" opacity=".6"/><text x="${x(i)}" y="${H - 6}" text-anchor="middle">${kxXLab(b.d, lk)}</text>`; lx = x(i); } last = k; } });
+  const cw = Math.max(1, Math.min(14, bw * .7)); let c = '';
+  vis.forEach((b, i) => { const col = b.c >= b.o ? 'var(--kup)' : 'var(--kdn)', X = x(i), y1 = y(Math.max(b.o, b.c)), y2 = y(Math.min(b.o, b.c));
+    c += `<line x1="${X}" x2="${X}" y1="${y(b.h)}" y2="${y(b.l)}" stroke="${col}"/>` + (bw > 3 ? `<rect x="${X - cw / 2}" y="${y1}" width="${cw}" height="${Math.max(1, y2 - y1)}" fill="${col}"/>` : '')
+      + `<rect x="${X - cw / 2}" y="${yv(b.v)}" width="${cw}" height="${vy + vh - yv(b.v)}" fill="${col}" opacity=".45"/>`; });
+  for (const m in st.kMa) if (st.kMa[m]){ let p = ''; vis.forEach((b, i) => { const v = mas[m][V.a + i]; if (v !== null) p += (p ? 'L' : 'M') + x(i).toFixed(1) + ',' + y(v).toFixed(1); }); c += `<path d="${p}" fill="none" stroke="${KX_MA[m]}" stroke-width="1.3"/>`; }
+  const lb = vis[n - 1]; c += `<line x1="${Lp}" x2="${W - R}" y1="${y(lb.c)}" y2="${y(lb.c)}" stroke="var(--mute)" stroke-dasharray="2 3" opacity=".6"/><rect x="${W - R + 1}" y="${y(lb.c) - 9}" width="${R - 2}" height="18" rx="3" fill="${lb.c >= lb.o ? 'var(--kup)' : 'var(--kdn)'}"/><text x="${W - R + 6}" y="${y(lb.c) + 4}" style="fill:#fff">${kxFmt(lb.c)}</text>`;
+  svg.innerHTML = g + c + '<g class="kxh"></g>';
+  const xh = svg.querySelector('.kxh');
+  svg.onpointermove = e => {
+    if (kx.drag) return; const rc = svg.getBoundingClientRect(), px = e.clientX - rc.left, py = e.clientY - rc.top, i = Math.floor((px - Lp) / bw);
+    if (i < 0 || i >= n || py > vy + vh){ tip.style.display = 'none'; xh.innerHTML = ''; return; }
+    const b = vis[i], pb = bars[V.a + i - 1], chg = pb ? (b.c / pb.c - 1) * 100 : null;
+    let h = `<line x1="${x(i)}" x2="${x(i)}" y1="${T}" y2="${vy + vh}" stroke="var(--mute)" stroke-dasharray="3 3"/>`;
+    if (py < T + ph){ const pv = mx - (py - T) / ph * (mx - mn); h += `<line x1="${Lp}" x2="${W - R}" y1="${py}" y2="${py}" stroke="var(--mute)" stroke-dasharray="3 3"/><rect x="${W - R + 1}" y="${py - 9}" width="${R - 2}" height="18" rx="3" fill="var(--tipbg)" stroke="var(--line)"/><text x="${W - R + 6}" y="${py + 4}" style="fill:#fff">${kxFmt(pv)}</text>`; }
+    xh.innerHTML = h;
+    const ma = Object.keys(st.kMa).filter(m => st.kMa[m] && mas[m][V.a + i] !== null).map(m => `<tr><td style="color:${KX_MA[m]}">MA${m}</td><td>${kxFmt(mas[m][V.a + i])}</td></tr>`).join('');
+    tip.innerHTML = `<b>${kxDate(b.d)}${b.d2 ? ' – ' + kxDate(b.d2) : ''}</b><table class="kt">` + [['Open', b.o], ['High', b.h], ['Low', b.l], ['Close', b.c]].map(([a, v]) => `<tr><td>${a}</td><td>${kxFmt(v)}</td></tr>`).join('')
+      + `<tr><td>Change</td><td>${kxPct(chg)}</td></tr><tr><td>Volume</td><td>${kxFmt(b.v)}</td></tr>${ma}</table>`;
+    tip.style.display = 'block'; const tw = tip.offsetWidth; tip.style.left = (px + 16 + tw > W ? px - tw - 16 : px + 16) + 'px'; tip.style.top = Math.max(0, Math.min(py - 20, H - tip.offsetHeight)) + 'px';
+  };
+  svg.onpointerleave = () => { tip.style.display = 'none'; xh.innerHTML = ''; };
+  const co = kxCo(), days = kxDaily(co.code).filter(r => r[0] >= vis[0].d && r[0] <= (lb.d2 || lb.d));
+  grids.kx = {src: 'KRX (FSC, data.go.kr)', file: `KRX_${co.k}_${st.kI === 'D' ? 'daily' : st.kI === 'W' ? 'weekly' : 'monthly'}_${vis[0].d}_${lb.d2 || lb.d}`,
+    head: ['Date', 'Open', 'High', 'Low', 'Close', 'Volume', ...(st.kI === 'D' ? ['Value (KRW mn)', 'Mkt cap (KRW bn)'] : [])],
+    rows: st.kI === 'D' ? days.map(r => [kxDate(r[0]), ...[1,2,3,4,5].map(j => r[j] === null ? null : {v: Math.round(r[j]), d: 0}), r[6] === null ? null : {v: r[6] / 1e6, d: 0}, r[7] === null ? null : {v: r[7] / 1e9, d: 1}])
+      : vis.map(b => [kxDate(b.d), ...[b.o, b.h, b.l, b.c, b.v].map(v => ({v: Math.round(v), d: 0}))])};
+}
+{
+  const fig = $('kFig'), svg = fig.querySelector('svg');
+  svg.addEventListener('wheel', e => { if (!kx.bars.length) return; e.preventDefault(); const V = kx.view, n = V.b - V.a, rc = svg.getBoundingClientRect(), f = Math.min(1, Math.max(0, (e.clientX - rc.left - 8) / (rc.width - 74)));
+    const nn = Math.round(Math.min(kx.bars.length, Math.max(15, n * (e.deltaY > 0 ? 1.15 : .87)))); let a = Math.round(V.a + f * n - f * nn); a = Math.max(0, Math.min(kx.bars.length - nn, a)); kx.view = {a, b: a + nn}; kxCandle(); }, {passive: false});
+  svg.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' || !kx.bars.length) return; kx.drag = {x: e.clientX, a: kx.view.a, b: kx.view.b}; svg.setPointerCapture(e.pointerId); fig.querySelector('.tip').style.display = 'none'; });
+  svg.addEventListener('pointermove', e => { const d = kx.drag; if (!d) return; const n = d.b - d.a, bw = (svg.clientWidth - 74) / n, s = Math.round((d.x - e.clientX) / bw), a = Math.max(0, Math.min(kx.bars.length - n, d.a + s)); if (a !== kx.view.a){ kx.view = {a, b: a + n}; kxCandle(); } });
+  svg.addEventListener('pointerup', () => kx.drag = null);
+  svg.addEventListener('dblclick', () => { kxResetView(); kxCandle(); });
+  $('kMa').onclick = e => { const b = e.target.closest('button'); if (!b) return; st.kMa = {...st.kMa, [b.dataset.v]: st.kMa[b.dataset.v] ? 0 : 1}; saveView(); kxPrice(); };
+}
+
+/* Performance */
+function kxPerf(){
+  const seg = $('kFR'); fix('kFR', KX_RG.map(r => r[0])); seg.innerHTML = segHtml(KX_RG.map(r => [r[0], r[0]]), st.kFR);
+  $('kFChips').innerHTML = KX_COS.map((c, i) => `<button type="button" data-c="${c.code}" style="--c:${KX_CLR[i]}" class="${st.kF.includes(c.code) ? 'on' : ''}"><i></i>${esc(c.k)}</button>`).join('')
+    + KX_IDX.map((x, i) => `<button type="button" class="on" disabled style="--c:${KX_ICLR[i]}"><i></i>${x.k}</button>`).join('');
+  kxPerfDraw();
+}
+function kxPerfData(){
+  const days = (KX_RG.find(r => r[0] === st.kFR) || KX_RG[3])[1], all = [...new Set([...KX_COS.flatMap(c => (KX.s[c.code] || []).map(r => r[0])), ...KX_IDX.flatMap(x => (KX.i[x.k] || []).map(r => r[0]))])].sort();
+  const D = all.slice(-Math.min(all.length, days + 1)), d0 = D[0];
+  const ser = [...KX_COS.map((c, i) => ({k: c.k, c: KX_CLR[i], rows: kxDaily(c.code), on: st.kF.includes(c.code)})), ...KX_IDX.map((x, i) => ({k: x.k, c: KX_ICLR[i], rows: KX.i[x.k] || [], idx: 1, on: true}))]
+    .filter(s => s.on).map(s => { const r = s.rows.filter(x => x[0] >= d0); if (!r.length) return null; const m = new Map(r.map(x => [x[0], x[4] / r[0][4] * 100])); return {...s, m, last: r[r.length - 1][4] / r[0][4] * 100}; }).filter(Boolean);
+  return {D, ser};
+}
+function kxPerfDraw(){
+  const fig = $('kFFig'), svg = fig.querySelector('svg'), tip = fig.querySelector('.tip'), W = fig.clientWidth, H = fig.clientHeight;
+  if (!W || fig.closest('[hidden]')) return;
+  const {D, ser} = kxPerfData(), N = D.length;
+  $('kFLeg').innerHTML = ser.map(s => `<span><i class="ln" style="background:${s.c}"></i>${esc(s.k)}</span>`).join('');
+  if (N < 2 || !ser.length){ svg.innerHTML = ''; fig.querySelector('.nodata').hidden = false; fig.querySelector('.nodata').textContent = N < 2 ? 'No data yet — press Update.' : 'Pick a company above.'; grids.kx = null; return; }
+  fig.querySelector('.nodata').hidden = true;
+  let mx = -Infinity, mn = Infinity; ser.forEach(s => s.m.forEach(v => { mx = Math.max(mx, v); mn = Math.min(mn, v); })); const pd = (mx - mn) * .06 || 5; mx += pd; mn -= pd;
+  const Lp = 44, R = 118, T = 10, B = 24, x = i => Lp + i / (N - 1) * (W - Lp - R), y = v => T + (mx - v) / (mx - mn) * (H - T - B);
+  let g = ''; const st5 = kxNice((mx - mn) / 5);
+  for (let v = Math.ceil(mn / st5) * st5; v <= mx; v += st5) g += `<line x1="${Lp}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="${Math.abs(v - 100) < 1e-9 ? 'var(--mute)' : 'var(--line)'}" opacity="${Math.abs(v - 100) < 1e-9 ? 1 : .6}"/><text x="${Lp - 6}" y="${y(v) + 4}" text-anchor="end">${kxFmt(v)}</text>`;
+  const lk = N > 800 ? 'Y' : 'M'; let last = '', lx = -1e9;
+  D.forEach((d, i) => { const k = lk === 'Y' ? d.slice(0,4) : d.slice(0,6); if (k !== last){ if (i && x(i) - lx > 64){ g += `<text x="${x(i)}" y="${H - 6}" text-anchor="middle">${kxXLab(d, lk)}</text>`; lx = x(i); } last = k; } });
+  const ends = [];
+  ser.forEach(s => { let p = ''; D.forEach((d, i) => { const v = s.m.get(d); if (v !== undefined) p += (p ? 'L' : 'M') + x(i).toFixed(1) + ',' + y(v).toFixed(1); });
+    g += `<path d="${p}" fill="none" stroke="${s.c}" stroke-width="${s.idx ? 1.4 : 1.8}"${s.idx ? ' stroke-dasharray="5 4"' : ''}/>`; ends.push({y: y(s.last), v: s.last, s}); });
+  ends.sort((a, b) => a.y - b.y); for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 14) ends[i].y = ends[i - 1].y + 14;
+  ends.forEach(e => g += `<text x="${W - R + 6}" y="${e.y + 4}" style="fill:${e.s.c}">${kxPct(e.v - 100)} ${esc(e.s.k.split(' ')[0])}</text>`);
+  svg.innerHTML = g + '<g class="kxh"></g>'; const xh = svg.querySelector('.kxh');
+  svg.onpointermove = e => { const rc = svg.getBoundingClientRect(), px = e.clientX - rc.left, i = Math.round((px - Lp) / (W - Lp - R) * (N - 1)); if (i < 0 || i >= N){ tip.style.display = 'none'; xh.innerHTML = ''; return; }
+    xh.innerHTML = `<line x1="${x(i)}" x2="${x(i)}" y1="${T}" y2="${H - B}" stroke="var(--mute)" stroke-dasharray="3 3"/>`;
+    const rows = ser.map(s => [s, s.m.get(D[i])]).filter(r => r[1] !== undefined).sort((a, b) => b[1] - a[1]);
+    tip.innerHTML = `<b>${kxDate(D[i])}</b><table class="kt">${rows.map(([s, v]) => `<tr><td style="color:${s.c}">${esc(s.k)}</td><td>${kxFmt(v, 1)}</td><td>${kxPct(v - 100)}</td></tr>`).join('')}</table>`;
+    tip.style.display = 'block'; const tw = tip.offsetWidth; tip.style.left = (px + 16 + tw > W ? px - tw - 16 : px + 16) + 'px'; tip.style.top = '10px'; };
+  svg.onpointerleave = () => { tip.style.display = 'none'; xh.innerHTML = ''; };
+  grids.kx = {src: 'KRX (FSC, data.go.kr)', file: `KRX_performance_${st.kFR}_${D[0]}_${D[N - 1]}`, head: ['Date', ...ser.map(s => `${s.k} (start = 100)`)],
+    rows: D.map(d => [kxDate(d), ...ser.map(s => { const v = s.m.get(d); return v === undefined ? null : {v, d: 1}; })])};
+}
+$('kFChips').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; const c = b.dataset.c; st.kF = st.kF.includes(c) ? st.kF.filter(x => x !== c) : [...st.kF, c]; saveView(); kxPerf(); };
+$('kFR').onclick = e => { const b = e.target.closest('button'); if (!b) return; st.kFR = b.dataset.v; saveView(); kxPerf(); };
+
+/* Snapshot */
+const KX_COLS = [['Close','KRW'],['1D','%'],['1W','%'],['1M','%'],['3M','%'],['YTD','%'],['1Y','%'],['Mkt cap','KRW bn'],['52W high','KRW'],['52W low','KRW']];
+function kxSnapRows(){
+  return KX_COS.map(c => { const r = kxDaily(c.code); if (!r.length) return {c, v: KX_COLS.map(() => null)}; const L = r[r.length - 1], y = r.slice(-252);
+    return {c, v: [L[4], kxRet(r, 1), kxRet(r, 5), kxRet(r, 21), kxRet(r, 63), kxRet(r, 'ytd'), kxRet(r, 252), L[7] ? L[7] / 1e9 : null, Math.max(...y.map(x => x[2] ?? x[4])), Math.min(...y.map(x => x[3] ?? x[4]))]}; });
+}
+function kxSnap(){
+  const rows = kxSnapRows(), j = st.kSort === '' ? -1 : +st.kSort; if (j >= 0) rows.sort((a, b) => (b.v[j] ?? -Infinity) - (a.v[j] ?? -Infinity));
+  const last = KX_COS.map(c => kxLast(KX.s[c.code])).sort().pop();
+  $('kSTable').innerHTML = `<thead><tr><th>Company</th>${KX_COLS.map((c, i) => `<th data-j="${i}" class="srt">${c[0]}${j === i ? ' ▾' : ''}<small>${c[1]}</small></th>`).join('')}</tr></thead><tbody>`
+    + rows.map(r => `<tr class="it" data-c="${r.c.code}" tabindex="0"><td>${esc(r.c.k)}</td>${r.v.map((v, i) => i >= 1 && i <= 6 ? `<td class="${kxCls(v)}">${kxPct(v)}</td>` : `<td>${kxFmt(v)}</td>`).join('')}</tr>`).join('') + '</tbody>';
+  grids.kx = {src: 'KRX (FSC, data.go.kr)', file: `KRX_snapshot_${last || ''}`, head: ['Company', ...KX_COLS.map(c => `${c[0]} (${c[1]})`)],
+    rows: rows.map(r => [r.c.k, ...r.v.map((v, i) => v === null ? null : {v, d: i >= 1 && i <= 6 ? 1 : i === 7 ? 0 : 0})])};
+}
+$('kSTable').addEventListener('click', e => { const th = e.target.closest('th[data-j]'); if (th){ st.kSort = st.kSort === th.dataset.j ? '' : th.dataset.j; saveView(); return kxSnap(); }
+  const tr = e.target.closest('tr.it'); if (tr){ st.kC = tr.dataset.c; st.tab = 'kp'; st.last_krx = 'kp'; saveView(); render(); } });
+$('kSTable').addEventListener('keydown', e => { const tr = e.target.closest('tr.it'); if (tr && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); tr.click(); } });
+
+const KX_TABS = ['kp','kf','ks'];
+function renderKx(){
+  kxUp();
+  ['kp','kf','ks'].forEach(t => $('kx-' + t).hidden = t !== st.tab);
+  kxHead();
+  if (st.tab === 'kp') kxPrice(); else if (st.tab === 'kf') kxPerf(); else kxSnap();
+}
+const kxRo = new ResizeObserver(() => { if (st.tab === 'kp') kxCandle(); else if (st.tab === 'kf') kxPerfDraw(); });
+kxRo.observe($('kFig')); kxRo.observe($('kFFig'));
+
 /* ---------- theme, tabs ---------- */
 function applyTheme(){ $('themeBtn').textContent = document.documentElement.dataset.theme === 'light' ? 'Dark' : 'Light'; }
-$('themeBtn').onclick = () => { const r = document.documentElement; r.dataset.theme = r.dataset.theme === 'light' ? 'dark' : 'light'; store.set('ch_theme', r.dataset.theme); applyTheme(); Object.keys(charts).forEach(drawChart); };
-const secOf = t => ['gt','sx'].includes(t) ? 'search' : DTABS.includes(t) ? 'dart' : 'trade';
+$('themeBtn').onclick = () => { const r = document.documentElement; r.dataset.theme = r.dataset.theme === 'light' ? 'dark' : 'light'; store.set('ch_theme', r.dataset.theme); applyTheme(); Object.keys(charts).forEach(drawChart); if (KX_TABS.includes(st.tab)) renderKx(); };
+const secOf = t => ['gt','sx'].includes(t) ? 'search' : DTABS.includes(t) ? 'dart' : KX_TABS.includes(t) ? 'krx' : 'trade';
 $('tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; st.tab = b.dataset.tab; st['last_' + secOf(st.tab)] = st.tab; saveView(); render(); };
 $('secs').onclick = e => { const b = e.target.closest('button'); if (!b) return; const sec = b.dataset.sec; if (secOf(st.tab) === sec) return;
-  st.tab = st['last_' + sec] || (sec === 'search' ? 'gt' : sec === 'dart' ? 'is' : 'trend'); saveView(); render(); };
+  st.tab = st['last_' + sec] || (sec === 'search' ? 'gt' : sec === 'dart' ? 'is' : sec === 'krx' ? 'kp' : 'trend'); saveView(); render(); };
 function render(){
   const sec = secOf(st.tab);
   document.querySelectorAll('#secs button').forEach(b => b.classList.toggle('on', b.dataset.sec === sec));
   document.querySelectorAll('#tabs button').forEach(b => { b.classList.toggle('on', b.dataset.tab === st.tab); b.hidden = b.dataset.sec !== sec; });
-  ['trend','compare','data','gt','sx'].forEach(t => $('v-' + t).hidden = t !== st.tab); $('v-is').hidden = !DTABS.includes(st.tab);
+  ['trend','compare','data','gt','sx'].forEach(t => $('v-' + t).hidden = t !== st.tab); $('v-is').hidden = !DTABS.includes(st.tab); $('v-kx').hidden = !KX_TABS.includes(st.tab);
   $('qCard').hidden = sec !== 'trade';
   syncSegs();
   if (st.tab === 'trend') renderTrend();
@@ -1605,6 +1970,7 @@ function render(){
   if (st.tab === 'gt') renderGt();
   if (st.tab === 'sx') renderSx();
   if (DTABS.includes(st.tab)) renderIs();
+  if (KX_TABS.includes(st.tab)) renderKx();
   requestAnimationFrame(() => Object.keys(charts).forEach(drawChart));
 }
 
@@ -1614,7 +1980,7 @@ function render(){
   $('pFrom').value = per && per.from || cache.from || idxYm(ymIdx(last) - 119); // default: last 10 years
   $('pTo').value = per && per.to || cache.to || last;
   trimMonths(); hsChips(); cnChips(); keyView(); keyBox(DKEY); keyBox(TOK); footer(); applyTheme(); render();
-  gtLoad(); shareLoad(); dartLoad(); dupdResume();
+  gtLoad(); shareLoad(); dartLoad(); dupdResume(); kxShareLoad();
 })();
 
 /*XLSX-START*/
