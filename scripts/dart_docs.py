@@ -46,7 +46,7 @@ def pick(ts):
         if len(g) < 3 or len(g) > 90 or not any(NUM.match(c.replace(' ', '')) for r in g for c in r): continue
         sga = re.search(r'급여', flat) and re.search(r'지급수수료|광고선전비|감가상각비', flat) and len(g) >= 8
         biz = re.search(r'사업의 내용|주요 제품|매출 및 수주|매출실적', t['s'])
-        da = len(g) <= 120 and any(re.search(r'상각', r[0]) and '대손' not in r[0] for r in g if r)  # depreciation / amortisation lines (notes)
+        da = len(g) <= 120 and any(re.search(r'상각', c) and '대손' not in c for r in g for c in r[:3] if val(c) is None)  # depreciation / amortisation lines (notes)
         if sga or biz or da: keep.append({'s': t['s'], 'c': t['c'], 'g': g, 'k': ('g' if sga else '') + ('b' if biz else '') + ('d' if da else '')})
     return keep
 
@@ -72,15 +72,15 @@ def download(rcept, api, key):
 
 def ensure(cache, rcepts, api, key):
     """Download the documents that are not cached yet. Returns how many were added."""
-    seen = set(cache.setdefault('_d', []))  # reports already read with the depreciation tables kept (older cache entries lack them)
+    seen = set(cache.setdefault('_d2', []))  # reports already read with the depreciation tables kept (older cache entries lack them)
     todo = [r for r in rcepts if r not in cache or r not in seen]
     def one(r):
         x = download(r, api, key)
         return r, (pick(tables(x)) if x is not None else None)
     with ThreadPoolExecutor(3) as ex:
         for r, t in ex.map(one, todo):
-            if t is not None: cache[r] = t; cache['_d'].append(r)
-    cache['_d'] = sorted(set(cache['_d']))
+            if t is not None: cache[r] = t; cache['_d2'].append(r)
+    cache.pop('_d', None); cache['_d2'] = sorted(set(cache['_d2']))
     return len(todo)
 
 # ---------- reading the tables ----------
@@ -204,6 +204,91 @@ def rev_groups(ts, T):
             d[key] = d.get(key, 0) + v
         if len(d) >= 2: res['prod'] = d
     return res
+
+# ---------- depreciation & amortisation (for EBITDA) ----------
+# Some companies show D&A only in the notes, not on the face of the cash flow statement. Two kinds of note table
+# are read, consolidated notes only: (1) a cash flow / nature-of-expense table listing PPE depreciation and
+# intangible amortisation (+ right-of-use, investment property) on their own rows; (2) failing that, the
+# roll-forward tables of PPE, intangibles, investment property and right-of-use assets (the first table of each
+# is the current period). D&A = PPE + intangibles + right-of-use assets. Units vary by table, so the unit is the one that puts D&A between 0.2% and 30% of revenue.
+DA_PPE = re.compile(r'^(유형자산)?감가상각비(에대한조정|조정|,유형자산)?$|^감가상각비\(유형자산\)$')
+DA_INT = re.compile(r'^(무형자산|기타)?상각비(에대한조정|조정|,영업권.*)?$|^무형자산상각비')
+DA_ROU = re.compile(r'사용권자산.*상각비|^리스감가상각비|감가상각비,사용권자산')
+DA_IVP = re.compile(r'투자부동산.*감가상각비|감가상각비,투자부동산')
+def _rlab(r):
+    """a row's own label: the last text cell before its first number (nested tables repeat the parent in column 0)"""
+    lab = ''
+    for x in r:
+        if val(x) is not None and x.strip(): break
+        if x.strip(): lab = x
+    return lab
+def _dlab(x): return re.sub(r'\s|\(\*\d*\)|\(주\d*\)', '', x)
+def _dkind(l):
+    if '대손' in l or '누계' in l or '상각후' in l or '판관' in l: return None
+    if re.match(r'^감가상각비(와|및)(무형자산)?상각비', l): return 'all'
+    return 'rou' if DA_ROU.search(l) else 'ivp' if DA_IVP.search(l) else 'ppe' if DA_PPE.match(l) else 'int' if DA_INT.match(l) else None
+def _dcol(g, roll):
+    w = max(len(r) for r in g)
+    hdr = [' '.join(r[i] if len(r) > i else '' for r in g[:3]) for i in range(w)]
+    nums = [i for i in range(1, w) if any(len(r) > i and val(r[i]) not in (None, 0) for r in g)]
+    if not nums: return None
+    if roll:
+        tot = [i for i in nums if re.search(r'합계|계$|총계', hdr[i])]
+        return tot[-1] if tot else nums[-1]
+    cum = [i for i in nums if re.search(r'누적', hdr[i])]  # quarterly tables: 3 months / year to date, current period first
+    return cum[0] if cum else nums[0]
+def _dunit(x, rev):
+    for u in (1, 1000, 1000000):
+        if 0.002 * abs(rev) <= x * u <= 0.3 * abs(rev): return x * u
+    return None
+def da_cum(ts, rev, year=9999):
+    """(year-to-date D&A in KRW, 'flow' or 'roll') from the consolidated notes, or None. Of several flow tables the
+    first one close to the largest total wins: SG&A-only or cost-of-sales-only tables list just part of D&A, and a
+    comparative-period table comes after the current one. Roll-forwards count only when
+    PPE, intangibles and (from 2019, IFRS 16) right-of-use assets are all found."""
+    if not ts or not rev: return None
+    flows, roll = [], {}
+    for t in ts:
+        g = t['g']
+        if not re.search('[dg]', t['k']) or '연결' not in t['s']: continue
+        if re.search(r'판매비|판관비|부문', t['s'] + ' '.join(g[0]) + t['c'][-50:]): continue
+        labs = [_dlab(_rlab(r)) for r in g]
+        kinds = [_dkind(l) for l in labs]
+        is_roll = any(re.search(r'기초|기말', l) for l in labs)
+        if is_roll:
+            where = t['s'] if re.search(r'자산|리스', t['s']) else t['c'][-80:]  # older reports: one title for all notes, the note heading is in the text before the table
+            kk = 'ivp' if '투자부동산' in where else 'rou' if re.search('사용권|리스', where) else 'int' if '무형자산' in where else 'ppe' if '유형자산' in where else None
+            if not kk or kk in roll or re.search(r'전기|전분기|전반기', where[-40:]): continue
+        elif not ('ppe' in kinds and 'int' in kinds or 'all' in kinds): continue
+        elif any(re.search(r'급여', l) for l in labs) and not any(re.search(r'원재료|재고자산|매입|순이익|조정|창출', l) for l in labs): continue  # an SG&A table without a heading
+        i = _dcol(g, is_roll)
+        if i is None: continue
+        got = {}
+        for r, k in zip(g, kinds):
+            v = val(r[i]) if len(r) > i else None
+            if is_roll and k: k = kk
+            if k and k != 'ivp' and v is not None and k not in got and not (is_roll and k == 'all'): got[k] = abs(v)  # investment property left out: not part of operations
+        if is_roll:
+            if kk in got: roll[kk] = got[kk]
+        elif got:
+            if 'all' in got: got = {k: v for k, v in got.items() if k in ('all', 'rou')}
+            x = _dunit(sum(got.values()), rev)
+            if x: flows.append(x)
+    if flows: return next(x for x in flows if x >= max(flows) * 0.75), 'flow'  # the current period comes before the comparative one
+    if 'ppe' in roll and 'int' in roll and ('rou' in roll or year < 2019):
+        x = _dunit(sum(roll.values()), rev)
+        if x: return x, 'roll'
+    return None
+
+def da(rep, cache):
+    """{(year, report key): (year-to-date D&A in KRW, source)} read from the notes of each report."""
+    out = {}
+    for (y, k), e in rep.items():
+        if 'rev' not in e: continue
+        v3, vc = e['rev']
+        v = da_cum(cache.get(e['rcept_no']), v3 if k in 'A1' else vc, y)
+        if v: out[(y, k)] = v
+    return out
 
 GROUPS = [('prod', 'prod'), ('dx', 'dx'), ('ch', 'ch')]
 def add(P, rep, cache):

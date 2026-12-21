@@ -341,6 +341,37 @@ def add_segments(P, facts):
     order = sorted(used, key=lambda k: (['seg', 'geo', 'prod'].index(k.split(':')[0]), -max(abs(d.get(k, 0)) for d in P.values())))
     return [{'key': k, 'label': labels[k], 'group': k.split(':')[0]} for k in order]
 
+def da_fill(P, rep, years):
+    """Depreciation & amortisation for every period: the report notes where they give a full figure (they are more
+    complete than the cash flow face for some companies), else the cash flow face, else asset roll-forwards. A quarter
+    = year to date minus the previous report, only when both come from the same kind of source; a quarter far out of
+    line with the quarters around it is left blank rather than shown wrong."""
+    notes = docs.da(rep, DOCS)
+    ytd = {}
+    for yk, e in rep.items():
+        n, f = notes.get(yk), e['cf'].get('c_da')
+        if n and n[1] == 'flow' and (f is None or n[0] >= f * 0.98): ytd[yk] = (n[0], 'full')
+        elif f is not None: ytd[yk] = (f, 'full')
+        elif n: ytd[yk] = n
+    q = {}
+    for y in years:
+        for k, pk, prev in (('1', f'{y}Q1', None), ('2', f'{y}Q2', '1'), ('3', f'{y}Q3', '2'), ('A', f'{y}Q4', '3'), ('A', f'{y}FY', None)):
+            a = ytd.get((y, k))
+            if not a or pk not in P: continue
+            if prev is None: q[pk] = a[0]
+            else:
+                b = ytd.get((y, prev))
+                if b and b[1] == a[1] and a[0] > b[0]: q[pk] = a[0] - b[0]
+    ks = sorted(k for k in q if 'Q' in k); bad = []
+    for i, k in enumerate(ks):
+        nb = sorted(q[x] for x in ks[max(0, i - 2):i] + ks[i + 1:i + 3])
+        med = nb[len(nb) // 2] if nb else None
+        if med and (q[k] > med * 2.2 or q[k] < med * 0.45): bad.append(k)
+    for k in bad: q[k] = None
+    for p in P:
+        P[p].pop('c_da', None)
+        if q.get(p): P[p]['c_da'] = q[p]
+
 def build(name, code, stock):
     rep, fs_used = statements(code)
     P = {}
@@ -359,7 +390,6 @@ def build(name, code, stock):
     segs = add_segments(P, facts)
     # SG&A detail and product / domestic-export / channel revenue from the report documents
     if not RAW_IN and docs.ensure(DOCS, [e['rcept_no'] for e in rep.values()], API, KEY): DIRTY.append(name)
-    DEBUG[name] = {f'{y}{k}': e['rcept_no'] for (y, k), e in rep.items()}
     segs += docs.add(P, rep, DOCS)
     # balance sheet: balance at each period end. cash flow: reports are cumulative, so a quarter = this report minus the previous one
     for y in years:
@@ -369,14 +399,15 @@ def build(name, code, stock):
             P[pk].update(rep[(y, k)]['bs'])
             for m, v in cum[k].items():
                 if m == 'c_cash' or pk.endswith('FY') or k == '1': P[pk][m] = v
-                elif prev in cum and (m in cum[prev] or m in ('c_div', 'c_intang', 'c_da')): P[pk][m] = v - cum[prev].get(m, 0)
+                elif prev in cum and (m in cum[prev] or m in ('c_div', 'c_intang')): P[pk][m] = v - cum[prev].get(m, 0)
+    da_fill(P, rep, years)
     per = {p: {k: round(v / 1e9, 2) for k, v in d.items()} for p, d in sorted(P.items())}
     FULL[name] = dict(full_statements(rep, sorted(P)), periods=sorted(P))
     return {'name': name, 'corp_code': code, 'stock_code': stock, 'basis': 'separate' if fs_used == {'OFS'} else 'consolidated', 'segments': segs, 'periods': per}
 
 FULL = {}
 DOCS = docs.load_cache()
-DIRTY, DEBUG = [], {}
+DIRTY = []
 # Development aid: DART_RAW_OUT=file saves the statement rows DART returned (gzip JSON); DART_RAW_IN=file builds from such a file instead of calling DART.
 RAW_F = ('rcept_no', 'sj_div', 'account_id', 'account_nm', 'thstrm_amount', 'thstrm_add_amount', 'ord')
 RAW_OUT = {} if os.environ.get('DART_RAW_OUT') else None
@@ -397,7 +428,6 @@ def main():
             print(name, 'FAILED:', e, '- keeping old data', flush=True); c = old.get(name)
         if c: out['companies'].append(c)
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
-    json.dump(DEBUG, open(os.path.join(os.path.dirname(OUT), 'dart_rcepts_debug.json'), 'w'))
     if DIRTY or len(DOCS) != ndocs: docs.save_cache(DOCS); print('report documents cached:', len(DOCS), flush=True)
     with open(OUT, 'w', encoding='utf-8') as f: json.dump(out, f, ensure_ascii=False, separators=(',', ':'))
     if RAW_OUT is not None:
