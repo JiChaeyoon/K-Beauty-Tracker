@@ -179,7 +179,8 @@ tbody tr:hover td{background:var(--hl)}
 .kchips{display:flex;flex-wrap:wrap;gap:6px}
 .kchips button{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card2);color:var(--mute);font:inherit;font-size:13px;padding:5px 10px;border-radius:4px;cursor:pointer}
 .kchips button i{width:10px;height:10px;border-radius:2px;background:var(--c);opacity:.35}
-.kchips button.on{color:var(--ink);border-color:var(--c)}.kchips button.on i{opacity:1}.kchips button:disabled{cursor:default}
+.kchips button.on{color:var(--ink);border-color:var(--c)}
+#raTable td:first-child,#raTable th:first-child{position:sticky;left:0;background:var(--card);z-index:1;text-align:left;white-space:nowrap}#raTable tr.it{cursor:pointer}#raTable tr.it:hover td{background:linear-gradient(var(--hl),var(--hl)),var(--card)}#raTable tr.off td{opacity:.45}#raTable i.dot{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:7px}#raFig{height:400px}.kchips button.on i{opacity:1}.kchips button:disabled{cursor:default}
 .tip .kt{width:auto;font-size:12px;color:#fff}.tip .kt td{padding:0 0 0 12px;border:0;text-align:right;background:none!important}.tip .kt td:first-child{padding:0;text-align:left;color:#aab}
 #kSTable th.srt{cursor:pointer}#kSTable tr.it{cursor:pointer}
 </style>
@@ -231,7 +232,7 @@ tbody tr:hover td{background:var(--hl)}
     <button data-tab="data" data-sec="trade" type="button">Table</button>
     <button data-tab="gt" data-sec="search" type="button">Search interest</button>
     <button data-tab="sx" data-sec="search" type="button">Search vs exports</button>
-    <button data-tab="is" data-sec="dart" type="button">Income statement</button><button data-tab="bs" data-sec="dart" type="button">Balance sheet</button><button data-tab="cf" data-sec="dart" type="button">Cash flow</button>
+    <button data-tab="is" data-sec="dart" type="button">Income statement</button><button data-tab="bs" data-sec="dart" type="button">Balance sheet</button><button data-tab="cf" data-sec="dart" type="button">Cash flow</button><button data-tab="ra" data-sec="dart" type="button">Ratios</button>
     <button data-tab="kp" data-sec="krx" type="button">Price</button><button data-tab="kf" data-sec="krx" type="button">Performance</button><button data-tab="ks" data-sec="krx" type="button">Snapshot</button>
   </nav>
 
@@ -359,6 +360,7 @@ tbody tr:hover td{background:var(--hl)}
     <div class="card">
       <div class="run" id="isRun" hidden></div>
       <div class="gthead"><span class="stat" id="isStat">Loading DART data…</span><span id="isUpd" class="upd"></span></div>
+      <div id="isW">
       <div class="bar"><div class="seg" data-s="isC"></div></div>
       <div class="bar"><div class="seg" data-s="isF"></div><div class="seg" data-s="isP"></div><div class="seg" data-s="isV"></div><div class="seg" data-s="isN"></div></div>
       <div class="ishead"><h2 id="isTtl"></h2><span class="big" id="isLv"></span><span id="isLy"></span></div>
@@ -369,8 +371,32 @@ tbody tr:hover td{background:var(--hl)}
         <button class="btn sm" data-xlsx="isc" type="button">Download Excel</button>
         <span class="src">Source: DART (FSS)</span>
       </div>
+      </div>
+      <div id="raW" hidden>
+        <div class="bar"><div class="seg" data-s="raG"></div></div>
+        <div class="bar"><div class="seg" id="raM"></div></div>
+        <div class="bar"><div class="seg" data-s="raF"></div><div class="seg" data-s="raP"></div></div>
+        <div class="ishead"><h2 id="raTtl"></h2><span class="sub" id="raDef" style="display:inline;margin:0"></span></div>
+        <div class="bar" style="margin-top:12px"><div class="kchips" id="raChips"></div></div>
+        <div class="fig" id="raFig"><div class="tip"></div></div>
+        <div class="tools">
+          <button class="btn sm" data-copy="rac" type="button">Copy data</button>
+          <button class="btn sm" data-xlsx="rac" type="button">Download Excel</button>
+          <span class="src">Source: DART (FSS)</span>
+        </div>
+      </div>
     </div>
-    <div class="card">
+    <div class="card" id="raCard" hidden>
+      <div class="sub" id="raSub"></div>
+      <div class="scroll"><table id="raTable"></table></div>
+      <div class="note" id="raNote"></div>
+      <div class="tools">
+        <button class="btn sm" data-copy="ra" type="button">Copy table</button>
+        <button class="btn sm" data-xlsx="ra" type="button">Download Excel</button>
+        <span class="src">Source: DART (FSS)</span>
+      </div>
+    </div>
+    <div class="card" id="isCard2">
       <div class="sub">Click a line to chart it. KRW bn, oldest to newest.</div>
       <div class="scroll"><table id="isTable"></table></div>
       <div class="note" id="isNote"></div>
@@ -388,11 +414,17 @@ tbody tr:hover td{background:var(--hl)}
       <div class="alert" id="kxAlert" hidden></div>
       <div id="kx-kp">
         <div class="bar"><div class="seg" data-s="kC"></div></div>
+        <div class="bar"><div class="seg" data-s="kV"></div></div>
         <div class="bar"><div class="seg" data-s="kI"></div><div class="seg" data-s="kR"></div><div class="seg kma" id="kMa"></div><span class="kl2">Up colour</span><div class="seg" data-s="kU"></div></div>
         <div class="kq" id="kQuote"></div>
         <div class="kstat" id="kStat"></div>
         <div class="fig kfig" id="kFig"><svg></svg><div class="nodata" hidden></div><div class="tip"></div></div>
-        <div class="note">Scroll to zoom, drag to move, double-click to reset. Prices adjusted for share splits.</div>
+        <div class="note" id="kPNote">Scroll to zoom, drag to move, double-click to reset. Prices adjusted for share splits.</div>
+        <div id="kBW" hidden>
+          <div class="legend" id="kBLeg"></div>
+          <div class="fig kfig" id="kBFig"><div class="tip"></div></div>
+          <div class="note" id="kBNote"></div>
+        </div>
       </div>
       <div id="kx-kf" hidden>
         <div class="bar"><div class="kchips" id="kFChips"></div></div>
@@ -404,6 +436,7 @@ tbody tr:hover td{background:var(--hl)}
       <div id="kx-ks" hidden>
         <div class="scroll"><table id="kSTable"></table></div>
         <div class="note">Click a row to open its chart; click a column name to sort. 1W / 1M / 3M / 1Y = 5 / 21 / 63 / 252 trading days.</div>
+        <div class="note" id="kSNote"></div>
       </div>
       <div class="tools">
         <button class="btn sm" data-copy="kx" type="button">Copy data</button>
@@ -453,7 +486,7 @@ const sel = saved && Array.isArray(saved.hs) && Array.isArray(saved.cn) ? saved 
 let cache = store.json('ch2_cache', null);
 if (!cache || !cache.s) cache = {from: '', to: '', months: [], s: {}, names: {}, at: 0};
 let M = [];
-const st = Object.assign({tab:'trend', flow:'exp', cn:'ALL', hs:'3304', per:'3Y', freq:'M', unit:'mn', cby:'cn', cmode:'amt', cpickHs:'3304', cpickCn:'ALL', metric:'exp', dby:'hs', dpickCn:'ALL', dpickHs:'3304', order:'asc', isC:'Amorepacific', isF:'Q', isP:'All', isK:'rev', bsK:'b_assets', cfK:'c_cfo', isV:'S', isN:'en'}, store.json('ch2_view', {}), {more:false});
+const st = Object.assign({tab:'trend', flow:'exp', cn:'ALL', hs:'3304', per:'3Y', freq:'M', unit:'mn', cby:'cn', cmode:'amt', cpickHs:'3304', cpickCn:'ALL', metric:'exp', dby:'hs', dpickCn:'ALL', dpickHs:'3304', order:'asc', isC:'Amorepacific', isF:'Q', isP:'All', isK:'rev', bsK:'b_assets', cfK:'c_cfo', isV:'S', isN:'en', raG:'prof', raK:'opm', raF:'Q', raP:'5Y'}, store.json('ch2_view', {}), {more:false});
 const saveSel = () => { store.set('ch2_sel', JSON.stringify(sel)); store.set('ch2_custom', JSON.stringify(custom)); };
 const saveView = () => { const {more, ...v} = st; store.set('ch2_view', JSON.stringify(v)); };
 
@@ -615,7 +648,7 @@ function drawChart(id){
       out += `<path d="M${X(n-2).toFixed(1)},${Yf(v[n-2]).toFixed(1)}L${X(n-1).toFixed(1)},${Yf(v[n-1]).toFixed(1)}" fill="none" stroke="${color}" stroke-width="${w}" stroke-dasharray="3 3"/>`;
     return out;
   };
-  lines.forEach(l => { s += path(l.v, Y, l.color, 1.8); });
+  lines.forEach(l => { s += path(l.v, Y, l.color, l.w || 1.8); });
   if (hasLine){
     const lv = cfg.line.v.filter(v => v !== null && isFinite(v));
     if (lv.length){
@@ -647,7 +680,7 @@ function drawChart(id){
   hit.onmouseleave = () => { tip.style.display = 'none'; cross.setAttribute('opacity', 0); };
 }
 const ro = new ResizeObserver(() => Object.keys(charts).forEach(drawChart));
-['tFig','cFig','gtFig','sxFig','isFig'].forEach(id => ro.observe($(id)));
+['tFig','cFig','gtFig','sxFig','isFig','raFig','kBFig'].forEach(id => ro.observe($(id)));
 const yFmt = t => { const x = t / div(); return x.toLocaleString('en-US', {maximumFractionDigits: Math.abs(x) < 100 ? 1 : 0}); };
 const nod = () => M.length ? 'No data for this selection yet — press Load.' : 'Pick products and countries above, then press Load.';
 
@@ -1518,7 +1551,7 @@ const BS_ROWS = [['b_assets','Total assets','b'],['b_ca','Current assets'],['b_c
 const CF_ROWS = [['c_cfo','Operating cash flow','b'],['c_da','Depreciation & amortisation','s'],['c_cfi','Investing cash flow','b'],['c_capex','Capex: property, plant & equipment','s'],['c_intang','Capex: intangible assets','s'],
   ['c_cff','Financing cash flow','b'],['c_div','Dividends paid','s'],['c_fx','FX effect on cash'],['c_net','Net change in cash','b'],['c_cash','Cash at period end'],
   ['c_fcf','Free cash flow (operating − capex)','b'],['c_fcfm','FCF % of revenue','s','%']];
-const DTABS = ['is','bs','cf'];
+const DTABS = ['is','bs','cf','ra'];
 const STMT = {is: {rows: IS_ROWS, def: 'rev', file: 'income_statement', sk: 'isK'}, bs: {rows: BS_ROWS, def: 'b_assets', file: 'balance_sheet', sk: 'bsK'}, cf: {rows: CF_ROWS, def: 'c_cfo', file: 'cash_flow', sk: 'cfK'}};
 const stmt = () => STMT[st.tab] || STMT.is;
 // "As reported": every line of each statement as the company filed it (data/dart_full.json, loaded when first needed)
@@ -1580,6 +1613,8 @@ const isPct = k => ['gpm','sgar','opm','npm','b_le','b_cr','c_fcfm'].includes(k)
 function isYoy(co, p, k){ const a = isVal(co, p, k), b = isVal(co, isPrev(p), k); if (a === null || b === null) return null; return isPct(k) ? a - b : b > 0 ? (a / b - 1) * 100 : null; }
 const isNum = v => v === null || !isFinite(v) ? '' : v.toLocaleString('en-US', {minimumFractionDigits: 1, maximumFractionDigits: 1});
 function renderIs(){
+  const ra = st.tab === 'ra'; $('isW').hidden = $('isCard2').hidden = ra; $('raW').hidden = $('raCard').hidden = !ra;
+  if (ra) return renderRa();
   const D = DART.data, seg = (key, opts) => { const el = document.querySelector(`.seg[data-s="${key}"]`); fix(key, opts.map(o => o[0])); el.innerHTML = segHtml(opts, st[key]); };
   if (!D){ $('isStat').textContent = DART.err || 'Loading DART data…'; noData('isFig', DART.err || 'Loading…'); $('isTable').innerHTML = ''; grids.is = grids.isc = null; return; }
   seg('isC', D.companies.map(c => [c.name, c.name])); seg('isF', [['Q','Quarterly'],['A','Annual']]); seg('isP', [['3Y','3Y'],['5Y','5Y'],['10Y','10Y'],['All','All']]);
@@ -1630,6 +1665,150 @@ function renderIs(){
 $('isTable').addEventListener('click', e => { const tr = e.target.closest('tr.it'); if (!tr) return; st[stmt().sk + (st.isV === 'F' ? 'F' : '')] = tr.dataset.k; saveView(); renderIs(); });
 $('isTable').addEventListener('keydown', e => { const tr = e.target.closest('tr.it'); if (tr && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); tr.click(); } });
 
+/* ---------- DART: ratios (company comparison) ---------- */
+// Every ratio comes from data/dart.json (interest paid from data/dart_full.json). TTM = last four quarters
+// (annual view: the year itself). Balance-sheet averages = (start + end of those 12 months) / 2.
+const RA_CLR = ['#4c8dff','#f0a640','#c678dd','#5fc4d6','#ff7aa8','#9bd36a'];
+const RA_G = [['prof','Profitability'],['grow','Growth'],['eff','Efficiency'],['stab','Stability'],['cash','Cash flow']];
+// [key, label, group, unit, definition]
+const RA = [
+  ['gpm','Gross margin','prof','%','Gross profit / revenue'],
+  ['opm','Operating margin','prof','%','Operating profit / revenue'],
+  ['npm','Net margin','prof','%','Net profit to owners / revenue'],
+  ['ebm','EBITDA margin','prof','%','(Operating profit + depreciation & amortisation) / revenue'],
+  ['sgar','SG&A % of revenue','prof','%','SG&A / revenue'],
+  ['adr','Advertising % of revenue','prof','%','Advertising & promotion (SG&A detail) / revenue'],
+  ['roe','ROE','prof','%','TTM net profit to owners / average equity to owners'],
+  ['roa','ROA','prof','%','TTM net profit / average total assets'],
+  ['roic','ROIC','prof','%','TTM operating profit × (1 − tax rate) / average (equity + net debt); tax rate = TTM tax / pre-tax profit, 22% when that is not meaningful'],
+  ['revy','Revenue YoY','grow','%','Revenue vs the same period a year earlier'],
+  ['opy','Operating profit YoY','grow','%','Operating profit vs the same period a year earlier (blank when the base is negative)'],
+  ['revt','Revenue YoY, TTM','grow','%','Last four quarters vs the four quarters a year earlier'],
+  ['opt','Operating profit YoY, TTM','grow','%','Last four quarters vs the four quarters a year earlier (blank when the base is negative)'],
+  ['dio','Inventory days','eff','days','Inventories / TTM cost of sales × 365'],
+  ['dso','Receivable days','eff','days','Trade receivables / TTM revenue × 365'],
+  ['dpo','Payable days','eff','days','Trade payables / TTM cost of sales × 365'],
+  ['ccc','Cash conversion cycle','eff','days','Inventory days + receivable days − payable days'],
+  ['le','Liabilities / equity','stab','%','Total liabilities / total equity'],
+  ['nde','Net debt / EBITDA','stab','x','Net debt / TTM EBITDA (negative = net cash)'],
+  ['cr','Current ratio','stab','%','Current assets / current liabilities'],
+  ['icov','Interest coverage','stab','x','TTM operating profit / TTM interest paid (cash flow statement)'],
+  ['fcfm','FCF margin','cash','%','(Operating cash flow − capex) / revenue'],
+  ['ocfop','Operating cash flow / OP','cash','%','TTM operating cash flow / TTM operating profit']];
+const raDef = k => RA.find(r => r[0] === k) || RA[1];
+const qShift = (p, n) => { let y = +p.slice(0, 4), q = +p.slice(5); q -= n; while (q < 1){ q += 4; y--; } return y + 'Q' + q; };
+// interest paid per period from the as-reported cash flow lines (sign differs by company)
+function raInt(co, p){
+  const c = fullOf(co); if (!c || c.ix[p] === undefined) return null;
+  let s = null; (c.cf || []).forEach(l => { if (/^InterestPaid/.test(l.id || '')){ const v = l.v[c.ix[p]]; if (v !== null && v !== undefined) s = (s || 0) + Math.abs(v); } }); return s;
+}
+function raFlow(co, p, k){ // one period's flow, incl. derived ones
+  const d = co.periods[p]; if (!d) return null;
+  if (k === 'ebitda') return d.op !== undefined && d.c_da !== undefined ? d.op + d.c_da : null;
+  if (k === 'int') return raInt(co, p);
+  if (k === 'c_div') return d.c_div !== undefined ? d.c_div : d.c_cfo !== undefined ? 0 : null; // no line = none paid that quarter
+  return d[k] === undefined ? null : d[k];
+}
+function raTtm(co, p, k){
+  if (p.endsWith('FY')) return raFlow(co, p, k);
+  let s = 0; for (let i = 0; i < 4; i++){ const v = raFlow(co, qShift(p, i), k); if (v === null) return null; s += v; } return s;
+}
+function raBal(co, p, k){ const v = isVal(co, p, k); return v; }
+function raAvg(co, p, k){ const a = raBal(co, p, k), b = raBal(co, isPrev(p), k); return a === null ? null : b === null ? a : (a + b) / 2; }
+const raDiv = (a, b, m = 1) => a === null || b === null || !b ? null : a / b * m;
+const raGrow = (a, b) => a === null || b === null || b <= 0 ? null : (a / b - 1) * 100;
+function raVal(co, p, k){
+  const d = co.periods[p]; if (!d) return null;
+  const T = x => raTtm(co, p, x), f = x => raFlow(co, p, x);
+  switch (k){
+    case 'gpm': case 'opm': case 'npm': case 'sgar': return isVal(co, p, k);
+    case 'ebm': return raDiv(f('ebitda'), f('rev'), 100);
+    case 'adr': return raDiv(f('sga:adv'), f('rev'), 100);
+    case 'roe': return raDiv(T('np'), raAvg(co, p, 'b_eqown'), 100);
+    case 'roa': return raDiv(T('np_all'), raAvg(co, p, 'b_assets'), 100);
+    case 'roic': { const op = T('op'), pbt = T('pbt'), tx = T('tax'); let t = pbt > 0 && tx !== null ? tx / pbt : .22; if (t < 0 || t > .5) t = .22;
+      const ic = raAvg(co, p, 'b_eq'), nd = raAvg(co, p, 'b_netdebt'); return op === null || ic === null || nd === null ? null : raDiv(op * (1 - t), ic + nd, 100); }
+    case 'revy': return raGrow(f('rev'), raFlow(co, isPrev(p), 'rev'));
+    case 'opy': return raGrow(f('op'), raFlow(co, isPrev(p), 'op'));
+    case 'revt': return raGrow(T('rev'), raTtm(co, isPrev(p), 'rev'));
+    case 'opt': return raGrow(T('op'), raTtm(co, isPrev(p), 'op'));
+    case 'dio': return raDiv(raBal(co, p, 'b_inv'), T('cogs'), 365);
+    case 'dso': return raDiv(raBal(co, p, 'b_recv'), T('rev'), 365);
+    case 'dpo': return raDiv(raBal(co, p, 'b_pay'), T('cogs'), 365);
+    case 'ccc': { const a = raVal(co, p, 'dio'), b = raVal(co, p, 'dso'), c = raVal(co, p, 'dpo'); return a === null || b === null || c === null ? null : a + b - c; }
+    case 'le': return isVal(co, p, 'b_le');
+    case 'cr': return isVal(co, p, 'b_cr');
+    case 'nde': { const e = T('ebitda'); return e > 0 ? raDiv(isVal(co, p, 'b_netdebt'), e) : null; }
+    case 'icov': { const i = T('int'); return i > 0.05 ? raDiv(T('op'), i) : null; }
+    case 'fcfm': return isVal(co, p, 'c_fcfm');
+    case 'ocfop': { const o = T('op'); return o > 0 ? raDiv(T('c_cfo'), o, 100) : null; }
+  }
+  return null;
+}
+const raFmt = (v, u) => v === null || !isFinite(v) ? '' : u === 'days' ? Math.round(v).toLocaleString('en-US') : u === 'x' ? v.toFixed(1) + 'x' : v.toFixed(1) + '%';
+function renderRa(){
+  const D = DART.data, segS = (key, opts) => { const el = document.querySelector(`.seg[data-s="${key}"]`); fix(key, opts.map(o => o[0])); el.innerHTML = segHtml(opts, st[key]); };
+  if (!D){ $('isStat').textContent = DART.err || 'Loading DART data…'; noData('raFig', DART.err || 'Loading…'); $('raTable').innerHTML = ''; grids.ra = grids.rac = null; return; }
+  if (!FULL.data && !FULL.err && !FULL.busy) fullLoad(); // interest paid
+  segS('raG', RA_G); const inG = RA.filter(r => r[2] === st.raG); if (!inG.some(r => r[0] === st.raK)) st.raK = inG[0][0];
+  $('raM').innerHTML = segHtml(inG.map(r => [r[0], r[1]]), st.raK);
+  segS('raF', [['Q','Quarterly'],['A','Annual']]); segS('raP', [['3Y','3Y'],['5Y','5Y'],['10Y','10Y'],['All','All']]);
+  const [K, name, , u, def] = raDef(st.raK);
+  if (!Array.isArray(st.raCo)) st.raCo = D.companies.map(c => c.name);
+  $('raChips').innerHTML = D.companies.map((c, i) => `<button type="button" data-c="${esc(c.name)}" style="--c:${RA_CLR[i % 6]}" class="${st.raCo.includes(c.name) ? 'on' : ''}"><i></i>${esc(c.name)}</button>`).join('');
+  const all = [...new Set(D.companies.flatMap(c => Object.keys(c.periods)))].filter(p => st.raF === 'A' ? p.endsWith('FY') : /Q\d$/.test(p)).sort();
+  const val = D.companies.map(c => all.map(p => raVal(c, p, K)));
+  const nP = {'3Y': 3, '5Y': 5, '10Y': 10, All: 99}[st.raP] * (st.raF === 'A' ? 1 : 4);
+  let ix = all.map((_, i) => i).slice(-nP); while (ix.length && D.companies.every((c, j) => !st.raCo.includes(c.name) || val[j][ix[0]] === null)) ix.shift();
+  const last = all[all.length - 1];
+  $('isStat').innerHTML = `<span>Last updated ${kstUtc(new Date(D.updated))}</span><span>Data to <b>${esc(isLab(last))}</b></span><span>Consolidated</span>`;
+  $('raTtl').textContent = name; $('raDef').textContent = def;
+  const on = D.companies.map((c, j) => ({c, j})).filter(x => st.raCo.includes(x.c.name) && ix.some(i => val[x.j][i] !== null));
+  if (!ix.length || !on.length) noData('raFig', on.length ? 'No data for this ratio.' : 'Pick a company above.');
+  else chart('raFig', {labels: ix.map(i => isLab(all[i])), stacks: [], lines: on.map(x => ({color: RA_CLR[x.j % 6], v: ix.map(i => val[x.j][i]), w: 2})),
+    yUnit: u === 'x' ? 'x' : u, yFmt: t => t.toLocaleString('en-US', {maximumFractionDigits: Math.abs(t) < 10 ? 1 : 0}),
+    tipRows: k => on.map(x => [x.c.name, val[x.j][ix[k]]]).sort((a, b) => (b[1] ?? -Infinity) - (a[1] ?? -Infinity)).map(([n, v]) => `${n} ${v === null ? '–' : raFmt(v, u)}`)});
+  const unitLab = u === 'x' ? 'x' : u;
+  grids.rac = {src: 'DART (FSS)', file: `DART_ratio_${name}_${st.raF === 'A' ? 'annual' : 'quarterly'}`, head: [st.raF === 'A' ? 'Year' : 'Quarter', ...on.map(x => `${x.c.name} (${unitLab})`)],
+    rows: ix.map(i => [isLab(all[i]), ...on.map(x => val[x.j][i] === null ? null : {v: val[x.j][i], d: u === 'days' ? 0 : 1})])};
+  // table: companies × periods
+  $('raSub').textContent = `${name} (${unitLab}), oldest to newest. Click a company to show or hide it in the chart.`;
+  $('raTable').innerHTML = `<thead><tr><th>${esc(unitLab)}</th>${all.map(p => `<th>${esc(isLab(p))}</th>`).join('')}</tr></thead><tbody>`
+    + D.companies.map((c, j) => `<tr class="it ${st.raCo.includes(c.name) ? '' : 'off'}" data-c="${esc(c.name)}" tabindex="0"><td><i class="dot" style="background:${RA_CLR[j % 6]}"></i>${esc(c.name)}</td>${all.map((p, i) => { const x = val[j][i]; return `<td class="${x !== null && x < 0 ? 'neg' : ''}">${raFmt(x, u)}</td>`; }).join('')}</tr>`).join('') + '</tbody>';
+  const sc = $('raTable').parentElement; requestAnimationFrame(() => { sc.scrollLeft = sc.scrollWidth; });
+  grids.ra = {src: 'DART (FSS)', file: `DART_ratio_${name}_${st.raF === 'A' ? 'annual' : 'quarterly'}_table`, head: [unitLab, ...all.map(isLab)],
+    rows: D.companies.map((c, j) => [c.name, ...all.map((p, i) => val[j][i] === null ? null : {v: val[j][i], d: u === 'days' ? 0 : 1})])};
+  $('raNote').textContent = `${def}. TTM = last four quarters (annual view: the full year). Averages use the balance at the start and end of those twelve months. `
+    + (['ebm','nde'].includes(K) ? "Depreciation & amortisation is taken from the cash flow statement, so EBITDA is blank for companies that do not list it there (Amorepacific, d'Alba Global, Cosmecca Korea). " : '')
+    + (K === 'adr' ? "Advertising comes from the SG&A detail in each report's notes. " : '')
+    + (K === 'icov' ? 'Interest paid comes from the as-reported cash flow lines; blank where a company paid almost none. ' : '')
+    + 'Each period uses the figures in its own report.';
+}
+$('raM').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; st.raK = b.dataset.v; saveView(); renderRa(); });
+$('raChips').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const c = b.dataset.c; st.raCo = st.raCo.includes(c) ? st.raCo.filter(x => x !== c) : [...st.raCo, c]; saveView(); renderRa(); });
+$('raTable').addEventListener('click', e => { const tr = e.target.closest('tr.it'); if (!tr) return; const c = tr.dataset.c; st.raCo = st.raCo.includes(c) ? st.raCo.filter(x => x !== c) : [...st.raCo, c]; saveView(); renderRa(); });
+$('raTable').addEventListener('keydown', e => { const tr = e.target.closest('tr.it'); if (tr && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); tr.click(); } });
+
+/* valuation inputs for KRX (latest results filed by a given day) */
+const RA_LAG = p => { const y = +p.slice(0, 4); if (p.endsWith('FY') || p.endsWith('Q4')) return (y + 1) + '0331'; return y + ['0515','0814','1114'][+p.slice(5) - 1]; };
+function raFund(code, day){ // {np, eq, nd, nci, ebitda, div} in KRW bn for the latest quarter whose report was due by `day`
+  const co = DART.data && DART.data.companies.find(c => c.stock_code === code); if (!co) return null;
+  if (!co._qs) co._qs = Object.keys(co.periods).filter(p => /Q\d$/.test(p)).sort();
+  let p = null; for (let i = co._qs.length - 1; i >= 0; i--) if (RA_LAG(co._qs[i]) <= day){ p = co._qs[i]; break; }
+  if (!p) return null;
+  const d = co.periods[p]; let nd = isVal(co, p, 'b_netdebt');
+  if (nd === null && d.b_cash !== undefined){ // no borrowing lines this period: count as none if the last report that had them showed zero
+    const prev = co._qs.filter(x => x < p).reverse().find(x => co.periods[x].b_stdebt !== undefined || co.periods[x].b_ltdebt !== undefined);
+    if (prev && !(co.periods[prev].b_stdebt || 0) && !(co.periods[prev].b_ltdebt || 0)) nd = -d.b_cash - (d.b_stfin || 0);
+  }
+  return {p, np: raTtm(co, p, 'np'), eq: d.b_eqown ?? null, nd, nci: d.b_nci || 0, ebitda: raTtm(co, p, 'ebitda'), div: raTtm(co, p, 'c_div')};
+}
+function raMult(code, day, capKrw){ // PER, PBR, EV/EBITDA, dividend yield
+  const f = raFund(code, day), cap = capKrw ? capKrw / 1e9 : null; if (!f || !cap) return {per: null, pbr: null, eve: null, dy: null, f};
+  return {f, per: f.np > 0 ? cap / f.np : null, pbr: f.eq > 0 ? cap / f.eq : null,
+    eve: f.ebitda > 0 && f.nd !== null ? (cap + f.nd + f.nci) / f.ebitda : null, dy: f.div !== null ? -f.div / cap * 100 : null};
+}
+
 /* ---------- KRX: share prices (FSC 주식시세정보 / 지수시세정보 via data.go.kr) ---------- */
 // The Update button calls data.go.kr from this page with the data.go.kr key (same key as customs).
 // Only days after the last saved day are fetched. The result is kept in this browser (kx_cache) and,
@@ -1650,7 +1829,7 @@ const KX_PATH = 'data/krx.json', KX_START = '20200101';
 const kxEmpty = () => ({v: 1, at: 0, s: {}, i: {}});
 let KX = store.json('kx_cache', null); if (!KX || !KX.s) KX = kxEmpty();
 const kx = {busy: false, done: 0, total: 0, err: '', share: '', view: null, sig: '', bars: [], mas: {}, drag: null};
-Object.assign(st, {kC: '090430', kI: 'D', kR: '1Y', kU: 'kr', kFR: '1Y', kSort: ''}, Object.fromEntries(Object.entries(store.json('ch2_view', {})).filter(([k]) => /^k[A-Z]/.test(k))));
+Object.assign(st, {kC: '090430', kV: 'P', kI: 'D', kR: '1Y', kU: 'kr', kFR: '1Y', kSort: ''}, Object.fromEntries(Object.entries(store.json('ch2_view', {})).filter(([k]) => /^k[A-Z]/.test(k))));
 if (!st.kMa) st.kMa = {20: 1, 60: 1};
 if (!Array.isArray(st.kF)) st.kF = KX_COS.map(c => c.code);
 const kxDate = d => `${d.slice(0,4)}-${d.slice(4,6)}-${d.slice(6,8)}`;
@@ -1809,7 +1988,7 @@ function kxResetView(){
 }
 function kxPrice(){
   const seg = (key, opts) => { const el = document.querySelector(`.seg[data-s="${key}"]`); fix(key, opts.map(o => o[0])); el.innerHTML = segHtml(opts, st[key]); };
-  seg('kC', KX_COS.map(c => [c.code, c.k])); seg('kI', [['D','Daily'],['W','Weekly'],['M','Monthly']]); seg('kR', KX_RG.map(r => [r[0], r[0]])); seg('kU', [['kr','Red'],['us','Green']]);
+  seg('kC', KX_COS.map(c => [c.code, c.k])); seg('kV', [['P','Price'],['PER','PER band'],['PBR','PBR band']]); seg('kI', [['D','Daily'],['W','Weekly'],['M','Monthly']]); seg('kR', KX_RG.map(r => [r[0], r[0]])); seg('kU', [['kr','Red'],['us','Green']]);
   $('kMa').innerHTML = [5,20,60,120].map(n => `<button type="button" data-v="${n}" style="--c:${KX_MA[n]}" class="${st.kMa[n] ? 'on' : ''}">MA${n}</button>`).join('');
   kxUp();
   const co = kxCo(), r = kxDaily(co.code);
@@ -1822,8 +2001,34 @@ function kxPrice(){
   const hi = Math.max(...y.map(x => x[2] ?? x[4])), lo = Math.min(...y.map(x => x[3] ?? x[4])), v20 = r.slice(-20).filter(x => x[6] !== null), av = v20.length ? v20.reduce((s, x) => s + x[6], 0) / v20.length : null, ytd = kxRet(r, 'ytd');
   $('kStat').innerHTML = [['Mkt cap', L[7] ? 'KRW ' + kxFmt(L[7] / 1e9) + ' bn' : '–'], ['52W range', kxFmt(lo) + ' – ' + kxFmt(hi)],
     ['From 52W high', `<span class="${kxCls(L[4] / hi - 1)}">${kxPct((L[4] / hi - 1) * 100)}</span>`], ['YTD', `<span class="${kxCls(ytd)}">${kxPct(ytd)}</span>`],
-    ['Avg value 20D', av === null ? '–' : 'KRW ' + kxFmt(av / 1e9, 1) + ' bn']].map(([a, b]) => `<span>${a}<b>${b}</b></span>`).join('');
+    ['Avg value 20D', av === null ? '–' : 'KRW ' + kxFmt(av / 1e9, 1) + ' bn']].concat((m => [['PER', m.per === null ? '–' : m.per.toFixed(1) + 'x'], ['PBR', m.pbr === null ? '–' : m.pbr.toFixed(2) + 'x']])(raMult(co.code, L[0], L[7]))).map(([a, b]) => `<span>${a}<b>${b}</b></span>`).join('');
+  const band = st.kV !== 'P'; $('kFig').hidden = $('kPNote').hidden = band; $('kBW').hidden = !band;
+  ['kI','kU'].forEach(k => document.querySelector(`.seg[data-s="${k}"]`).parentElement.hidden = band);
+  if (band) return kxBand(co, r);
   kxCandle();
+}
+/* Price: PER / PBR band (price vs what it would be at constant multiples of trailing results) */
+function kxBand(co, r){
+  const kind = st.kV, days = (KX_RG.find(x => x[0] === st.kR) || KX_RG[3])[1], rows = r.slice(-Math.min(r.length, days)), raw = KX.s[co.code], off = raw.length - r.length;
+  const mult = rows.map((x, i) => { const m = raMult(co.code, x[0], raw[off + r.length - rows.length + i][7]); return kind === 'PER' ? m.per : m.pbr; });
+  const ok = mult.filter(v => v !== null && isFinite(v) && v > 0).sort((a, b) => a - b);
+  const lab = kind === 'PER' ? 'PER' : 'PBR', dp = kind === 'PER' ? 1 : 2;
+  if (ok.length < 20){ noData('kBFig', DART.data ? `Not enough ${lab} history for ${co.k} (needs DART results; ${lab} is blank when ${kind === 'PER' ? 'trailing profit is negative' : 'equity is not available'}).` : 'Loading DART data…'); $('kBLeg').innerHTML = ''; $('kBNote').textContent = ''; grids.kx = null; return; }
+  const q = f => ok[Math.min(ok.length - 1, Math.floor(f * (ok.length - 1)))], lo = q(.1), hi = q(.9);
+  const step = kxNice((hi - lo) / 4) || 1; let k0 = Math.floor(lo / step) * step; if (k0 <= 0) k0 = step;
+  const ks = []; for (let k = k0; ks.length < 5; k += step) ks.push(+k.toFixed(4)); while (ks.length > 3 && ks[ks.length - 2] > hi * 1.15) ks.pop();
+  const shade = ['#3d6fb6','#4f9a8a','#9a9a50','#b8804a','#b5566a'];
+  const top = Math.max(...rows.map(x => x[4])) * 2; // a band far above the price (profits briefly near zero) would flatten the chart, so it is cut off there
+  const lines = ks.map((k, j) => ({color: shade[j % 5], w: 1.2, k, v: rows.map((x, i) => { const b = mult[i] > 0 ? x[4] * k / mult[i] : null; return b !== null && b <= top ? b : null; })}));
+  const price = {color: 'var(--ink)', w: 2.2, v: rows.map(x => x[4])};
+  const cur = mult[mult.length - 1], avg = ok.reduce((a, b) => a + b, 0) / ok.length;
+  $('kBLeg').innerHTML = `<span><i class="ln" style="background:var(--ink)"></i>Close</span>` + lines.map(l => `<span><i class="ln" style="background:${l.color}"></i>${l.k.toFixed(dp)}x</span>`).join('')
+    + `<span class="sub" style="display:inline;margin:0 0 0 8px">${lab} now <b>${cur ? cur.toFixed(dp) + 'x' : '–'}</b> · ${st.kR} avg ${avg.toFixed(dp)}x · range ${ok[0].toFixed(dp)}–${ok[ok.length - 1].toFixed(dp)}x</span>`;
+  chart('kBFig', {labels: rows.map(x => kxDate(x[0])), stacks: [], lines: [...lines, price], yUnit: 'KRW', yFmt: t => t.toLocaleString('en-US'),
+    tipRows: i => [`Close ${kxFmt(rows[i][4])}`, `${lab} ${mult[i] ? mult[i].toFixed(dp) + 'x' : '–'}`, ...lines.slice().reverse().map(l => `${l.k.toFixed(dp)}x ${l.v[i] === null ? '–' : kxFmt(l.v[i])}`)]});
+  $('kBNote').textContent = `Each band = the price at which ${co.k} would trade at that ${lab}, using the latest ${kind === 'PER' ? 'trailing four-quarter net profit to owners' : 'equity to owners'} filed on DART by that day (results counted from 45 days after quarter end, 90 days after year end). Bands are spread over the ${lab} range of the period shown (10th to 90th percentile); a band more than twice the period's highest price is not drawn. Market cap of common shares; prices adjusted for share splits.`;
+  grids.kx = {src: 'KRX (FSC, data.go.kr); DART (FSS)', file: `KRX_${co.k}_${lab}_band_${st.kR}`, head: ['Date', 'Close (KRW)', `${lab} (x)`, ...lines.map(l => `${l.k.toFixed(dp)}x (KRW)`)],
+    rows: rows.map((x, i) => [kxDate(x[0]), {v: x[4], d: 0}, mult[i] ? {v: mult[i], d: dp} : null, ...lines.map(l => l.v[i] === null ? null : {v: l.v[i], d: 0})])};
 }
 function kxCandle(){
   const fig = $('kFig'), svg = fig.querySelector('svg'), tip = fig.querySelector('.tip'), W = fig.clientWidth, H = fig.clientHeight;
@@ -1923,18 +2128,20 @@ $('kFChips').onclick = e => { const b = e.target.closest('button'); if (!b || b.
 $('kFR').onclick = e => { const b = e.target.closest('button'); if (!b) return; st.kFR = b.dataset.v; saveView(); kxPerf(); };
 
 /* Snapshot */
-const KX_COLS = [['Close','KRW'],['1D','%'],['1W','%'],['1M','%'],['3M','%'],['YTD','%'],['1Y','%'],['Mkt cap','KRW bn'],['52W high','KRW'],['52W low','KRW']];
+const KX_COLS = [['Close','KRW'],['1D','%'],['1W','%'],['1M','%'],['3M','%'],['YTD','%'],['1Y','%'],['Mkt cap','KRW bn'],['52W high','KRW'],['52W low','KRW'],['PER','x, TTM'],['PBR','x'],['EV/EBITDA','x, TTM'],['Div yield','%, TTM']];
 function kxSnapRows(){
   return KX_COS.map(c => { const r = kxDaily(c.code); if (!r.length) return {c, v: KX_COLS.map(() => null)}; const L = r[r.length - 1], y = r.slice(-252);
-    return {c, v: [L[4], kxRet(r, 1), kxRet(r, 5), kxRet(r, 21), kxRet(r, 63), kxRet(r, 'ytd'), kxRet(r, 252), L[7] ? L[7] / 1e9 : null, Math.max(...y.map(x => x[2] ?? x[4])), Math.min(...y.map(x => x[3] ?? x[4]))]}; });
+    const m = raMult(c.code, L[0], L[7]);
+    return {c, v: [L[4], kxRet(r, 1), kxRet(r, 5), kxRet(r, 21), kxRet(r, 63), kxRet(r, 'ytd'), kxRet(r, 252), L[7] ? L[7] / 1e9 : null, Math.max(...y.map(x => x[2] ?? x[4])), Math.min(...y.map(x => x[3] ?? x[4])), m.per, m.pbr, m.eve, m.dy], f: m.f}; });
 }
 function kxSnap(){
   const rows = kxSnapRows(), j = st.kSort === '' ? -1 : +st.kSort; if (j >= 0) rows.sort((a, b) => (b.v[j] ?? -Infinity) - (a.v[j] ?? -Infinity));
   const last = KX_COS.map(c => kxLast(KX.s[c.code])).sort().pop();
   $('kSTable').innerHTML = `<thead><tr><th>Company</th>${KX_COLS.map((c, i) => `<th data-j="${i}" class="srt">${c[0]}${j === i ? ' ▾' : ''}<small>${c[1]}</small></th>`).join('')}</tr></thead><tbody>`
-    + rows.map(r => `<tr class="it" data-c="${r.c.code}" tabindex="0"><td>${esc(r.c.k)}</td>${r.v.map((v, i) => i >= 1 && i <= 6 ? `<td class="${kxCls(v)}">${kxPct(v)}</td>` : `<td>${kxFmt(v)}</td>`).join('')}</tr>`).join('') + '</tbody>';
+    + rows.map(r => `<tr class="it" data-c="${r.c.code}" tabindex="0"><td>${esc(r.c.k)}</td>${r.v.map((v, i) => i >= 1 && i <= 6 ? `<td class="${kxCls(v)}">${kxPct(v)}</td>` : i >= 10 ? `<td>${v === null ? '–' : v.toFixed(i === 11 ? 2 : 1) + (i === 13 ? '%' : 'x')}</td>` : `<td>${kxFmt(v)}</td>`).join('')}</tr>`).join('') + '</tbody>';
+  const fp = rows.map(r => r.f && r.f.p).filter(Boolean).sort(); $('kSNote').textContent = fp.length ? `Valuation uses the latest results on DART (${isLab(fp[fp.length - 1])}${fp[0] !== fp[fp.length - 1] ? `; ${isLab(fp[0])} for some` : ''}) and the closing market cap of common shares. PER = market cap / TTM net profit to owners; PBR = market cap / equity to owners; EV/EBITDA = (market cap + net debt + non-controlling interests) / TTM EBITDA, blank where D&A is not on the cash flow statement; dividend yield = TTM dividends paid / market cap. Blank PER = loss.` : '';
   grids.kx = {src: 'KRX (FSC, data.go.kr)', file: `KRX_snapshot_${last || ''}`, head: ['Company', ...KX_COLS.map(c => `${c[0]} (${c[1]})`)],
-    rows: rows.map(r => [r.c.k, ...r.v.map((v, i) => v === null ? null : {v, d: i >= 1 && i <= 6 ? 1 : i === 7 ? 0 : 0})])};
+    rows: rows.map(r => [r.c.k, ...r.v.map((v, i) => v === null ? null : {v, d: i >= 1 && i <= 6 || i >= 10 ? (i === 11 ? 2 : 1) : 0})])};
 }
 $('kSTable').addEventListener('click', e => { const th = e.target.closest('th[data-j]'); if (th){ st.kSort = st.kSort === th.dataset.j ? '' : th.dataset.j; saveView(); return kxSnap(); }
   const tr = e.target.closest('tr.it'); if (tr){ st.kC = tr.dataset.c; st.tab = 'kp'; st.last_krx = 'kp'; saveView(); render(); } });
