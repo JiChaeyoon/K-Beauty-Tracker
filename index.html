@@ -182,6 +182,7 @@ tbody tr:hover td{background:var(--hl)}
 .kchips button.on{color:var(--ink);border-color:var(--c)}
 #raTable td:first-child,#raTable th:first-child{position:sticky;left:0;background:var(--card);z-index:1;text-align:left;white-space:nowrap}#raTable tr.it{cursor:pointer}#raTable tr.it:hover td,#raTable tr.on td{background:linear-gradient(var(--hl),var(--hl)),var(--card)}#raTable tr.on td:first-child{box-shadow:inset 3px 0 0 var(--acc)}#raTable tr.g td{color:var(--mute);font-size:12px;padding-top:12px;border-bottom:0}#raFig{height:400px}.kchips button.on i{opacity:1}.kchips button:disabled{cursor:default}
 .tip .kt{width:auto;font-size:12px;color:#fff}.tip .kt td{padding:0 0 0 12px;border:0;text-align:right;background:none!important}.tip .kt td:first-child{padding:0;text-align:left;color:#aab}
+#mfBody.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:24px;align-items:start}@media(max-width:900px){#mfBody.two{grid-template-columns:minmax(0,1fr)}}#mfBody.two .kq{margin-top:0}#mfCoTable .rk{color:var(--mute);display:inline-block;min-width:28px}#mfCoTable small{color:var(--mute)}
 #mfCoTable tr.it{cursor:pointer}#mfCoTable tr.it:hover td,#mfCoTable tr.on td{background:linear-gradient(var(--hl),var(--hl)),var(--card)}#mfCoTable tr.on td:first-child{box-shadow:inset 3px 0 0 var(--acc)}#mfCoTable th{position:sticky;top:0;background:var(--card);z-index:1}#mfCoTable tr.g td{color:var(--mute);font-size:12px;padding-top:12px;text-align:left}
 #kSTable th.srt{cursor:pointer}#kSTable tr.it{cursor:pointer}
 </style>
@@ -200,7 +201,7 @@ tbody tr:hover td{background:var(--hl)}
     <span class="knote">Saved in this browser only</span>
     <div class="khelp" id="tokHelp" hidden>The GitHub token lets this page update Google Trends and DART (the DART key is saved, encrypted, as a GitHub secret) and share loaded customs data with other PCs. <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Create a token</a>: Repository access → Only select repositories → this repository; Permissions → Actions: Read and write, Contents: Read and write, and Secrets: Read and write (for the DART key). Then paste it above. GitHub shows the token only once; if you lost it, open the token on GitHub and press Regenerate token.</div>
   </section>
-  <div class="secs" id="secs"><button type="button" data-sec="trade">Exports / Imports</button><button type="button" data-sec="search">Google Search</button><button type="button" data-sec="dart">DART</button><button type="button" data-sec="krx">Stocks</button><button type="button" data-sec="mfds">식약처</button></div>
+  <div class="secs" id="secs"><button type="button" data-sec="trade">Exports / Imports</button><button type="button" data-sec="search">Google Search</button><button type="button" data-sec="dart">DART</button><button type="button" data-sec="krx">Stocks</button><button type="button" data-sec="mfds">MFDS</button></div>
   <section class="card" id="qCard">
     <div class="q">
       <div class="f" id="fHs">
@@ -451,22 +452,26 @@ tbody tr:hover td{background:var(--hl)}
       <div class="gthead"><span class="stat" id="mfStat"></span><span id="mfUpd" class="upd"></span></div>
       <div class="prog" id="mfProg" hidden><div></div></div>
       <div class="alert" id="mfAlert" hidden></div>
-      <div id="mfCo" hidden>
-        <div class="bar"><input id="mfCoIn" placeholder="Search company" autocomplete="off" style="width:260px;max-width:100%"></div>
-        <div class="scroll tall"><table id="mfCoTable"></table></div>
-        <div class="tools" style="margin-top:8px;padding-top:8px"><button class="btn sm" data-copy="mfc" type="button">Copy ranking</button><button class="btn sm" data-xlsx="mfc" type="button">Download ranking</button></div>
-      </div>
       <div class="bar" id="mfV"><div class="seg" data-s="mV"></div></div>
       <div class="bar"><div class="seg" data-s="mF"></div><div class="seg" data-s="mP"></div><span id="mfShareSeg" style="display:contents"><div class="seg" data-s="mS"></div></span></div>
-      <div class="kq" id="mfTtl"></div>
-      <div class="legend" id="mfLeg"></div>
-      <div class="fig" id="mfFig"><svg></svg><div class="nodata" hidden></div><div class="tip"></div></div>
+      <div id="mfBody">
+        <div id="mfCo" hidden>
+          <div class="bar"><div class="seg" data-s="mL"></div><input id="mfCoIn" placeholder="Search company" autocomplete="off" style="flex:1;min-width:140px;height:30px"></div>
+          <div class="scroll tall" style="max-height:430px"><table id="mfCoTable"></table></div>
+        </div>
+        <div id="mfMain">
+          <div class="kq" id="mfTtl"></div>
+          <div class="legend" id="mfLeg"></div>
+          <div class="fig" id="mfFig"><svg></svg><div class="nodata" hidden></div><div class="tip"></div></div>
+        </div>
+      </div>
       <div class="scroll" style="margin-top:14px"><table id="mfTable"></table></div>
       <button class="btn sm morebtn" id="mfMore" type="button" hidden></button>
       <div class="note" id="mfNote"></div>
       <div class="tools">
         <button class="btn sm" data-copy="mf" type="button">Copy data</button>
         <button class="btn sm" data-xlsx="mf" type="button">Download Excel</button>
+        <span id="mfRankTools" style="display:contents"><button class="btn sm" data-copy="mfc" type="button">Copy ranking</button><button class="btn sm" data-xlsx="mfc" type="button">Download ranking</button></span>
         <span class="src">Source: Ministry of Food and Drug Safety (data.go.kr)</span>
       </div>
     </div>
@@ -2221,7 +2226,7 @@ function mfClaim(ee, spf){
 const mfEmpty = () => ({v: 1, at: 0, f: null, r: null});
 let MF = store.json('mf_cache', null); if (!MF || MF.v !== 1) MF = mfEmpty();
 const mf = {busy: false, done: 0, total: 0, err: '', share: '', what: '', co: ''};
-Object.assign(st, {mV: 'claim', mF: 'Q', mP: '10Y', mS: 'n'}, Object.fromEntries(Object.entries(store.json('ch2_view', {})).filter(([k]) => /^m[A-Z]/.test(k))));
+Object.assign(st, {mV: 'claim', mF: 'Q', mP: '10Y', mS: 'n', mL: 'fol'}, Object.fromEntries(Object.entries(store.json('ch2_view', {})).filter(([k]) => /^m[A-Z]/.test(k))));
 const mfSave = () => { if (!store.set('mf_cache', JSON.stringify(MF))) store.del('mf_cache'); };
 const mfYm = d => /^\d{8}$/.test(d || '') ? d.slice(0, 6) : '';
 const mfMi = ym => (+ym.slice(0,4) - 2000) * 12 + +ym.slice(4,6) - 1, mfYmOf = i => `${2000 + Math.floor(i / 12)}${String(i % 12 + 1).padStart(2, '0')}`;
@@ -2381,7 +2386,7 @@ function mfHead(){
 
 /* one stacked chart + period table, shared by the three tabs */
 function mfDraw(o){ // o: {series, parts: [[name, colour]], unit, file, partial}
-  const S = o.series, share = st.mS === 'p' && o.parts.length > 1, ln = !share && st.mF !== 'M', tot = S.map(p => p.v.reduce((a, b) => a + b, 0));
+  const S = o.series, share = st.mS === 'p' && o.parts.length > 1, ln = !share && st.mF !== 'M' && !o.noLine, tot = S.map(p => p.v.reduce((a, b) => a + b, 0));
   const val = (p, i) => share ? (tot[S.indexOf(p)] ? p.v[i] / tot[S.indexOf(p)] * 100 : null) : p.v[i];
   const yoyOf = j => { const back = st.mF === 'Y' ? 1 : st.mF === 'Q' ? 4 : 12, b = tot[j - back]; return j >= back && b ? (tot[j] / b - 1) * 100 : null; };
   const labs = S.map((p, j) => p.lab + (j === S.length - 1 && o.partial ? '*' : ''));
@@ -2394,7 +2399,7 @@ function mfDraw(o){ // o: {series, parts: [[name, colour]], unit, file, partial}
   const idx = S.map((_, j) => j).reverse(), lim = st.more ? idx.length : 12, multi = o.parts.length > 1;
   $('mfTable').innerHTML = `<thead><tr><th>${{M: 'Month', Q: 'Quarter', Y: 'Year'}[st.mF]}</th>${o.parts.map(p => `<th>${esc(p[0])}<small>${share ? '%' : esc(o.unit)}</small></th>`).join('')}${multi ? `<th>Total<small>${esc(o.unit)}</small></th>` : ''}<th>YoY<small>total</small></th></tr></thead><tbody>`
     + idx.slice(0, lim).map(j => `<tr><td>${esc(labs[j])}</td>${o.parts.map((p, i) => `<td>${share ? (val(S[j], i) ?? 0).toFixed(1) : mfFmt(S[j].v[i])}</td>`).join('')}${multi ? `<td>${mfFmt(tot[j])}</td>` : ''}<td class="${cls(yoy[j])}">${fmtP(yoy[j])}</td></tr>`).join('') + '</tbody>';
-  $('mfMore').hidden = idx.length <= 12; $('mfMore').textContent = st.more ? 'Show less' : `Show all ${idx.length}`;
+  $('mfMore').hidden = idx.length <= 12 || st.tab === 'mc'; $('mfMore').textContent = st.more ? 'Show less' : `Show all ${idx.length}`;
   grids.mf = {src: 'Ministry of Food and Drug Safety (data.go.kr)', file: `${o.file}_${{M: 'monthly', Q: 'quarterly', Y: 'annual'}[st.mF]}${share ? '_share' : ''}`,
     head: [{M: 'Month', Q: 'Quarter', Y: 'Year'}[st.mF], ...o.parts.map(p => `${p[0]} (${share ? '%' : o.unit})`), ...(multi ? [`Total (${o.unit})`] : []), 'YoY % (total)'],
     rows: S.map((s, j) => [labs[j], ...o.parts.map((p, i) => share ? (val(s, i) === null ? null : {v: val(s, i), d: 1}) : {v: s.v[i], d: 0}), ...(multi ? [{v: tot[j], d: 0}] : []), pctCell(yoy[j])])};
@@ -2424,22 +2429,26 @@ function mfCoRank(){
 function mfCompany(){
   const rank = mfCoRank(), q = mf.co.trim().replace(/\s+/g, '').toLowerCase();
   if (!st.mC || !MF.r || !MF.r.co[st.mC]) st.mC = (rank[0] || {}).k || '';
-  const pos = new Map(rank.map((r, i) => [r.k, i + 1])), grp = t => ({g: t});
-  const shown = q ? rank.filter(r => r.name.replace(/\s+/g, '').toLowerCase().includes(q)).slice(0, 30) : [grp('Companies we follow'), ...rank.filter(r => r.listed), grp('Most reports, last 12 months'), ...rank.slice(0, 25)];
-  $('mfCoTable').innerHTML = `<thead><tr><th>Company</th><th>Last 12 months<small>products reported</small></th><th>Previous 12 months<small>products reported</small></th><th>YoY</th><th>Since 2008<small>products reported</small></th></tr></thead><tbody>`
-    + shown.map(r => r.g ? `<tr class="g"><td colspan="5">${esc(r.g)}</td></tr>` : `<tr class="it${r.k === st.mC ? ' on' : ''}" data-c="${esc(r.k)}" tabindex="0"><td><span style="color:var(--mute);display:inline-block;min-width:34px">${pos.get(r.k)}</span>${esc(r.name)}${r.listed ? ` <small style="color:var(--mute)">${esc(r.listed)}</small>` : ''}</td><td>${mfFmt(r.a)}</td><td>${mfFmt(r.b)}</td><td class="${cls(r.b ? (r.a / r.b - 1) * 100 : null)}">${r.b ? fmtP((r.a / r.b - 1) * 100) : '–'}</td><td>${mfFmt(r.t)}</td></tr>`).join('')
-    + (shown.length ? '' : `<tr><td colspan="5" style="text-align:left;color:var(--mute)">${MF.r ? 'No company matches.' : 'No data yet — press Update.'}</td></tr>`) + '</tbody>';
+  const pos = new Map(rank.map((r, i) => [r.k, i + 1]));
+  const shown = q ? rank.filter(r => r.name.replace(/\s+/g, '').toLowerCase().includes(q)).slice(0, 30) : st.mL === 'top' ? rank.slice(0, 30) : rank.filter(r => r.listed);
+  const nm = r => r.listed || r.name.replace(/^\(주\)|\(주\)$|^주식회사|주식회사$/g, '').trim();
+  $('mfCoTable').innerHTML = `<thead><tr><th>Company</th><th>Last 12M</th><th>YoY</th></tr></thead><tbody>`
+    + shown.map(r => `<tr class="it${r.k === st.mC ? ' on' : ''}" data-c="${esc(r.k)}" tabindex="0" title="${esc(r.name)}"><td><span class="rk">${pos.get(r.k)}</span>${esc(nm(r))}</td><td>${mfFmt(r.a)}</td><td class="${cls(r.b ? (r.a / r.b - 1) * 100 : null)}">${r.b ? fmtP((r.a / r.b - 1) * 100) : '–'}</td></tr>`).join('')
+    + (shown.length ? '' : `<tr><td colspan="3" style="text-align:left;color:var(--mute)">${MF.r ? 'No company matches.' : 'No data yet — press Update.'}</td></tr>`) + '</tbody>';
   grids.mfc = {src: 'Ministry of Food and Drug Safety (data.go.kr)', file: `MFDS_functional_by_company_to_${mfLastDay()}`, head: ['Company', 'Products reported, last 12 months', 'Products reported, previous 12 months', 'YoY %', 'Products reported since 2008'],
     rows: rank.map(r => [r.name, {v: r.a, d: 0}, {v: r.b, d: 0}, r.b ? {v: (r.a / r.b - 1) * 100, d: 1} : null, {v: r.t, d: 0}])};
   const c = MF.r && MF.r.co[st.mC], m = {}, ld = mfLastDay(); if (c) for (let j = 0; j < c[1].length; j += 2) m[mfYmOf(c[1][j])] = c[1][j + 1];
   const S = c ? mfSeries(mfMonths(MF.r.m, ld || '000000'), ym => [m[ym] || 0], 1) : [];
-  $('mfTtl').innerHTML = c ? `<h2>${esc(c[0])}</h2><span class="sub" style="margin:0">functional cosmetics products reported per ${mfPer()}</span>` : '';
-  $('mfNote').textContent = 'Counts functional cosmetics products (기능성화장품 보고품목) each company reported to MFDS: one report = one product claiming whitening, anti-wrinkle, sun protection, hair dye etc. that meets an MFDS-listed standard. Reports are filed by the brand owner (책임판매업자), so contract manufacturers such as Cosmax or Kolmar show few. Ranked by reports in the last 12 months to the latest report date (number on the left = rank). Click a row to chart it. * = period to date.';
-  mfDraw({series: S, parts: [['Reports', '#4c8dff']], unit: 'products', file: `MFDS_functional_${c ? c[0] : ''}`, partial: true});
+  const cr = rank.find(r => r.k === st.mC);
+  $('mfTtl').innerHTML = c ? `<h2>${esc(cr ? nm(cr) : c[0])}</h2><span class="sub" style="margin:0">functional cosmetics products reported per ${mfPer()}</span>` : '';
+  $('mfNote').textContent = 'Last 12M = functional cosmetics products (기능성화장품 보고) the company reported to MFDS in the 12 months to the latest report; one report = one product. Filed by the brand owner, so contract manufacturers (Cosmax, Kolmar) show few. Number = rank among all companies.';
+  mfDraw({series: S, parts: [['Products reported', '#4c8dff']], noLine: true, unit: 'products', file: `MFDS_functional_${c ? c[0] : ''}`, partial: true});
 }
 function renderMf(){
   mfHead();
-  $('mfV').hidden = st.tab !== 'ml'; $('mfShareSeg').hidden = st.tab === 'mc'; $('mfCo').hidden = st.tab !== 'mc';
+  const co = st.tab === 'mc'; $('mfV').hidden = st.tab !== 'ml'; $('mfShareSeg').hidden = co; $('mfCo').hidden = !co; $('mfBody').classList.toggle('two', co);
+  $('mfTable').parentElement.hidden = co; $('mfRankTools').hidden = co ? false : true; if (co) $('mfMore').hidden = true;
+  mfSeg('mL', [['fol', 'Companies we follow'], ['top', 'Top 30']]);
   mfSeg('mV', [['claim', 'By claim'], ['orig', 'Korea vs imported']]);
   mfSeg('mF', [['M', 'Monthly'], ['Q', 'Quarterly'], ['Y', 'Annual']]);
   mfSeg('mP', [['3Y', '3Y'], ['5Y', '5Y'], ['10Y', '10Y'], ['All', 'All']]);
