@@ -2393,7 +2393,14 @@ function mfDraw(o){ // o: {series, parts: [[name, colour]], unit, file, partial}
   const idx = S.map((_, j) => j).reverse(), lim = st.more ? idx.length : 12, multi = o.parts.length > 1;
   $('mfTable').innerHTML = `<thead><tr><th>${{M: 'Month', Q: 'Quarter', Y: 'Year'}[st.mF]}</th>${o.parts.map(p => `<th>${esc(p[0])}<small>${share ? '%' : esc(o.unit)}</small></th>`).join('')}${multi ? `<th>Total<small>${esc(o.unit)}</small></th>` : ''}<th>YoY<small>total</small></th></tr></thead><tbody>`
     + idx.slice(0, lim).map(j => `<tr><td>${esc(labs[j])}</td>${o.parts.map((p, i) => `<td>${share ? (val(S[j], i) ?? 0).toFixed(1) : mfFmt(S[j].v[i])}</td>`).join('')}${multi ? `<td>${mfFmt(tot[j])}</td>` : ''}<td class="${cls(yoy[j])}">${fmtP(yoy[j])}</td></tr>`).join('') + '</tbody>';
-  $('mfMore').hidden = idx.length <= 12; $('mfMore').textContent = st.more ? 'Show less' : `Show all ${idx.length}`;
+  if (o.wide){ // one company: periods across, latest on the right (8, or all with Show all)
+    const cols = S.map((_, j) => j).slice(st.more ? 0 : -8);
+    $('mfTable').innerHTML = `<thead><tr><th>${{M: 'Month', Q: 'Quarter', Y: 'Year'}[st.mF]}</th>${cols.map(j => `<th>${esc(labs[j])}</th>`).join('')}</tr></thead><tbody>`
+      + `<tr><td>Products reported</td>${cols.map(j => `<td>${mfFmt(tot[j])}</td>`).join('')}</tr><tr><td>YoY</td>${cols.map(j => `<td class="${cls(yoy[j])}">${fmtP(yoy[j])}</td>`).join('')}</tr></tbody>`;
+    $('mfMore').hidden = S.length <= 8; $('mfMore').textContent = st.more ? 'Show less' : `Show all ${S.length}`;
+  } else {
+    $('mfMore').hidden = idx.length <= 12; $('mfMore').textContent = st.more ? 'Show less' : `Show all ${idx.length}`;
+  }
   grids.mf = {src: 'Ministry of Food and Drug Safety (data.go.kr)', file: `${o.file}_${{M: 'monthly', Q: 'quarterly', Y: 'annual'}[st.mF]}${share ? '_share' : ''}`,
     head: [{M: 'Month', Q: 'Quarter', Y: 'Year'}[st.mF], ...o.parts.map(p => `${p[0]} (${share ? '%' : o.unit})`), ...(multi ? [`Total (${o.unit})`] : []), 'YoY % (total)'],
     rows: S.map((s, j) => [labs[j], ...o.parts.map((p, i) => share ? (val(s, i) === null ? null : {v: val(s, i), d: 1}) : {v: s.v[i], d: 0}), ...(multi ? [{v: tot[j], d: 0}] : []), pctCell(yoy[j])])};
@@ -2446,7 +2453,7 @@ function mfCompany(){
   const S = c ? mfSeries(mfMonths(MF.r.m, ld || '000000'), ym => [m[ym] || 0], 1) : [];
   $('mfTtl').innerHTML = c ? `<h2>${esc(c.name)}</h2><span class="sub" style="margin:0">functional cosmetics products reported per ${mfPer()}</span>` : '';
   $('mfNote').textContent = 'Counts functional cosmetics products (기능성화장품 보고품목) each company reported to MFDS: one report = one product claiming whitening, anti-wrinkle, sun protection, hair dye etc. that meets an MFDS-listed standard. Reports are filed by the brand owner (책임판매업자), so contract manufacturers such as Cosmax or Kolmar show few. Ranked by products reported in the last 12 months to the latest report date (number on the left = rank). Search covers all companies. Click a row to chart it. * = period to date.';
-  mfDraw({series: S, parts: [['Reports', '#4c8dff']], unit: 'products', file: `MFDS_functional_${c ? c.name : ''}`, partial: true});
+  mfDraw({series: S, parts: [['Reports', '#4c8dff']], wide: true, unit: 'products', file: `MFDS_functional_${c ? c.name : ''}`, partial: true});
 }
 function renderMf(){
   mfHead();
