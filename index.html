@@ -180,7 +180,7 @@ tbody tr:hover td{background:var(--hl)}
 .kchips button{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card2);color:var(--mute);font:inherit;font-size:13px;padding:5px 10px;border-radius:4px;cursor:pointer}
 .kchips button i{width:10px;height:10px;border-radius:2px;background:var(--c);opacity:.35}
 .kchips button.on{color:var(--ink);border-color:var(--c)}
-#raTable td:first-child,#raTable th:first-child{position:sticky;left:0;background:var(--card);z-index:1;text-align:left;white-space:nowrap}#raTable tr.it{cursor:pointer}#raTable tr.it:hover td{background:linear-gradient(var(--hl),var(--hl)),var(--card)}#raTable tr.off td{opacity:.45}#raTable i.dot{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:7px}#raFig{height:400px}.kchips button.on i{opacity:1}.kchips button:disabled{cursor:default}
+#raTable td:first-child,#raTable th:first-child{position:sticky;left:0;background:var(--card);z-index:1;text-align:left;white-space:nowrap}#raTable tr.it{cursor:pointer}#raTable tr.it:hover td,#raTable tr.on td{background:linear-gradient(var(--hl),var(--hl)),var(--card)}#raTable tr.on td:first-child{box-shadow:inset 3px 0 0 var(--acc)}#raTable tr.g td{color:var(--mute);font-size:12px;padding-top:12px;border-bottom:0}#raFig{height:400px}.kchips button.on i{opacity:1}.kchips button:disabled{cursor:default}
 .tip .kt{width:auto;font-size:12px;color:#fff}.tip .kt td{padding:0 0 0 12px;border:0;text-align:right;background:none!important}.tip .kt td:first-child{padding:0;text-align:left;color:#aab}
 #kSTable th.srt{cursor:pointer}#kSTable tr.it{cursor:pointer}
 </style>
@@ -373,11 +373,10 @@ tbody tr:hover td{background:var(--hl)}
       </div>
       </div>
       <div id="raW" hidden>
-        <div class="bar"><div class="seg" data-s="raG"></div></div>
-        <div class="bar"><div class="seg" id="raM"></div></div>
+        <div class="bar"><div class="seg" data-s="raC"></div></div>
         <div class="bar"><div class="seg" data-s="raF"></div><div class="seg" data-s="raP"></div></div>
         <div class="ishead"><h2 id="raTtl"></h2><span class="sub" id="raDef" style="display:inline;margin:0"></span></div>
-        <div class="bar" style="margin-top:12px"><div class="kchips" id="raChips"></div></div>
+        <div class="legend" id="raLeg"></div>
         <div class="fig" id="raFig"><div class="tip"></div></div>
         <div class="tools">
           <button class="btn sm" data-copy="rac" type="button">Copy data</button>
@@ -486,7 +485,7 @@ const sel = saved && Array.isArray(saved.hs) && Array.isArray(saved.cn) ? saved 
 let cache = store.json('ch2_cache', null);
 if (!cache || !cache.s) cache = {from: '', to: '', months: [], s: {}, names: {}, at: 0};
 let M = [];
-const st = Object.assign({tab:'trend', flow:'exp', cn:'ALL', hs:'3304', per:'3Y', freq:'M', unit:'mn', cby:'cn', cmode:'amt', cpickHs:'3304', cpickCn:'ALL', metric:'exp', dby:'hs', dpickCn:'ALL', dpickHs:'3304', order:'asc', isC:'Amorepacific', isF:'Q', isP:'All', isK:'rev', bsK:'b_assets', cfK:'c_cfo', isV:'S', isN:'en', raG:'prof', raK:'opm', raF:'Q', raP:'5Y'}, store.json('ch2_view', {}), {more:false});
+const st = Object.assign({tab:'trend', flow:'exp', cn:'ALL', hs:'3304', per:'3Y', freq:'M', unit:'mn', cby:'cn', cmode:'amt', cpickHs:'3304', cpickCn:'ALL', metric:'exp', dby:'hs', dpickCn:'ALL', dpickHs:'3304', order:'asc', isC:'Amorepacific', isF:'Q', isP:'All', isK:'rev', bsK:'b_assets', cfK:'c_cfo', isV:'S', isN:'en', raC:'cmp', raK:'roe', raF:'Q', raP:'5Y'}, store.json('ch2_view', {}), {more:false});
 const saveSel = () => { store.set('ch2_sel', JSON.stringify(sel)); store.set('ch2_custom', JSON.stringify(custom)); };
 const saveView = () => { const {more, ...v} = st; store.set('ch2_view', JSON.stringify(v)); };
 
@@ -1669,16 +1668,19 @@ $('isTable').addEventListener('keydown', e => { const tr = e.target.closest('tr.
 // Every ratio comes from data/dart.json (interest paid from data/dart_full.json). TTM = last four quarters
 // (annual view: the year itself). Balance-sheet averages = (start + end of those 12 months) / 2.
 const RA_CLR = ['#4c8dff','#f0a640','#c678dd','#5fc4d6','#ff7aa8','#9bd36a'];
-const RA_G = [['prof','Profitability'],['grow','Growth'],['eff','Efficiency'],['stab','Stability'],['cash','Cash flow']];
-// [key, label, group, unit, definition]
+const RA_G = [['dup','DuPont: ROE = net margin × asset turnover × equity multiplier'],['prof','Profitability'],['grow','Growth'],['eff','Efficiency'],['stab','Stability'],['cash','Cash flow']];
+// [key, label, group, unit, definition, decimals]
 const RA = [
+  ['roe','ROE','dup','%','TTM net profit to owners / average equity to owners'],
+  ['npt','Net margin, TTM','dup','%','TTM net profit to owners / TTM revenue'],
+  ['at','Asset turnover','dup','x','TTM revenue / average total assets',2],
+  ['em','Equity multiplier','dup','x','Average total assets / average equity to owners',2],
   ['gpm','Gross margin','prof','%','Gross profit / revenue'],
   ['opm','Operating margin','prof','%','Operating profit / revenue'],
   ['npm','Net margin','prof','%','Net profit to owners / revenue'],
   ['ebm','EBITDA margin','prof','%','(Operating profit + depreciation & amortisation) / revenue'],
   ['sgar','SG&A % of revenue','prof','%','SG&A / revenue'],
   ['adr','Advertising % of revenue','prof','%','Advertising & promotion (SG&A detail) / revenue'],
-  ['roe','ROE','prof','%','TTM net profit to owners / average equity to owners'],
   ['roa','ROA','prof','%','TTM net profit / average total assets'],
   ['roic','ROIC','prof','%','TTM operating profit × (1 − tax rate) / average (equity + net debt); tax rate = TTM tax / pre-tax profit, 22% when that is not meaningful'],
   ['revy','Revenue YoY','grow','%','Revenue vs the same period a year earlier'],
@@ -1695,7 +1697,7 @@ const RA = [
   ['icov','Interest coverage','stab','x','TTM operating profit / TTM interest paid (cash flow statement)'],
   ['fcfm','FCF margin','cash','%','(Operating cash flow − capex) / revenue'],
   ['ocfop','Operating cash flow / OP','cash','%','TTM operating cash flow / TTM operating profit']];
-const raDef = k => RA.find(r => r[0] === k) || RA[1];
+const raDef = k => RA.find(r => r[0] === k) || RA[0];
 const qShift = (p, n) => { let y = +p.slice(0, 4), q = +p.slice(5); q -= n; while (q < 1){ q += 4; y--; } return y + 'Q' + q; };
 // interest paid per period from the as-reported cash flow lines (sign differs by company)
 function raInt(co, p){
@@ -1713,7 +1715,15 @@ function raTtm(co, p, k){
   if (p.endsWith('FY')) return raFlow(co, p, k);
   let s = 0; for (let i = 0; i < 4; i++){ const v = raFlow(co, qShift(p, i), k); if (v === null) return null; s += v; } return s;
 }
-function raBal(co, p, k){ const v = isVal(co, p, k); return v; }
+function raNd(co, p){ // net debt; no borrowing lines this period count as none if the last report that had them showed zero
+  const d = co.periods[p]; if (!d) return null; let nd = isVal(co, p, 'b_netdebt');
+  if (nd === null && d.b_cash !== undefined){
+    const prev = Object.keys(co.periods).filter(x => x < p && x.slice(4) !== 'FY').sort().reverse().find(x => co.periods[x].b_stdebt !== undefined || co.periods[x].b_ltdebt !== undefined);
+    if (prev && !(co.periods[prev].b_stdebt || 0) && !(co.periods[prev].b_ltdebt || 0)) nd = -d.b_cash - (d.b_stfin || 0);
+  }
+  return nd;
+}
+function raBal(co, p, k){ return k === 'b_netdebt' ? raNd(co, p) : isVal(co, p, k); }
 function raAvg(co, p, k){ const a = raBal(co, p, k), b = raBal(co, isPrev(p), k); return a === null ? null : b === null ? a : (a + b) / 2; }
 const raDiv = (a, b, m = 1) => a === null || b === null || !b ? null : a / b * m;
 const raGrow = (a, b) => a === null || b === null || b <= 0 ? null : (a / b - 1) * 100;
@@ -1725,6 +1735,9 @@ function raVal(co, p, k){
     case 'ebm': return raDiv(f('ebitda'), f('rev'), 100);
     case 'adr': return raDiv(f('sga:adv'), f('rev'), 100);
     case 'roe': return raDiv(T('np'), raAvg(co, p, 'b_eqown'), 100);
+    case 'npt': return raDiv(T('np'), T('rev'), 100);
+    case 'at': return raDiv(T('rev'), raAvg(co, p, 'b_assets'));
+    case 'em': return raDiv(raAvg(co, p, 'b_assets'), raAvg(co, p, 'b_eqown'));
     case 'roa': return raDiv(T('np_all'), raAvg(co, p, 'b_assets'), 100);
     case 'roic': { const op = T('op'), pbt = T('pbt'), tx = T('tax'); let t = pbt > 0 && tx !== null ? tx / pbt : .22; if (t < 0 || t > .5) t = .22;
       const ic = raAvg(co, p, 'b_eq'), nd = raAvg(co, p, 'b_netdebt'); return op === null || ic === null || nd === null ? null : raDiv(op * (1 - t), ic + nd, 100); }
@@ -1738,55 +1751,51 @@ function raVal(co, p, k){
     case 'ccc': { const a = raVal(co, p, 'dio'), b = raVal(co, p, 'dso'), c = raVal(co, p, 'dpo'); return a === null || b === null || c === null ? null : a + b - c; }
     case 'le': return isVal(co, p, 'b_le');
     case 'cr': return isVal(co, p, 'b_cr');
-    case 'nde': { const e = T('ebitda'); return e > 0 ? raDiv(isVal(co, p, 'b_netdebt'), e) : null; }
+    case 'nde': { const e = T('ebitda'); return e > 0 ? raDiv(raNd(co, p), e) : null; }
     case 'icov': { const i = T('int'); return i > 0.05 ? raDiv(T('op'), i) : null; }
     case 'fcfm': return isVal(co, p, 'c_fcfm');
     case 'ocfop': { const o = T('op'); return o > 0 ? raDiv(T('c_cfo'), o, 100) : null; }
   }
   return null;
 }
-const raFmt = (v, u) => v === null || !isFinite(v) ? '' : u === 'days' ? Math.round(v).toLocaleString('en-US') : u === 'x' ? v.toFixed(1) + 'x' : v.toFixed(1) + '%';
+const raFmt = (v, u, dp = 1) => v === null || !isFinite(v) ? '' : u === 'days' ? Math.round(v).toLocaleString('en-US') : u === 'x' ? v.toFixed(dp) + 'x' : v.toFixed(dp) + '%';
 function renderRa(){
+  // one company: every ratio (rows) by period; Compare: every ratio (rows) by company, latest period. Click a row to chart it for all six.
   const D = DART.data, segS = (key, opts) => { const el = document.querySelector(`.seg[data-s="${key}"]`); fix(key, opts.map(o => o[0])); el.innerHTML = segHtml(opts, st[key]); };
   if (!D){ $('isStat').textContent = DART.err || 'Loading DART data…'; noData('raFig', DART.err || 'Loading…'); $('raTable').innerHTML = ''; grids.ra = grids.rac = null; return; }
   if (!FULL.data && !FULL.err && !FULL.busy) fullLoad(); // interest paid
-  segS('raG', RA_G); const inG = RA.filter(r => r[2] === st.raG); if (!inG.some(r => r[0] === st.raK)) st.raK = inG[0][0];
-  $('raM').innerHTML = segHtml(inG.map(r => [r[0], r[1]]), st.raK);
-  segS('raF', [['Q','Quarterly'],['A','Annual']]); segS('raP', [['3Y','3Y'],['5Y','5Y'],['10Y','10Y'],['All','All']]);
-  const [K, name, , u, def] = raDef(st.raK);
-  if (!Array.isArray(st.raCo)) st.raCo = D.companies.map(c => c.name);
-  $('raChips').innerHTML = D.companies.map((c, i) => `<button type="button" data-c="${esc(c.name)}" style="--c:${RA_CLR[i % 6]}" class="${st.raCo.includes(c.name) ? 'on' : ''}"><i></i>${esc(c.name)}</button>`).join('');
-  const all = [...new Set(D.companies.flatMap(c => Object.keys(c.periods)))].filter(p => st.raF === 'A' ? p.endsWith('FY') : /Q\d$/.test(p)).sort();
+  segS('raC', [['cmp','Compare all'], ...D.companies.map(c => [c.name, c.name])]); segS('raF', [['Q','Quarterly'],['A','Annual']]); segS('raP', [['3Y','3Y'],['5Y','5Y'],['10Y','10Y'],['All','All']]);
+  const cmp = st.raC === 'cmp', sel = D.companies.findIndex(c => c.name === st.raC);
+  const [K, name, , u, def, dp = 1] = raDef(st.raK), unitLab = u;
+  const all = [...new Set(D.companies.flatMap(c => Object.keys(c.periods)))].filter(p => st.raF === 'A' ? p.endsWith('FY') : /Q\d$/.test(p)).sort(), last = all[all.length - 1];
   const val = D.companies.map(c => all.map(p => raVal(c, p, K)));
   const nP = {'3Y': 3, '5Y': 5, '10Y': 10, All: 99}[st.raP] * (st.raF === 'A' ? 1 : 4);
-  let ix = all.map((_, i) => i).slice(-nP); while (ix.length && D.companies.every((c, j) => !st.raCo.includes(c.name) || val[j][ix[0]] === null)) ix.shift();
-  const last = all[all.length - 1];
+  let ix = all.map((_, i) => i).slice(-nP); while (ix.length && val.every(v => v[ix[0]] === null)) ix.shift();
   $('isStat').innerHTML = `<span>Last updated ${kstUtc(new Date(D.updated))}</span><span>Data to <b>${esc(isLab(last))}</b></span><span>Consolidated</span>`;
+  // chart: the clicked ratio for all six (the picked company drawn bold)
   $('raTtl').textContent = name; $('raDef').textContent = def;
-  const on = D.companies.map((c, j) => ({c, j})).filter(x => st.raCo.includes(x.c.name) && ix.some(i => val[x.j][i] !== null));
-  if (!ix.length || !on.length) noData('raFig', on.length ? 'No data for this ratio.' : 'Pick a company above.');
-  else chart('raFig', {labels: ix.map(i => isLab(all[i])), stacks: [], lines: on.map(x => ({color: RA_CLR[x.j % 6], v: ix.map(i => val[x.j][i]), w: 2})),
-    yUnit: u === 'x' ? 'x' : u, yFmt: t => t.toLocaleString('en-US', {maximumFractionDigits: Math.abs(t) < 10 ? 1 : 0}),
-    tipRows: k => on.map(x => [x.c.name, val[x.j][ix[k]]]).sort((a, b) => (b[1] ?? -Infinity) - (a[1] ?? -Infinity)).map(([n, v]) => `${n} ${v === null ? '–' : raFmt(v, u)}`)});
-  const unitLab = u === 'x' ? 'x' : u;
+  const on = D.companies.map((c, j) => ({c, j})).filter(x => ix.some(i => val[x.j][i] !== null));
+  $('raLeg').innerHTML = on.map(x => `<span style="${!cmp && x.j !== sel ? 'opacity:.55' : ''}"><i class="ln" style="background:${RA_CLR[x.j % 6]}"></i>${esc(x.c.name)}</span>`).join('');
+  if (!ix.length || !on.length) noData('raFig', 'No data for this ratio.');
+  else chart('raFig', {labels: ix.map(i => isLab(all[i])), stacks: [], lines: on.map(x => ({color: RA_CLR[x.j % 6] + (cmp || x.j === sel ? '' : '55'), v: ix.map(i => val[x.j][i]), w: cmp ? 2 : x.j === sel ? 3 : 1.4}))
+      .sort((a, b) => a.w - b.w),
+    yUnit: u, yFmt: t => t.toLocaleString('en-US', {maximumFractionDigits: Math.abs(t) < 10 ? 1 : 0}),
+    tipRows: k => on.map(x => [x.c.name, val[x.j][ix[k]]]).sort((a, b) => (b[1] ?? -Infinity) - (a[1] ?? -Infinity)).map(([n, v]) => `${n} ${v === null ? '–' : raFmt(v, u, dp)}`)});
   grids.rac = {src: 'DART (FSS)', file: `DART_ratio_${name}_${st.raF === 'A' ? 'annual' : 'quarterly'}`, head: [st.raF === 'A' ? 'Year' : 'Quarter', ...on.map(x => `${x.c.name} (${unitLab})`)],
-    rows: ix.map(i => [isLab(all[i]), ...on.map(x => val[x.j][i] === null ? null : {v: val[x.j][i], d: u === 'days' ? 0 : 1})])};
-  // table: companies × periods
-  $('raSub').textContent = `${name} (${unitLab}), oldest to newest. Click a company to show or hide it in the chart.`;
-  $('raTable').innerHTML = `<thead><tr><th>${esc(unitLab)}</th>${all.map(p => `<th>${esc(isLab(p))}</th>`).join('')}</tr></thead><tbody>`
-    + D.companies.map((c, j) => `<tr class="it ${st.raCo.includes(c.name) ? '' : 'off'}" data-c="${esc(c.name)}" tabindex="0"><td><i class="dot" style="background:${RA_CLR[j % 6]}"></i>${esc(c.name)}</td>${all.map((p, i) => { const x = val[j][i]; return `<td class="${x !== null && x < 0 ? 'neg' : ''}">${raFmt(x, u)}</td>`; }).join('')}</tr>`).join('') + '</tbody>';
-  const sc = $('raTable').parentElement; requestAnimationFrame(() => { sc.scrollLeft = sc.scrollWidth; });
-  grids.ra = {src: 'DART (FSS)', file: `DART_ratio_${name}_${st.raF === 'A' ? 'annual' : 'quarterly'}_table`, head: [unitLab, ...all.map(isLab)],
-    rows: D.companies.map((c, j) => [c.name, ...all.map((p, i) => val[j][i] === null ? null : {v: val[j][i], d: u === 'days' ? 0 : 1})])};
-  $('raNote').textContent = `${def}. TTM = last four quarters (annual view: the full year). Averages use the balance at the start and end of those twelve months. `
-    + (['ebm','nde'].includes(K) ? "Depreciation & amortisation is taken from the cash flow statement, so EBITDA is blank for companies that do not list it there (Amorepacific, d'Alba Global, Cosmecca Korea). " : '')
-    + (K === 'adr' ? "Advertising comes from the SG&A detail in each report's notes. " : '')
-    + (K === 'icov' ? 'Interest paid comes from the as-reported cash flow lines; blank where a company paid almost none. ' : '')
-    + 'Each period uses the figures in its own report.';
+    rows: ix.map(i => [isLab(all[i]), ...on.map(x => val[x.j][i] === null ? null : {v: val[x.j][i], d: u === 'days' ? 0 : dp})])};
+  // table: all ratios
+  const cols = cmp ? D.companies.map(c => ({h: c.name, f: r => raVal(c, last, r[0])})) : all.map(p => ({h: isLab(p), f: r => raVal(D.companies[sel], p, r[0])}));
+  const body = RA_G.map(([g, gl]) => `<tr class="g"><td>${esc(gl)}</td>${cols.map(() => '<td></td>').join('')}</tr>` + RA.filter(r => r[2] === g).map(r =>
+    `<tr class="it ${r[0] === K ? 'on' : ''}" data-k="${r[0]}" tabindex="0"><td title="${esc(r[4])}">${esc(r[1])}</td>${cols.map(c => { const x = c.f(r); return `<td class="${x !== null && x < 0 ? 'neg' : ''}">${raFmt(x, r[3], r[5] || 1)}</td>`; }).join('')}</tr>`).join('')).join('');
+  $('raTable').innerHTML = `<thead><tr><th>${cmp ? isLab(last) : esc(D.companies[sel].name)}</th>${cols.map(c => `<th>${esc(c.h)}</th>`).join('')}</tr></thead><tbody>${body}</tbody>`;
+  $('raSub').textContent = cmp ? `All ratios, ${isLab(last)}. Click a line to chart it.` : 'All ratios, oldest to newest. Click a line to chart it.';
+  const sc = $('raTable').parentElement; requestAnimationFrame(() => { sc.scrollLeft = cmp ? 0 : sc.scrollWidth; });
+  grids.ra = {src: 'DART (FSS)', file: `DART_ratios_${cmp ? 'compare_' + isLab(last) : D.companies[sel].name + '_' + (st.raF === 'A' ? 'annual' : 'quarterly')}`, head: [cmp ? isLab(last) : D.companies[sel].name, ...cols.map(c => c.h)],
+    rows: RA_G.flatMap(([g, gl]) => RA.filter(r => r[2] === g).map(r => [`${r[1]} (${r[3]})`, ...cols.map(c => { const x = c.f(r); return x === null || !isFinite(x) ? null : {v: x, d: r[3] === 'days' ? 0 : r[5] || 1}; })]))};
+  $('raNote').textContent = 'Hover a ratio name for its formula. TTM = last four quarters (annual view: the full year); averages use the balances at the start and end of those twelve months, so ROE = net margin × asset turnover × equity multiplier exactly. '
+    + "EBITDA uses depreciation & amortisation from the cash flow statement, so it is blank for companies that do not list it there (Amorepacific, d'Alba Global, Kolmar Korea, Cosmecca Korea). Advertising comes from the SG&A detail in each report's notes; interest paid from the cash flow lines. Each period uses the figures in its own report.";
 }
-$('raM').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; st.raK = b.dataset.v; saveView(); renderRa(); });
-$('raChips').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const c = b.dataset.c; st.raCo = st.raCo.includes(c) ? st.raCo.filter(x => x !== c) : [...st.raCo, c]; saveView(); renderRa(); });
-$('raTable').addEventListener('click', e => { const tr = e.target.closest('tr.it'); if (!tr) return; const c = tr.dataset.c; st.raCo = st.raCo.includes(c) ? st.raCo.filter(x => x !== c) : [...st.raCo, c]; saveView(); renderRa(); });
+$('raTable').addEventListener('click', e => { const tr = e.target.closest('tr.it'); if (!tr) return; st.raK = tr.dataset.k; saveView(); renderRa(); });
 $('raTable').addEventListener('keydown', e => { const tr = e.target.closest('tr.it'); if (tr && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); tr.click(); } });
 
 /* valuation inputs for KRX (latest results filed by a given day) */
@@ -1796,11 +1805,7 @@ function raFund(code, day){ // {np, eq, nd, nci, ebitda, div} in KRW bn for the 
   if (!co._qs) co._qs = Object.keys(co.periods).filter(p => /Q\d$/.test(p)).sort();
   let p = null; for (let i = co._qs.length - 1; i >= 0; i--) if (RA_LAG(co._qs[i]) <= day){ p = co._qs[i]; break; }
   if (!p) return null;
-  const d = co.periods[p]; let nd = isVal(co, p, 'b_netdebt');
-  if (nd === null && d.b_cash !== undefined){ // no borrowing lines this period: count as none if the last report that had them showed zero
-    const prev = co._qs.filter(x => x < p).reverse().find(x => co.periods[x].b_stdebt !== undefined || co.periods[x].b_ltdebt !== undefined);
-    if (prev && !(co.periods[prev].b_stdebt || 0) && !(co.periods[prev].b_ltdebt || 0)) nd = -d.b_cash - (d.b_stfin || 0);
-  }
+  const d = co.periods[p], nd = raNd(co, p);
   return {p, np: raTtm(co, p, 'np'), eq: d.b_eqown ?? null, nd, nci: d.b_nci || 0, ebitda: raTtm(co, p, 'ebitda'), div: raTtm(co, p, 'c_div')};
 }
 function raMult(code, day, capKrw){ // PER, PBR, EV/EBITDA, dividend yield
