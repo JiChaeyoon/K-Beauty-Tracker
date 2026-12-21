@@ -2034,7 +2034,8 @@ function kxPrice(){
     ['From 52W high', `<span class="${kxCls(L[4] / hi - 1)}">${kxPct((L[4] / hi - 1) * 100)}</span>`], ['YTD', `<span class="${kxCls(ytd)}">${kxPct(ytd)}</span>`],
     ['Avg value 20D', av === null ? '–' : 'KRW ' + kxFmt(av / 1e9, 1) + ' bn']].concat((m => [['PER', m.per === null ? '–' : m.per.toFixed(1) + 'x'], ['PBR', m.pbr === null ? '–' : m.pbr.toFixed(2) + 'x']])(raMult(co.code, L[0], L[7]))).map(([a, b]) => `<span>${a}<b>${b}</b></span>`).join('');
   const band = st.kV !== 'P'; $('kFig').hidden = $('kPNote').hidden = band; $('kBW').hidden = !band;
-  ['kI','kU'].forEach(k => document.querySelector(`.seg[data-s="${k}"]`).parentElement.hidden = band);
+  // the band chart is a daily line: hide only the candle controls (interval, moving averages, up colour), keep the period buttons
+  [document.querySelector('.seg[data-s="kI"]'), $('kMa'), document.querySelector('.kl2'), document.querySelector('.seg[data-s="kU"]')].forEach(el => { if (el) el.hidden = band; });
   if (band) return kxBand(co, r);
   kxCandle();
 }
