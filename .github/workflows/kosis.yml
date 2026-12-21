@@ -1,0 +1,34 @@
+name: Update KOSIS data
+
+on:
+  workflow_dispatch:   # Update button on the KOSIS section (or "Run workflow" on the Actions tab)
+
+permissions:
+  contents: write
+
+concurrency:
+  group: kosis
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download from KOSIS
+        env:
+          KOSIS_API_KEY: ${{ secrets.KOSIS_API_KEY }}
+        run: python scripts/fetch_kosis.py
+      - name: Save data/kosis.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/kosis.json
+          if git diff --cached --quiet; then echo "No change"; exit 0; fi
+          git commit -m "Update KOSIS data"
+          git pull --rebase origin "${GITHUB_REF_NAME}"
+          git push

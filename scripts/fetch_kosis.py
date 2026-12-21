@@ -1,0 +1,130 @@
+"""Download the KOSIS (Statistics Korea) cosmetics tables the site shows and write data/kosis.json.
+
+Run by .github/workflows/kosis.yml (Update button on the site). Needs the KOSIS Open API key in the
+environment variable KOSIS_API_KEY (repository secret). Standard library only.
+
+Tables (KOSIS orgId / tblId):
+  101 DT_1KE10071  Online shopping by sales channel and product group (monthly, KRW mn)
+  101 DT_1KE10081  Online cross-border direct sales by region / product group / duty-free (quarterly, KRW mn)
+  101 DT_1K41012   Retail sales index by product group, 2020=100 (monthly)
+  145 DT_145011_A001  Cosmetics manufacturers / responsible sellers / custom sellers (annual, MFDS)
+  145 DT_145011_A004  Production by responsible sellers: firms, items, value (annual, MFDS)
+  145 DT_145011_A005  Production of the top 10 responsible sellers, by rank (annual, MFDS)
+  145 DT_145011_A013  Production by product type (annual, MFDS, KRW 100 mn)
+"""
+import json, os, sys, time, urllib.parse, urllib.request
+from datetime import datetime, timezone
+
+KEY = os.environ.get('KOSIS_API_KEY', '').strip()
+OUT = os.environ.get('KOSIS_OUT', 'data/kosis.json')
+BASE = 'https://kosis.kr/openapi/'
+
+
+def call(path, **p):
+    p.update(apiKey=KEY, format='json', jsonVD='Y')
+    url = BASE + path + '?' + urllib.parse.urlencode(p)
+    last = None
+    for i in range(12):  # kosis.kr often resets connections; retry with a growing pause
+        try:
+            body = urllib.request.urlopen(url, timeout=120).read().decode('utf-8', 'replace')
+            d = json.loads(body)
+            if isinstance(d, dict) and d.get('err'):
+                raise RuntimeError(f"KOSIS error {d.get('err')}: {d.get('errMsg')}")
+            return d
+        except RuntimeError:
+            raise
+        except Exception as e:  # network / bad JSON
+            last = e
+            time.sleep(2 + i * 2)
+    raise RuntimeError(f'KOSIS did not answer ({p.get("tblId")}): {last}')
+
+
+def data(org, tbl, itm, prd, start, end, **objs):
+    rows = call('Param/statisticsParameterData.do', method='getList', orgId=org, tblId=tbl, itmId=itm,
+                prdSe=prd, startPrdDe=start, endPrdDe=end, **objs)
+    print(f'{tbl}: {len(rows)} rows', flush=True)
+    return rows
+
+
+def num(x):
+    try:
+        return float(x)
+    except (TypeError, ValueError):
+        return None
+
+
+def qkey(p):  # KOSIS quarters come as YYYY0Q
+    return f'{p[:4]}Q{p[-1]}'
+
+
+def main():
+    if not KEY:
+        sys.exit('KOSIS_API_KEY is not set (save the KOSIS key on the site, then press Update).')
+    now = datetime.now(timezone.utc)
+    y = now.year
+    out = {'v': 1, 'updated': now.strftime('%Y-%m-%dT%H:%M:%SZ')}
+
+    # 1. Online shopping: all goods + cosmetics, total / mobile / internet
+    on = {}
+    for r in data('101', 'DT_1KE10071', 'T20', 'M', '201701', f'{y}12', objL1='000 010', objL2='00 10 20'):
+        v = on.setdefault(r['PRD_DE'], [None] * 4)
+        i = {('000', '00'): 0, ('010', '00'): 1, ('010', '10'): 2, ('010', '20'): 3}.get((r['C1'], r['C2']))
+        if i is not None:
+            v[i] = num(r['DT'])
+    out['online'] = dict(sorted(on.items()))
+
+    # 2. Cross-border direct sales: cosmetics by region x (total, duty-free, other); all goods total
+    cb, names, allg = {}, {}, {}
+    for r in data('101', 'DT_1KE10081', 'T10', 'Q', '201401', f'{y}04', objL1='ALL', objL2='B00 B09', objL3='C0 C1 C2'):
+        q = qkey(r['PRD_DE'])
+        if r['C2'] == 'B00':
+            if r['C1'] == 'A0' and r['C3'] == 'C0':
+                allg[q] = num(r['DT'])
+            continue
+        names[r['C1']] = r['C1_NM']
+        v = cb.setdefault(q, {}).setdefault(r['C1'], [None] * 3)
+        v[['C0', 'C1', 'C2'].index(r['C3'])] = num(r['DT'])
+    out['cb'] = dict(sorted(cb.items()))
+    out['cb_all'] = dict(sorted(allg.items()))
+    out['cb_regions'] = names
+
+    # 3. Retail sales index: cosmetics (G33) and all retail (G0); value / volume / seasonally adjusted volume
+    rs = {}
+    for r in data('101', 'DT_1K41012', 'T1 T2 T3', 'M', '199501', f'{y}12', objL1='G0 G33'):
+        v = rs.setdefault(r['PRD_DE'], [None] * 6)
+        v[(0 if r['C1'] == 'G33' else 3) + ['T1', 'T2', 'T3'].index(r['ITM_ID'])] = num(r['DT'])
+    out['retail'] = dict(sorted(rs.items()))
+
+    # 4. MFDS cosmetics industry (annual)
+    m = {}
+    firms = {}
+    for r in data('145', 'DT_145011_A001', 'T001 T002 T003', 'Y', '2007', str(y), objL1='00'):
+        firms.setdefault(r['PRD_DE'], [None] * 3)[['T001', 'T002', 'T003'].index(r['ITM_ID'])] = num(r['DT'])
+    m['firms'] = dict(sorted(firms.items()))
+    prod = {}
+    for r in data('145', 'DT_145011_A004', 'T001 T002 T003', 'Y', '2007', str(y), objL1='ALL'):
+        prod.setdefault(r['PRD_DE'], [None] * 3)[['T001', 'T002', 'T003'].index(r['ITM_ID'])] = num(r['DT'])
+    m['prod'] = dict(sorted(prod.items()))
+    top = {}
+    for r in data('145', 'DT_145011_A005', 'T001', 'Y', '2007', str(y), objL1='ALL'):
+        k = r['C1']  # A00 = top-10 subtotal, A01..A10 = rank
+        top.setdefault(r['PRD_DE'], [None] * 11)[int(k[1:])] = num(r['DT'])
+    m['top10'] = dict(sorted(top.items()))
+    types, tnames = {}, {}
+    for r in data('145', 'DT_145011_A013', 'T001', 'Y', '2007', str(y), objL1='ALL'):
+        tnames[r['C1']] = r['C1_NM']
+        types.setdefault(r['PRD_DE'], {})[r['C1']] = num(r['DT'])
+    m['types'] = dict(sorted(types.items()))
+    m['type_names'] = dict(sorted(tnames.items()))
+    out['mfds'] = m
+
+    if not out['online'] or not out['cb'] or not out['retail'] or not m['prod']:
+        sys.exit('A table came back empty; keeping the old data file.')
+    os.makedirs(os.path.dirname(OUT) or '.', exist_ok=True)
+    with open(OUT, 'w', encoding='utf-8') as f:
+        json.dump(out, f, ensure_ascii=False, separators=(',', ':'))
+    print('Wrote', OUT, os.path.getsize(OUT), 'bytes')
+
+
+if __name__ == '__main__':
+    main()

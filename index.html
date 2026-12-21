@@ -83,7 +83,7 @@ input:focus{outline:2px solid var(--acc);outline-offset:-1px}
 .sugg .cd{margin-left:auto;font-family:Consolas,"Malgun Gothic",monospace;font-size:12px;color:var(--mute)}
 .sugg .empty{padding:8px 12px;color:var(--mute);font-size:12.5px}
 nav{border-bottom:1px solid var(--line);display:flex;gap:4px;margin-bottom:14px;overflow-x:auto;scrollbar-width:none}
-nav button{white-space:nowrap}
+nav button{white-space:nowrap;flex:none}
 nav button{border:0;background:none;padding:9px 14px;font:inherit;color:var(--mute);cursor:pointer;border-bottom:2px solid transparent}
 nav button:hover{color:var(--ink)}
 nav button.on{color:var(--acc);border-bottom-color:var(--acc);font-weight:600}
@@ -196,11 +196,12 @@ tbody tr:hover td{background:var(--hl)}
   <section class="card keys" id="keysCard">
     <div class="kf"><span class="kl">data.go.kr API key</span><span id="keyBox" class="kf"></span></div>
     <div class="kf"><span class="kl">DART API key</span><span id="dkeyBox" class="kf"></span></div>
+    <div class="kf"><span class="kl">KOSIS API key</span><span id="okeyBox" class="kf"></span></div>
     <div class="kf"><span class="kl">GitHub token</span><span id="tokBox" class="kf"></span></div>
     <span class="knote">Saved in this browser only</span>
-    <div class="khelp" id="tokHelp" hidden>The GitHub token lets this page update Google Trends and DART (the DART key is saved, encrypted, as a GitHub secret) and share loaded customs data with other PCs. <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Create a token</a>: Repository access → Only select repositories → this repository; Permissions → Actions: Read and write, Contents: Read and write, and Secrets: Read and write (for the DART key). Then paste it above. GitHub shows the token only once; if you lost it, open the token on GitHub and press Regenerate token.</div>
+    <div class="khelp" id="tokHelp" hidden>The GitHub token lets this page update Google Trends, DART and KOSIS (the DART and KOSIS keys are saved, encrypted, as GitHub secrets) and share loaded customs data with other PCs. <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Create a token</a>: Repository access → Only select repositories → this repository; Permissions → Actions: Read and write, Contents: Read and write, and Secrets: Read and write (for the DART and KOSIS keys). Then paste it above. GitHub shows the token only once; if you lost it, open the token on GitHub and press Regenerate token.</div>
   </section>
-  <div class="secs" id="secs"><button type="button" data-sec="trade">Exports / Imports</button><button type="button" data-sec="search">Google Search</button><button type="button" data-sec="dart">DART</button><button type="button" data-sec="krx">Stocks</button><button type="button" data-sec="mfds">MFDS</button></div>
+  <div class="secs" id="secs"><button type="button" data-sec="trade">Exports / Imports</button><button type="button" data-sec="search">Google Search</button><button type="button" data-sec="dart">DART</button><button type="button" data-sec="krx">Stocks</button><button type="button" data-sec="mfds">MFDS</button><button type="button" data-sec="kosis">KOSIS</button></div>
   <section class="card" id="qCard">
     <div class="q">
       <div class="f" id="fHs">
@@ -236,6 +237,7 @@ tbody tr:hover td{background:var(--hl)}
     <button data-tab="is" data-sec="dart" type="button">Income statement</button><button data-tab="bs" data-sec="dart" type="button">Balance sheet</button><button data-tab="cf" data-sec="dart" type="button">Cash flow</button><button data-tab="ra" data-sec="dart" type="button">Ratios</button>
     <button data-tab="kp" data-sec="krx" type="button">Price</button><button data-tab="kf" data-sec="krx" type="button">Performance</button><button data-tab="ks" data-sec="krx" type="button">Snapshot</button>
     <button data-tab="mn" data-sec="mfds" type="button">New registrations</button><button data-tab="ml" data-sec="mfds" type="button">Functional launches</button><button data-tab="mc" data-sec="mfds" type="button">By company</button>
+    <button data-tab="oo" data-sec="kosis" type="button">Online sales</button><button data-tab="ox" data-sec="kosis" type="button">Cross-border online</button><button data-tab="or" data-sec="kosis" type="button">Retail sales</button><button data-tab="oa" data-sec="kosis" type="button">Industry (annual)</button>
   </nav>
 
   <section id="v-trend" class="card">
@@ -471,6 +473,26 @@ tbody tr:hover td{background:var(--hl)}
       </div>
     </div>
   </section>
+  <section id="v-ko" hidden>
+    <div class="card">
+      <div class="run" id="koRun" hidden></div>
+      <div class="gthead"><span class="stat" id="koStat">Loading KOSIS data…</span><span id="koUpd" class="upd"></span></div>
+      <div class="bar" id="koBarA"><div class="seg" data-s="oA"></div></div>
+      <div class="bar" id="koBarC"><div class="seg" data-s="oC"></div><div class="seg" data-s="oI"></div></div>
+      <div class="bar" id="koBarF"><div class="seg" data-s="oF"></div><div class="seg" data-s="oP"></div><div class="seg" data-s="oS"></div></div>
+      <div class="kq" id="koTtl"></div>
+      <div class="legend" id="koLeg"></div>
+      <div class="fig" id="koFig"><svg></svg><div class="nodata" hidden></div><div class="tip"></div></div>
+      <div class="scroll" style="margin-top:14px"><table id="koTable"></table></div>
+      <button class="btn sm morebtn" id="koMore" type="button" hidden></button>
+      <div class="note" id="koNote"></div>
+      <div class="tools">
+        <button class="btn sm" data-copy="ko" type="button">Copy table</button>
+        <button class="btn sm" data-xlsx="ko" type="button">Download Excel</button>
+        <span class="src" id="koSrc">Source: Statistics Korea (KOSIS)</span>
+      </div>
+    </div>
+  </section>
 </main>
 <textarea id="copyOut" readonly aria-hidden="true" tabindex="-1"></textarea>
 <div class="toast" id="toast"></div>
@@ -653,7 +675,7 @@ function drawChart(id){
   const sums = L.map((_,i) => cfg.stacks.reduce((a,s) => a + Math.max(0, s.v[i] || 0), 0));
   const negs = L.map((_,i) => cfg.stacks.reduce((a,s) => a + Math.min(0, s.v[i] || 0), 0));
   const lvals = lines.flatMap(l => l.v.filter(v => v !== null && isFinite(v)));
-  const lo = Math.min(0, ...negs, ...lvals), hi = Math.max(0, ...sums, ...lvals);
+  const lo = cfg.noZero && lvals.length ? Math.min(...lvals) : Math.min(0, ...negs, ...lvals), hi = cfg.noZero && lvals.length ? Math.max(...lvals) : Math.max(0, ...sums, ...lvals); // noZero: index lines, axis need not start at 0
   // fixed top (Share % charts: 100%) unless something goes past it, e.g. a negative Rest of world
   const yt = cfg.yMax && lo >= 0 && hi <= cfg.yMax * 1.005 ? [0, .2, .4, .6, .8, 1].map(f => f * cfg.yMax) : niceTicks(lo, hi, H < 300 ? 4 : 5);
   const y0 = yt[0], y1 = yt[yt.length-1], Y = v => mt + ih - (v - y0) / (y1 - y0) * ih;
@@ -708,7 +730,7 @@ function drawChart(id){
   hit.onmouseleave = () => { tip.style.display = 'none'; cross.setAttribute('opacity', 0); };
 }
 const ro = new ResizeObserver(() => Object.keys(charts).forEach(drawChart));
-['tFig','cFig','gtFig','sxFig','isFig','raFig','kBFig','mfFig'].forEach(id => ro.observe($(id)));
+['tFig','cFig','gtFig','sxFig','isFig','raFig','kBFig','mfFig','koFig'].forEach(id => ro.observe($(id)));
 const yFmt = t => { const x = t / div(); return x.toLocaleString('en-US', {maximumFractionDigits: Math.abs(x) < 100 ? 1 : 0}); };
 const nod = () => M.length ? 'No data for this selection yet — press Load.' : 'Pick products and countries above, then press Load.';
 
@@ -2497,18 +2519,283 @@ $('mfMore').onclick = () => { st.more = !st.more; renderMf(); };
 $('mfCoTable').addEventListener('click', e => { const tr = e.target.closest('tr.it'); if (tr){ st.mC = tr.dataset.c; st.more = false; saveView(); mfCompany(); } });
 $('mfCoTable').addEventListener('keydown', e => { const tr = e.target.closest('tr.it'); if (tr && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); tr.click(); } });
 
+/* ---------- KOSIS section: online shopping, cross-border online sales, retail sales index, MFDS industry (annual) ---------- */
+// kosis.kr blocks calls from web pages, so (like DART) the Update button runs .github/workflows/kosis.yml, which reads the
+// repository secret KOSIS_API_KEY, fetches the tables (scripts/fetch_kosis.py) and commits data/kosis.json.
+const KO_TABS = ['oo','ox','or','oa'], KO_PATH = 'data/kosis.json';
+const KO_SRC = 'Statistics Korea (KOSIS)', KO_SRC_MF = 'Ministry of Food and Drug Safety (Cosmetics industry statistics, via KOSIS)';
+let KO = {data: null, err: ''};
+Object.assign(st, {oF: 'M', oG: 'Q', oP: '5Y', oS: 'n', oC: 'all', oI: 'T1', oA: 'prod'}, Object.fromEntries(Object.entries(store.json('ch2_view', {})).filter(([k]) => /^o[A-Z]/.test(k))));
+const OKEY = {box: 'okeyBox', k: 'kosis_key', ph: 'KOSIS Open API key', empty: 'Paste your KOSIS key first', done: 'KOSIS key saved in this browser',
+  after: () => secretPush('kosis_key', 'KOSIS_API_KEY', 'KOSIS').then(() => toast('KOSIS key saved'), e => toast(e.message))};
+async function secretPush(storeKey, name, label){ // same as dartKeyPush, for any key
+  const key = store.get(storeKey); if (!key) return;
+  if (!ghTok()){ tokOpen(); throw new Error(`Add the GitHub token too, so the ${label} key can be used for updates`); }
+  const no = `Could not save the ${label} key in GitHub: the token needs Secrets: Read and write. Open the token on GitHub, press Edit, add it, then try again.`;
+  let r = await ghFetch('/actions/secrets/public-key'); if (!r.ok) throw new Error(r.status === 401 ? authMsg(r) : no);
+  const pk = await r.json(), b64u = u8 => btoa(String.fromCharCode(...u8));
+  const enc = sealBox(new TextEncoder().encode(key), Uint8Array.from(atob(pk.key), ch => ch.charCodeAt(0)));
+  r = await ghFetch(`/actions/secrets/${name}`, {method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({encrypted_value: b64u(enc), key_id: pk.key_id})});
+  if (r.status !== 201 && r.status !== 204) throw new Error(r.status === 401 ? authMsg(r) : no);
+}
+async function koLoad(){
+  try { const r = await fetch(KO_PATH, {cache: 'no-cache'}); if (!r.ok) throw new Error(r.status === 404 ? '' : `HTTP ${r.status}`); KO.data = await r.json(); KO.err = ''; }
+  catch(e){ KO.err = e.message; }
+  if (KO_TABS.includes(st.tab)) renderKo();
+}
+
+/* Update button: same flow as DART */
+const oupd = {state: 'idle', run: null, msg: '', timer: 0, tick: 0};
+async function oLatestRun(){
+  const r = await ghFetch('/actions/workflows/kosis.yml/runs?per_page=1');
+  if (!r.ok) throw new Error(authMsg(r));
+  return (await r.json()).workflow_runs[0] || null;
+}
+function oupdView(){
+  const el = $('koUpd'), rb = $('koRun'); if (!el) return;
+  clearInterval(oupd.tick);
+  if (oupd.state === 'running'){
+    const r = oupd.run, t0 = new Date(r.run_started_at || r.created_at).getTime(), q = ['queued','waiting','pending'].includes(r.status);
+    rb.hidden = false;
+    rb.innerHTML = `<span class="spin"></span><div style="flex:1;min-width:220px"><div class="rt">${q ? 'KOSIS update is about to start…' : 'Updating KOSIS data…'}</div>`
+      + `<div class="rs">Started ${kstUtc(t0).replace(/<\/?b>/g, '')} · usually 2–5 min · showing the previous data until it finishes</div><div class="rb"><i id="koRunBar"></i></div></div>`
+      + `<a class="link" href="${esc(r.html_url)}" target="_blank" rel="noopener">Progress ↗</a>`;
+    const bar = () => { const b = $('koRunBar'); if (b) b.style.width = Math.min(95, Math.max(3, (Date.now() - t0) / 2400)).toFixed(1) + '%'; };
+    bar(); oupd.tick = setInterval(bar, 5000);
+    el.innerHTML = '<button class="btn sm" type="button" disabled>Updating…</button>';
+    return;
+  }
+  rb.hidden = true; rb.innerHTML = '';
+  el.innerHTML = (oupd.msg ? `<span style="color:var(--yoy)">${oupd.msg}</span>` : '') + '<button class="btn go" id="koUpdBtn" type="button" style="height:32px;padding:0 18px">Update</button>';
+  $('koUpdBtn').onclick = oupdStart;
+}
+async function oupdStart(){
+  if (!store.get('kosis_key')){ oupd.msg = 'Add the KOSIS API key at the top first.'; oupdView(); OKEY.edit = true; keyBox(OKEY); $('keysCard').scrollIntoView({block: 'nearest'}); return; }
+  if (!ghTok()) return tokOpen();
+  oupd.msg = ''; $('koUpdBtn').disabled = true;
+  try {
+    const before = await oLatestRun();
+    if (before && before.status !== 'completed'){ oupd.run = before; oupd.state = 'running'; oupdView(); return oupdPoll(); }
+    await secretPush('kosis_key', 'KOSIS_API_KEY', 'KOSIS');
+    const r = await ghFetch('/actions/workflows/kosis.yml/dispatches', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ref: 'main'})});
+    if (r.status !== 204) throw new Error(authMsg(r));
+    for (let k = 0; k < 10; k++){
+      await new Promise(res => setTimeout(res, 3000));
+      const run = await oLatestRun();
+      if (run && (!before || run.id !== before.id)){ oupd.run = run; oupd.state = 'running'; oupdView(); toast('Update started'); return oupdPoll(); }
+    }
+    throw new Error('The update did not start. Try again in a minute.');
+  } catch(e){ oupd.state = 'idle'; oupd.msg = esc(e.message === 'Failed to fetch' ? 'Could not reach GitHub from this network.' : e.message); oupdView(); }
+}
+async function oupdPoll(){
+  clearTimeout(oupd.timer);
+  try {
+    const r = await ghFetch(`/actions/runs/${oupd.run.id}`);
+    if (!r.ok) throw new Error(authMsg(r));
+    const run = await r.json(); oupd.run = run;
+    if (run.status !== 'completed'){ oupdView(); oupd.timer = setTimeout(oupdPoll, 15000); return; }
+    oupd.state = 'idle';
+    if (run.conclusion === 'success'){
+      const f = await ghFetch(`/contents/${KO_PATH}?ref=main`, {headers: {Accept: 'application/vnd.github.raw+json'}});
+      if (f.ok){ KO.data = await f.json(); KO.err = ''; render(); }
+      oupd.msg = ''; toast('KOSIS data updated');
+    } else oupd.msg = `Update failed (check the KOSIS API key at the top). <a href="${esc(run.html_url)}" target="_blank" rel="noopener" style="color:var(--acc)">Details</a>`;
+  } catch(e){ oupd.state = 'idle'; oupd.msg = esc(e.message); }
+  oupdView();
+}
+async function oupdResume(){
+  if (!ghTok()) return;
+  try { const run = await oLatestRun(); if (run && run.status !== 'completed'){ oupd.run = run; oupd.state = 'running'; oupdView(); oupdPoll(); } } catch(e){}
+}
+
+/* helpers */
+const koQ = ym => `${Math.ceil(+ym.slice(4, 6) / 3)}Q${ym.slice(2, 4)}`;               // 202610 -> 4Q26
+const koQk = q => `${q.slice(-1)}Q${q.slice(2, 4)}`;                                    // 2026Q3 -> 3Q26
+const koYm = ym => `${ym.slice(0, 4)}-${ym.slice(4, 6)}`;
+const koN = (v, d = 0) => v === null || v === undefined || !isFinite(v) ? '–' : v.toLocaleString('en-US', {minimumFractionDigits: d, maximumFractionDigits: d});
+const koC = (v, d = 1) => v === null || v === undefined || !isFinite(v) ? null : {v, d};
+const koF = () => st.tab === 'ox' ? st.oG : st.oF;
+const koPer = () => ({M: 'month', Q: 'quarter', Y: 'year'})[koF()];
+// group monthly (or quarterly) rows into the chosen frequency; how = 'sum' | 'avg'; returns [{lab, v[], n, part}] for the whole series
+function koGroup(keys, get, width, how, perYear){
+  const out = []; let cur = null;
+  for (const k of keys){
+    const q = k.includes('Q'), y = k.slice(0, 4);
+    const lab = koF() === 'Y' ? y : koF() === 'Q' ? (q ? koQk(k) : koQ(k)) : koYm(k);
+    if (!cur || cur.lab !== lab){ cur = {lab, s: new Array(width).fill(0), c: new Array(width).fill(0), n: 0}; out.push(cur); }
+    get(k).forEach((x, i) => { if (x !== null && x !== undefined && isFinite(x)){ cur.s[i] += x; cur.c[i]++; } }); cur.n++;
+  }
+  const need = koF() === 'Y' ? perYear : koF() === 'Q' ? perYear / 4 : 1;
+  out.forEach(p => { p.v = p.s.map((x, i) => p.c[i] ? (how === 'avg' ? x / p.c[i] : x) : null); p.part = p.n < need; });
+  return out; // callers slice to the chosen period after working out YoY on the full series
+}
+const koBack = () => koF() === 'Y' ? 1 : koF() === 'Q' ? 4 : 12;
+// YoY needs the full series (before slicing), so compute on all periods and look up by label
+function koYoY(all, f){ const back = koBack(), m = new Map(); all.forEach((p, j) => { const b = all[j - back]; const a = f(p), c = b ? f(b) : null; m.set(p.lab, !p.part && b && !b.part && a !== null && c ? (a / c - 1) * 100 : null); }); return m; }
+function koSeg(key, opts){ const el = document.querySelector(`.seg[data-s="${key}"]`); fix(key, opts.map(o => o[0])); el.innerHTML = segHtml(opts, st[key]); }
+const koLab = S => S.map(p => p.lab + (p.part ? '*' : ''));
+function koTable(head, rows, lim){ // rows newest first
+  const n = rows.length, show = st.more ? n : Math.min(n, lim || 12);
+  $('koTable').innerHTML = `<thead><tr>${head.map((h, i) => `<th>${i ? h[0] + (h[1] ? `<small>${esc(h[1])}</small>` : '') : h[0]}</th>`).join('')}</tr></thead><tbody>`
+    + rows.slice(0, show).map(r => `<tr>${r.map((c, i) => i ? `<td class="${c.c || ''}">${c.t}</td>` : `<td>${esc(c)}</td>`).join('')}</tr>`).join('') + '</tbody>';
+  $('koMore').hidden = n <= (lim || 12); $('koMore').textContent = st.more ? 'Show less' : `Show all ${n}`;
+}
+const tdN = (v, d = 0) => ({t: koN(v, d)}), tdP = p => ({t: fmtP(p), c: cls(p)});
+const koNone = msg => { noData('koFig', msg); $('koTable').innerHTML = ''; $('koMore').hidden = true; $('koLeg').innerHTML = ''; grids.ko = null; };
+function koHead(){
+  const D = KO.data, on = D && Object.keys(D.online || {}).pop(), cb = D && Object.keys(D.cb || {}).pop(), rs = D && Object.keys(D.retail || {}).pop(), mf = D && Object.keys((D.mfds || {}).prod || {}).pop();
+  $('koStat').innerHTML = D ? `<span>Last updated ${kstUtc(D.updated)}</span><span>Data to <b>${st.tab === 'ox' ? koQk(cb) : st.tab === 'oa' ? mf : koYm(st.tab === 'or' ? rs : on)}</b></span>`
+    : KO.err ? `<span style="color:var(--yoy)">Could not read KOSIS data (${esc(KO.err)}).</span>` : '<span>No KOSIS data yet. Add the KOSIS API key at the top, then press Update (takes 2–5 minutes).</span>';
+  oupdView();
+}
+
+/* Online sales of cosmetics: mobile vs PC */
+function koOnline(){
+  const O = KO.data.online, keys = Object.keys(O).filter(k => O[k][1] !== null), share = st.oS === 'p';
+  const all = koGroup(keys, k => O[k], 4, 'sum', 12), S = all.slice(-koKeep());
+  const yoy = koYoY(all, p => p.v[1]), labs = koLab(S), bn = v => v === null ? null : v / 1000;
+  const mob = p => p.v[1] ? p.v[2] / p.v[1] * 100 : null, ofAll = p => p.v[0] ? p.v[1] / p.v[0] * 100 : null;
+  $('koTtl').innerHTML = `<h2>Online sales of cosmetics per ${koPer()}</h2><span class="sub" style="margin:0">transaction value, KRW bn · mobile vs PC</span>`;
+  const parts = [['Mobile', '#4c8dff'], ['PC (internet)', '#f0a640']];
+  $('koLeg').innerHTML = parts.map(p => `<span><i style="background:${p[1]}"></i>${p[0]}</span>`).join('') + (share ? '' : '<span><i class="ln" style="background:var(--mute)"></i>YoY % (total)</span>');
+  chart('koFig', {labels: labs, stacks: parts.map((p, i) => ({color: p[1], v: S.map(s => share ? (s.v[1] ? s.v[2 + i] / s.v[1] * 100 : null) : bn(s.v[2 + i]))})),
+    line: share ? null : {color: 'var(--mute)', v: S.map(s => yoy.get(s.lab))}, yUnit: share ? '%' : 'KRW bn', yMax: share ? 100 : 0,
+    yFmt: t => t.toLocaleString('en-US', {maximumFractionDigits: 0}),
+    tipRows: j => [`Mobile: ${koN(bn(S[j].v[2]), 1)} (${koN(mob(S[j]), 1)}%)`, `PC: ${koN(bn(S[j].v[3]), 1)}`, `Total: ${koN(bn(S[j].v[1]), 1)}`, `YoY ${fmtP(yoy.get(S[j].lab))}`, `Share of all online sales: ${koN(ofAll(S[j]), 1)}%`]});
+  const head = [[{M: 'Month', Q: 'Quarter', Y: 'Year'}[koF()]], ['Mobile', 'KRW bn'], ['PC (internet)', 'KRW bn'], ['Total', 'KRW bn'], ['YoY', 'total'], ['Mobile share', '%'], ['Share of all online', '%']];
+  const idx = S.map((_, j) => j).reverse();
+  koTable(head, idx.map(j => [labs[j], tdN(bn(S[j].v[2]), 1), tdN(bn(S[j].v[3]), 1), tdN(bn(S[j].v[1]), 1), tdP(yoy.get(S[j].lab)), tdN(mob(S[j]), 1), tdN(ofAll(S[j]), 1)]));
+  grids.ko = {src: KO_SRC, file: `KOSIS_online_cosmetics_${{M: 'monthly', Q: 'quarterly', Y: 'annual'}[koF()]}`,
+    head: [head[0][0], 'Mobile (KRW bn)', 'PC (internet) (KRW bn)', 'Total (KRW bn)', 'YoY % (total)', 'Mobile share %', 'Share of all online sales %'],
+    rows: S.map((s, j) => [labs[j], koC(bn(s.v[2])), koC(bn(s.v[3])), koC(bn(s.v[1])), pctCell(yoy.get(s.lab) ?? null), koC(mob(s)), koC(ofAll(s))])};
+  $('koNote').textContent = 'Online shopping transaction value (온라인쇼핑동향) for the product group cosmetics (화장품), split by where the order was placed: mobile app/web (모바일쇼핑) vs PC (인터넷쇼핑). Domestic online sales only; cross-border sales to buyers abroad are on the next tab. Monthly series starts in 2017 (current classification). The latest months are preliminary and revised the next month. * = period to date (no YoY until the period is complete).';
+}
+const koKeep = () => ({All: 1e9, '10Y': 10, '5Y': 5, '3Y': 3}[st.oP] * (koF() === 'Y' ? 1 : koF() === 'Q' ? 4 : 12));
+
+/* Cross-border online (direct sales to buyers abroad), quarterly */
+const KO_REG = [['A2', 'China', '#e5534b'], ['A1', 'United States', '#4c8dff'], ['A3', 'Japan', '#f0a640'], ['A4', 'ASEAN', '#4cc38a'], ['A532', 'EU + UK', '#c678dd']];
+function koCross(){
+  const C = KO.data.cb, ch = {all: 0, df: 1, ex: 2}[st.oC], share = st.oS === 'p', keys = Object.keys(C);
+  const vec = q => { const r = C[q], g = c => r[c] ? r[c][ch] : null, tot = g('A0'), parts = KO_REG.map(x => g(x[0]));
+    return [...parts, tot === null ? null : tot - parts.reduce((a, b) => a + (b || 0), 0), tot, r.A0 ? r.A0[1] : null, (KO.data.cb_all || {})[q] ?? null]; };
+  const all = koGroup(keys, vec, KO_REG.length + 4, 'sum', 4), S = all.slice(-koKeep()), n = KO_REG.length;
+  const yoy = koYoY(all, p => p.v[n + 1]), labs = koLab(S), bn = v => v === null ? null : v / 1000;
+  const parts = [...KO_REG.map(x => [x[1], x[2]]), ['Other', '#7f8898']];
+  const chN = {all: '', df: ' · duty-free shops only', ex: ' · excluding duty-free shops'}[st.oC];
+  $('koTtl').innerHTML = `<h2>Cross-border online sales of cosmetics per ${koPer()}</h2><span class="sub" style="margin:0">sales to buyers abroad by region, KRW bn${chN}</span>`;
+  $('koLeg').innerHTML = parts.map(p => `<span><i style="background:${p[1]}"></i>${p[0]}</span>`).join('') + (share ? '' : '<span><i class="ln" style="background:var(--mute)"></i>YoY % (total)</span>');
+  const val = (s, i) => share ? (s.v[n + 1] ? s.v[i] / s.v[n + 1] * 100 : null) : bn(s.v[i]);
+  chart('koFig', {labels: labs, stacks: parts.map((p, i) => ({color: p[1], v: S.map(s => val(s, i))})), line: share ? null : {color: 'var(--mute)', v: S.map(s => yoy.get(s.lab))},
+    yUnit: share ? '%' : 'KRW bn', yMax: share ? 100 : 0, yFmt: t => t.toLocaleString('en-US', {maximumFractionDigits: 0}),
+    tipRows: j => [...parts.map((p, i) => `${p[0]}: ${share ? koN(val(S[j], i), 1) + '%' : koN(bn(S[j].v[i]), 1)}`).reverse(), `Total: ${koN(bn(S[j].v[n + 1]), 1)}`, `YoY ${fmtP(yoy.get(S[j].lab))}`]});
+  const dfs = s => st.oC === 'all' && s.v[n + 1] ? s.v[n + 2] / s.v[n + 1] * 100 : null, ofAll = s => st.oC === 'all' && s.v[n + 3] ? s.v[n + 1] / s.v[n + 3] * 100 : null;
+  const head = [[{Q: 'Quarter', Y: 'Year'}[koF()]], ...parts.map(p => [p[0], share ? '%' : 'KRW bn']), ['Total', 'KRW bn'], ['YoY', 'total'], ...(st.oC === 'all' ? [['Duty-free shops', '% of total'], ['Cosmetics share', '% of all goods']] : [])];
+  const idx = S.map((_, j) => j).reverse();
+  koTable(head, idx.map(j => [labs[j], ...parts.map((_, i) => share ? tdN(val(S[j], i), 1) : tdN(bn(S[j].v[i]), 1)), tdN(bn(S[j].v[n + 1]), 1), tdP(yoy.get(S[j].lab)), ...(st.oC === 'all' ? [tdN(dfs(S[j]), 1), tdN(ofAll(S[j]), 1)] : [])]));
+  grids.ko = {src: KO_SRC, file: `KOSIS_crossborder_cosmetics_${st.oC === 'all' ? '' : st.oC === 'df' ? 'dutyfree_' : 'ex_dutyfree_'}${koF() === 'Y' ? 'annual' : 'quarterly'}${share ? '_share' : ''}`,
+    head: head.map((h, i) => i ? `${h[0]} (${h[1]})` : h[0]).map(h => h.replace('YoY (total)', 'YoY % (total)')),
+    rows: S.map((s, j) => [labs[j], ...parts.map((_, i) => koC(share ? val(s, i) : bn(s.v[i]))), koC(bn(s.v[n + 1])), pctCell(yoy.get(s.lab) ?? null), ...(st.oC === 'all' ? [koC(dfs(s)), koC(ofAll(s))] : [])])};
+  $('koNote').textContent = 'Online direct sales to buyers abroad (온라인 해외직접판매, "reverse direct purchase") for cosmetics, by the buyer\'s region. Duty-free shops = sales by online duty-free shops to buyers abroad (면세점); excluding duty-free = all other Korean online stores selling to buyers abroad (면세점 이외). Quarterly, from 2014; published with the online shopping survey in Feb, May, Aug and Nov. Other = all regions minus the five shown. * = period to date.';
+}
+
+/* Retail sales index (2020 = 100): cosmetics vs all retail */
+function koRetail(){
+  const R = KO.data.retail, it = {T1: 0, T2: 1, T3: 2}[st.oI], keys = Object.keys(R).filter(k => R[k][it] !== null);
+  const all = koGroup(keys, k => [R[k][it], R[k][3 + it]], 2, 'avg', 12), S = all.slice(-koKeep());
+  const yc = koYoY(all, p => p.v[0]), yt = koYoY(all, p => p.v[1]), labs = koLab(S);
+  const nm = {T1: 'value (current prices)', T2: 'volume (constant prices)', T3: 'volume, seasonally adjusted'}[st.oI];
+  $('koTtl').innerHTML = `<h2>Retail sales index: cosmetics vs all retail</h2><span class="sub" style="margin:0">2020 = 100 · ${nm}${koF() === 'M' ? '' : ` · average per ${koPer()}`}</span>`;
+  $('koLeg').innerHTML = '<span><i class="ln" style="background:#4c8dff"></i>Cosmetics</span><span><i class="ln" style="background:var(--mute)"></i>All retail</span>';
+  chart('koFig', {labels: labs, stacks: [], lines: [{color: '#4c8dff', v: S.map(s => s.v[0]), w: 2.2}, {color: 'var(--mute)', v: S.map(s => s.v[1])}], noZero: true, yUnit: '2020=100',
+    yFmt: t => t.toFixed(0), tipRows: j => [`Cosmetics: ${koN(S[j].v[0], 1)} (YoY ${fmtP(yc.get(S[j].lab))})`, `All retail: ${koN(S[j].v[1], 1)} (YoY ${fmtP(yt.get(S[j].lab))})`]});
+  const head = [[{M: 'Month', Q: 'Quarter', Y: 'Year'}[koF()]], ['Cosmetics', '2020=100'], ['YoY', 'cosmetics'], ['All retail', '2020=100'], ['YoY', 'all retail'], ['Gap', 'YoY %p']];
+  const gap = s => yc.get(s.lab) === null || yt.get(s.lab) === null ? null : yc.get(s.lab) - yt.get(s.lab);
+  koTable(head, S.map((_, j) => j).reverse().map(j => [labs[j], tdN(S[j].v[0], 1), tdP(yc.get(S[j].lab)), tdN(S[j].v[1], 1), tdP(yt.get(S[j].lab)), {t: gap(S[j]) === null ? '–' : (gap(S[j]) >= 0 ? '+' : '') + gap(S[j]).toFixed(1), c: cls(gap(S[j]))}]));
+  grids.ko = {src: KO_SRC, file: `KOSIS_retail_index_cosmetics_${st.oI === 'T1' ? 'value' : st.oI === 'T2' ? 'volume' : 'volume_sa'}_${{M: 'monthly', Q: 'quarterly', Y: 'annual'}[koF()]}`,
+    head: [head[0][0], 'Cosmetics (2020=100)', 'YoY % (cosmetics)', 'All retail (2020=100)', 'YoY % (all retail)', 'Gap (YoY %p)'],
+    rows: S.map(s => [s.lab + (s.part ? '*' : ''), koC(s.v[0]), pctCell(yc.get(s.lab) ?? null), koC(s.v[1]), pctCell(yt.get(s.lab) ?? null), koC(gap(s))])};
+  $('koNote').textContent = 'Retail sales index by product group (소매판매액지수, 2020 = 100), from the monthly Industrial Activity survey. It covers all retail channels (department stores, duty-free shops, specialty stores, supermarkets, convenience stores and non-store/online), so it includes sales to tourists at duty-free shops. Value = current prices; volume = after removing price changes; seasonally adjusted volume is best for month-on-month reading. Quarterly and annual = average of the months. * = period to date.';
+}
+
+/* MFDS cosmetics industry statistics (annual) */
+const KO_TYPE = [['Skin care', ['A01'], '#4c8dff'], ['Colour make-up', ['A02'], '#e5534b'], ['Eye make-up', ['A05'], '#c678dd'], ['Hair (incl. dye)', ['A03', 'A10'], '#4cc38a'], ['Body cleansing & bath', ['A04', 'A11'], '#5fc4d6'], ['Other', ['A06','A07','A08','A09','A12','A13'], '#7f8898']];
+function koAnnual(){
+  const M = KO.data.mfds, v = st.oA, share = st.oS === 'p';
+  const yrs = v === 'prod' ? Object.keys(M.types) : v === 'top' ? Object.keys(M.top10) : Object.keys(M.firms).filter(y => y >= '2013'); // 2012 = first, incomplete year of the register
+  const yo = (a, b) => a !== null && b ? (a / b - 1) * 100 : null;
+  let parts, rows, tot, extra, unit, ttl, note, file, d = 1;
+  if (v === 'prod'){ // KRW 100 mn -> KRW bn
+    parts = KO_TYPE.map(t => [t[0], t[2]]); unit = 'KRW bn';
+    rows = yrs.map(y => KO_TYPE.map(t => t[1].reduce((a, c) => a + (M.types[y][c] || 0), 0) / 10));
+    tot = yrs.map(y => (M.prod[y] ? M.prod[y][2] / 1000 : M.types[y].A00 / 10));
+    extra = [['Firms reporting production', 'firms', y => M.prod[y] ? M.prod[y][0] : null, 0], ['Products made', 'items', y => M.prod[y] ? M.prod[y][1] : null, 0]];
+    ttl = '<h2>Cosmetics production by product type</h2><span class="sub" style="margin:0">annual production value of responsible sellers (화장품책임판매업체 생산실적), KRW bn</span>';
+    note = 'MFDS cosmetics industry statistics (화장품산업현황, 생산실적), published each spring for the year before. Production = value of cosmetics made or commissioned by brand owners (책임판매업자) in Korea, at factory-gate prices; imports are not included. Types follow the MFDS product categories (유형별): Hair includes hair dye; Body cleansing includes bath products; Other = shaving, nail, baby, fragrance, deodorant and hair removal products.';
+    file = 'MFDS_production_by_type_annual';
+  } else if (v === 'top'){
+    parts = [['#1', '#4c8dff'], ['#2', '#5fc4d6'], ['#3 to #10', '#f0a640'], ['Rest of industry', '#7f8898']]; unit = 'KRW bn';
+    rows = yrs.map(y => { const t = M.top10[y], all = M.prod[y] ? M.prod[y][2] : null; return [t[1] / 1000, t[2] / 1000, (t[0] - t[1] - t[2]) / 1000, all === null ? null : (all - t[0]) / 1000]; });
+    tot = yrs.map(y => M.prod[y] ? M.prod[y][2] / 1000 : null);
+    extra = [['Top 10 share', '%', y => M.prod[y] ? M.top10[y][0] / M.prod[y][2] * 100 : null, 1], ['Top 2 share', '%', y => M.prod[y] ? (M.top10[y][1] + M.top10[y][2]) / M.prod[y][2] * 100 : null, 1],
+      ...[3,4,5,6,7,8,9,10].map(r => [`#${r}`, 'KRW bn', y => M.top10[y][r] / 1000, 1, 'xl'])]; // ranks 3-10 only in the Excel/copy
+    ttl = '<h2>Production of the top 10 companies</h2><span class="sub" style="margin:0">annual production value by rank, KRW bn · rest = all other responsible sellers</span>';
+    note = 'MFDS publishes the production value of the 10 largest responsible sellers by rank only; KOSIS does not show the company names, and the company at each rank can change from year to year. Rest of industry = total production minus the top 10. Use the shares to see how concentrated production is. Copy table and Download Excel also list #3 to #10 one by one.';
+    file = 'MFDS_top10_production_annual';
+  } else {
+    parts = [['Brand owners (responsible sellers)', '#f0a640'], ['Manufacturers', '#4c8dff'], ['Custom cosmetics sellers', '#c678dd']]; unit = 'firms'; d = 0;
+    rows = yrs.map(y => [M.firms[y][1], M.firms[y][0], M.firms[y][2]]);
+    tot = rows.map(r => r.reduce((a, b) => a + (b || 0), 0));
+    extra = [['Brand owners reporting production', 'firms', y => M.prod[y] ? M.prod[y][0] : null, 0]];
+    ttl = '<h2>Registered cosmetics businesses at year end</h2><span class="sub" style="margin:0">number of registered firms (화장품 제조업체, 책임판매업체, 맞춤형화장품판매업체)</span>';
+    note = 'Official year-end count of registered cosmetics businesses from MFDS (by region in KOSIS; national total shown). A company holding both registrations counts once in each. Custom cosmetics sellers (맞춤형화장품판매업) exist since March 2020. The register starts in 2012, so the series starts in 2013. The fall in 2024 comes from MFDS cancelling registrations of firms that had closed (about 6,300 brand owners). Brand owners reporting production = firms that filed a production report for the year; many registered brand owners make nothing in a given year.';
+    file = 'MFDS_registered_firms_annual';
+  }
+  const P = yrs.length, labs = yrs, yoyT = tot.map((t, j) => j ? yo(t, tot[j - 1]) : null);
+  const val = (j, i) => share ? (tot[j] && rows[j][i] !== null ? rows[j][i] / tot[j] * 100 : null) : rows[j][i];
+  $('koTtl').innerHTML = ttl;
+  $('koLeg').innerHTML = parts.map(p => `<span><i style="background:${p[1]}"></i>${esc(p[0])}</span>`).join('') + (share ? '' : '<span><i class="ln" style="background:var(--mute)"></i>YoY % (total)</span>');
+  chart('koFig', {labels: labs, stacks: parts.map((p, i) => ({color: p[1], v: yrs.map((_, j) => val(j, i))})), line: share ? null : {color: 'var(--mute)', v: yoyT},
+    yUnit: share ? '%' : unit, yMax: share ? 100 : 0, yFmt: t => t.toLocaleString('en-US', {maximumFractionDigits: 0}),
+    tipRows: j => [...parts.map((p, i) => `${p[0]}: ${share ? koN(val(j, i), 1) + '%' : koN(rows[j][i], d)}`).reverse(), `Total: ${koN(tot[j], d)}`, `YoY ${fmtP(yoyT[j])}`]});
+  const head = [['Year'], ...parts.map(p => [p[0], share ? '%' : unit]), ['Total', unit], ['YoY', 'total'], ...extra.map(e => [e[0], e[1]])], scr = extra.filter(e => !e[4]);
+  koTable([...head.slice(0, head.length - extra.length), ...scr.map(e => [e[0], e[1]])], yrs.map((y, j) => [y, ...parts.map((_, i) => tdN(val(j, i), share ? 1 : d)), tdN(tot[j], d), tdP(yoyT[j]), ...scr.map(e => tdN(e[2](y), e[3]))]).reverse(), 20);
+  grids.ko = {src: KO_SRC_MF, file: file + (share ? '_share' : ''), head: head.map((h, i) => i ? `${h[0]} (${h[1]})` : h[0]).map(h => h.replace('YoY (total)', 'YoY % (total)')),
+    rows: yrs.map((y, j) => [y, ...parts.map((_, i) => koC(val(j, i), share ? 1 : d)), koC(tot[j], d), pctCell(yoyT[j] ?? null), ...extra.map(e => koC(e[2](y), e[3]))])};
+  $('koNote').textContent = note;
+}
+
+function renderKo(){
+  koHead();
+  const t = st.tab;
+  $('koBarA').hidden = t !== 'oa'; $('koBarC').hidden = t !== 'ox' && t !== 'or';
+  document.querySelector('.seg[data-s="oC"]').hidden = t !== 'ox'; document.querySelector('.seg[data-s="oI"]').hidden = t !== 'or';
+  document.querySelector('#koBarF .seg').hidden = t === 'oa'; document.querySelector('.seg[data-s="oP"]').hidden = t === 'oa'; document.querySelector('.seg[data-s="oS"]').hidden = t === 'or';
+  koSeg('oA', [['prod', 'Production by type'], ['top', 'Top 10 companies'], ['firms', 'Registered firms']]);
+  koSeg('oC', [['all', 'All channels'], ['df', 'Duty-free shops'], ['ex', 'Excluding duty-free']]);
+  koSeg('oI', [['T1', 'Value'], ['T2', 'Volume'], ['T3', 'Volume, seasonally adj.']]);
+  const fs = document.querySelector('#koBarF .seg'); fs.dataset.s = t === 'ox' ? 'oG' : 'oF'; // cross-border is quarterly, so it keeps its own setting
+  koSeg(fs.dataset.s, t === 'ox' ? [['Q', 'Quarterly'], ['Y', 'Annual']] : [['M', 'Monthly'], ['Q', 'Quarterly'], ['Y', 'Annual']]);
+  koSeg('oP', [['3Y', '3Y'], ['5Y', '5Y'], ['10Y', '10Y'], ['All', 'All']]);
+  koSeg('oS', [['n', 'Value'], ['p', 'Share %']]);
+  $('koSrc').textContent = 'Source: ' + (t === 'oa' ? KO_SRC_MF : KO_SRC);
+  if (!KO.data){ $('koTtl').innerHTML = ''; $('koNote').textContent = ''; return koNone(KO.err ? 'Could not read the KOSIS data file.' : 'No data yet — press Update.'); }
+  if (t === 'oo') koOnline(); else if (t === 'ox') koCross(); else if (t === 'or') koRetail(); else koAnnual();
+  const g = grids.ko; if (g && g.rows.length) g.file += `_${String(g.rows[0][0]).replace('*', '')}_to_${String(g.rows[g.rows.length - 1][0]).replace('*', '')}`; // file name says the period in it
+}
+$('koMore').onclick = () => { st.more = !st.more; renderKo(); };
+
 /* ---------- theme, tabs ---------- */
 function applyTheme(){ $('themeBtn').textContent = document.documentElement.dataset.theme === 'light' ? 'Dark' : 'Light'; }
 $('themeBtn').onclick = () => { const r = document.documentElement; r.dataset.theme = r.dataset.theme === 'light' ? 'dark' : 'light'; store.set('ch_theme', r.dataset.theme); applyTheme(); Object.keys(charts).forEach(drawChart); if (KX_TABS.includes(st.tab)) renderKx(); };
-const secOf = t => ['gt','sx'].includes(t) ? 'search' : DTABS.includes(t) ? 'dart' : KX_TABS.includes(t) ? 'krx' : MF_TABS.includes(t) ? 'mfds' : 'trade';
+const secOf = t => ['gt','sx'].includes(t) ? 'search' : DTABS.includes(t) ? 'dart' : KX_TABS.includes(t) ? 'krx' : MF_TABS.includes(t) ? 'mfds' : KO_TABS.includes(t) ? 'kosis' : 'trade';
 $('tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; st.tab = b.dataset.tab; st['last_' + secOf(st.tab)] = st.tab; saveView(); render(); };
 $('secs').onclick = e => { const b = e.target.closest('button'); if (!b) return; const sec = b.dataset.sec; if (secOf(st.tab) === sec) return;
-  st.tab = st['last_' + sec] || (sec === 'search' ? 'gt' : sec === 'dart' ? 'is' : sec === 'krx' ? 'kp' : sec === 'mfds' ? 'mn' : 'trend'); saveView(); render(); };
+  st.tab = st['last_' + sec] || (sec === 'search' ? 'gt' : sec === 'dart' ? 'is' : sec === 'krx' ? 'kp' : sec === 'mfds' ? 'mn' : sec === 'kosis' ? 'oo' : 'trend'); saveView(); render(); };
 function render(){
   const sec = secOf(st.tab);
   document.querySelectorAll('#secs button').forEach(b => b.classList.toggle('on', b.dataset.sec === sec));
   document.querySelectorAll('#tabs button').forEach(b => { b.classList.toggle('on', b.dataset.tab === st.tab); b.hidden = b.dataset.sec !== sec; });
-  ['trend','compare','data','gt','sx'].forEach(t => $('v-' + t).hidden = t !== st.tab); $('v-is').hidden = !DTABS.includes(st.tab); $('v-kx').hidden = !KX_TABS.includes(st.tab); $('v-mf').hidden = !MF_TABS.includes(st.tab);
+  ['trend','compare','data','gt','sx'].forEach(t => $('v-' + t).hidden = t !== st.tab); $('v-is').hidden = !DTABS.includes(st.tab); $('v-kx').hidden = !KX_TABS.includes(st.tab); $('v-mf').hidden = !MF_TABS.includes(st.tab); $('v-ko').hidden = !KO_TABS.includes(st.tab);
   $('qCard').hidden = sec !== 'trade';
   syncSegs();
   if (st.tab === 'trend') renderTrend();
@@ -2519,6 +2806,7 @@ function render(){
   if (DTABS.includes(st.tab)) renderIs();
   if (KX_TABS.includes(st.tab)) renderKx();
   if (MF_TABS.includes(st.tab)) renderMf();
+  if (KO_TABS.includes(st.tab)) renderKo();
   requestAnimationFrame(() => Object.keys(charts).forEach(drawChart));
 }
 
@@ -2527,8 +2815,8 @@ function render(){
   const per = store.json('ch2_period', null), d = new Date(), last = idxYm(d.getFullYear() * 12 + d.getMonth() - 1);
   $('pFrom').value = per && per.from || cache.from || idxYm(ymIdx(last) - 119); // default: last 10 years
   $('pTo').value = per && per.to || cache.to || last;
-  trimMonths(); hsChips(); cnChips(); keyView(); keyBox(DKEY); keyBox(TOK); footer(); applyTheme(); render();
-  gtLoad(); shareLoad(); dartLoad(); dupdResume(); kxShareLoad(); mfShareLoad();
+  trimMonths(); hsChips(); cnChips(); keyView(); keyBox(DKEY); keyBox(OKEY); keyBox(TOK); footer(); applyTheme(); render();
+  gtLoad(); shareLoad(); dartLoad(); dupdResume(); kxShareLoad(); mfShareLoad(); koLoad(); oupdResume();
 })();
 
 /*XLSX-START*/
