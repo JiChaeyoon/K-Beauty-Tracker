@@ -1535,7 +1535,7 @@ const DART = {data: null, err: ''};
 async function dartLoad(){
   try { const r = await fetch('data/dart.json', {cache: 'no-cache'}); if (!r.ok) throw new Error('HTTP ' + r.status); DART.data = await r.json(); }
   catch(e){ DART.err = 'Could not load data/dart.json (' + e.message + ').'; }
-  if (DTABS.includes(st.tab)) render();
+  if (DTABS.includes(st.tab) || st.tab.startsWith('k')) render(); // KRX valuation uses DART results too
 }
 const IS_ROWS = [['rev','Revenue','b'],['@seg','Revenue by segment'],['@prod','Revenue by product'],['@dx','Revenue by domestic / export'],['@ch','Revenue by channel'],['@geo','Revenue by region'],
   ['cogs','Cost of sales'],['gp','Gross profit','b'],['gpm','Gross margin','s','%'],['sga','SG&A'],['sgar','SG&A % of revenue','s','%'],['@sga','SG&A detail'],
