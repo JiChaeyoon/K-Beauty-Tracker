@@ -13,12 +13,16 @@ Google picks the interval from the length of the period asked for: up to about 9
 daily, up to a little over 5 years weekly, anything longer monthly. Each interval is one request over the longest
 period that still gives it; nothing is stitched together.
 
+Weekly and monthly panels that already hold the last finished week or month are left as they are, so
+most runs only ask for the daily ones (--all asks for everything).
+
 A request that fails keeps the panel from the previous run, so a partly blocked run still
 updates what it could. Once every request of a region and time range has worked, panels that came
 from the first CSV downloads for that region and range are dropped (the new download replaces them).
 
     python scripts/fetch_trends.py              # all regions
     python scripts/fetch_trends.py --geos US,JP # some regions ("" or WW = Worldwide)
+    python scripts/fetch_trends.py --all        # also weekly / monthly panels that have nothing new
     python scripts/fetch_trends.py --dry-run    # list the requests only
 """
 import argparse
@@ -161,6 +165,18 @@ def timeframe(period):
     return "%s %s" % (today - timedelta(days=period), today)
 
 
+def current(panel, gran, terms, today):
+    """True when the saved panel already holds the last finished week or month, so Google has nothing new."""
+    if not panel or [s["name"] for s in panel["series"]] != terms:
+        return False
+    last = panel["dates"][-1]
+    if gran == "month":
+        return last >= (today.replace(day=1) - timedelta(days=1)).strftime("%Y-%m")
+    if gran == "week":  # weeks are named by their first day: the one after `last` ends 13 days later
+        return today < datetime.strptime(last, "%Y-%m-%d").date() + timedelta(days=14)
+    return False
+
+
 def step(dates):
     """Days between the first two points."""
     a, b = (datetime.strptime(d, "%Y-%m-%d") for d in dates[:2])
@@ -170,25 +186,31 @@ def step(dates):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--geos", default=None, help="comma list of region codes; WW or empty = Worldwide")
-    ap.add_argument("--sleep", type=float, default=8.0, help="seconds between requests")
+    ap.add_argument("--sleep", type=float, default=1.5, help="seconds between requests")
+    ap.add_argument("--all", action="store_true", help="also ask for weekly / monthly panels that have nothing new")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
     geos = list(GEOS) if a.geos is None else ["" if g.strip().upper() in ("", "WW") else g.strip().upper()
                                                  for g in a.geos.split(",")]
     jobs = [(g, gran, periods, rid, terms) for gran, periods in RANGES for g in geos
             for rid, terms, skip in REQUESTS if g not in skip]
-    print("%d requests" % len(jobs))
-    if a.dry_run:
-        for j in jobs:
-            print("  %-9s %-4s %s" % (GEOS.get(j[0], j[0]), j[1], j[4]))
-        return
-
     old = {"panels": []}
     if os.path.exists(OUT):
         with open(OUT, encoding="utf-8") as f:
             old = json.load(f)
     panels = {p["id"]: p for p in old.get("panels", [])}
     now = datetime.now(timezone.utc)
+    if not a.all:
+        # a term whose topic id was changed has to be asked for again
+        same = lambda t: (old.get("topics", {}).get(t) or {}).get("mid") == TOPIC_IDS.get(t, (old.get("topics", {}).get(t) or {}).get("mid"))
+        n = len(jobs)
+        jobs = [j for j in jobs if not (all(map(same, j[4])) and current(panels.get("auto|%s|%s|%s" % (j[0] or "WW", j[1], j[3])), j[1], j[4], now.date()))]
+        print("%d weekly / monthly panels are up to date" % (n - len(jobs)))
+    print("%d requests" % len(jobs))
+    if a.dry_run:
+        for j in jobs:
+            print("  %-9s %-5s %s" % (GEOS.get(j[0], j[0]), j[1], j[4]))
+        return
     tr, ok, failed = Trends(), 0, set()
     # look up each search term's Google topic once (kept from the last run if the lookup fails)
     topics = dict(old.get("topics", {}))
@@ -221,7 +243,7 @@ def main():
                            "partial": False, "dates": dates,
                            "series": [{"name": t, "kind": kind(t), "v": v} for t, v in zip(terms, vals)]}
             ok += 1
-        time.sleep(a.sleep + random.random() * 4)
+        time.sleep(a.sleep + random.random())
 
     # a full new download of a region replaces the CSV panels of that region
     done = {(GEOS.get(g, g), gran) for g in geos for gran, _ in RANGES if (g, gran) not in failed}
