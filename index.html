@@ -188,7 +188,7 @@ tbody tr:hover td{background:var(--hl)}
 /* ---------- look: GitHub Primer (colours from @primer/primitives), Mona Sans served from fonts/ ---------- */
 @font-face{font-family:"Mona Sans";src:url(fonts/mona-sans.woff2) format("woff2");font-weight:200 900;font-display:swap}
 body{font-family:"Mona Sans","Segoe UI","Malgun Gothic",sans-serif}
-table,.big,.kch,.kstat,.ishead,svg text,.kpis,.tip,.stat{font-variant-numeric:tabular-nums;font-kerning:none} /* Mona Sans kerning hides the decimal point in e.g. 1.7 */
+table,.big,.kch,.kstat,.ishead,svg text,.tip,.stat{font-variant-numeric:tabular-nums;font-kerning:none} /* Mona Sans kerning hides the decimal point in e.g. 1.7 */
 header{background:var(--card2);border-bottom:1px solid var(--line)}
 header .wrap{flex-wrap:wrap;gap:0 12px;padding-top:0;padding-bottom:0}
 h1{font-size:18px;font-weight:600;flex:1 1 auto;padding:16px 0 8px;white-space:nowrap}
@@ -221,17 +221,9 @@ nav button.on{background:var(--card2);color:var(--ink);font-weight:600}
 .seg.kma button.on{background:none;border-color:transparent;box-shadow:inset 0 -2px 0 var(--c)}
 .gthead{background:var(--card2);margin:-16px -18px 14px;padding:10px 18px;border-radius:6px 6px 0 0}
 thead th,#isTable th:first-child,#raTable th:first-child,#mfCoTable th{background:var(--card2);color:var(--ink)}
-.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0 0 16px;border:1px solid var(--line);border-radius:6px;overflow:hidden}
-.kpis>div{padding:14px 18px}
-.kpis>div+div{border-left:1px solid var(--line)}
-.kpis .k,.kpis .d{color:var(--mute);font-size:13px}
-.kpis .d .pos{color:var(--pos)}.kpis .d .neg{color:var(--neg)}
-.kpis .n{font-size:28px;line-height:1.2;font-weight:600;white-space:nowrap}
-.kpis .n small{font-size:14px;font-weight:400;color:var(--mute);margin-left:4px}
 .card h2.tttl{font-size:17px;margin:18px 0 0}
 .ishead,.kq{margin-top:18px}.ishead .big,.kq .big{font-size:30px;font-weight:600}
 @media(max-width:1000px){.keys{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:900px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis>div:nth-child(3){border-left:0}.kpis>div:nth-child(n+3){border-top:1px solid var(--line)}.kpis .n{font-size:22px}.kpis .n small{display:block;margin:0;font-size:12px}}
 @media(max-width:600px){h1{font-size:18px}.keys>.kf>.kl{width:100%}.secs button,.secs button.on{font-size:14px;padding:7px 12px 11px}}
 </style>
 </head>
@@ -288,7 +280,6 @@ thead th,#isTable th:first-child,#raTable th:first-child,#mfCoTable th{backgroun
     <div class="qfoot"><span class="stat"><span id="qStat"></span><span id="qShare"></span></span><span class="side"><span id="qSel"></span><button class="link" id="qEdit" type="button" aria-expanded="false">Edit products, countries, period</button><button class="link" id="refreshAll" type="button" hidden>Reload all</button></span></div>
   </section>
 
-  <div class="kpis" id="tKpi" hidden></div>
   <section id="v-trend" class="card">
     <div class="bar">
       <div class="seg" data-k="flow"></div>
@@ -786,24 +777,10 @@ const nod = () => M.length ? 'No data for this selection yet — press “Edit p
 
 /* ---------- trend ---------- */
 const grids = {};
-// headline figures above the Trend chart; the 12-month sum always comes from monthly data
-function trendKpi(s){
-  const box = $('tKpi'); box.hidden = !s; if (!s) return;
-  const i = s.labels.length - 1, all = agg(monthly(st.hs, st.cn, st.flow), 'M').v, n = all.length;
-  const sum = (a, b) => all.slice(a, b).reduce((x, y) => x + (y || 0), 0);
-  const l12 = n >= 12 ? sum(n - 12, n) : null, p12 = n >= 24 && st.flow !== 'bal' ? sum(n - 24, n - 12) : null, y12 = p12 > 0 ? (l12 / p12 - 1) * 100 : null;
-  const hi = s.v.indexOf(Math.max(...s.v)), amt = v => `${fmtV(v)}<small>${esc(uLab())}</small>`, pct = v => `<span class="${cls(v)}">${fmtP(v)}</span>`;
-  box.innerHTML = [
-    [`${esc(FLOW[st.flow])}, ${esc(s.labels[i])}`, amt(s.v[i]), st.freq !== 'Y' ? `${pct(s.pop[i])} ${popName()}` : ''],
-    ['Growth, YoY', pct(s.yoy[i]), i && s.yoy[i-1] !== null ? `${fmtP(s.yoy[i-1])} in ${esc(s.labels[i-1])}` : ''],
-    ['Last 12 months', amt(l12), y12 === null ? '' : `${pct(y12)} YoY`],
-    ['High in this period', amt(s.v[hi]), esc(s.labels[hi])]
-  ].map(([k, v, d]) => `<div><div class="k">${k}</div><div class="n">${v}</div><div class="d">${d}</div></div>`).join('');
-}
 function renderTrend(){
   const s = seriesFor(st.hs, st.cn, st.flow), showLine = st.flow !== 'bal';
   $('tLegend').innerHTML = `<span><i style="background:${PAL[0]}"></i>${esc(FLOW[st.flow])} (${esc(uLab())})</span>` + (showLine ? `<span><i class="ln" style="background:${PAL[1]}"></i>YoY %</span>` : '');
-  $('tTtl').textContent = `${hsName(st.hs)} ${FLOW[st.flow].toLowerCase()}, ${cnName(st.cn)}`; trendKpi(s);
+  $('tTtl').textContent = `${hsName(st.hs)} ${FLOW[st.flow].toLowerCase()}, ${cnName(st.cn)}`;
   if (!s){ noData('tFig', nod()); $('tTable').innerHTML = ''; $('tMore').hidden = true; grids.trend = null; return; }
   chart('tFig', {labels: s.labels, stacks: [{color: PAL[0], v: s.v}], line: showLine ? {color: PAL[1], v: s.yoy} : null,
     yUnit: uLab(), yFmt, tipRows: i => [`${FLOW[st.flow]} ${fmtV(s.v[i])}`, `YoY ${fmtP(s.yoy[i])}`, st.freq !== 'Y' ? `${popName()} ${fmtP(s.pop[i])}` : ''].filter(Boolean)});
@@ -2855,7 +2832,7 @@ function render(){
   document.querySelectorAll('#secs button').forEach(b => b.classList.toggle('on', b.dataset.sec === sec));
   document.querySelectorAll('#tabs button').forEach(b => { b.classList.toggle('on', b.dataset.tab === st.tab); b.hidden = b.dataset.sec !== sec; });
   ['trend','compare','data','gt','sx'].forEach(t => $('v-' + t).hidden = t !== st.tab); $('v-is').hidden = !DTABS.includes(st.tab); $('v-kx').hidden = !KX_TABS.includes(st.tab); $('v-mf').hidden = !MF_TABS.includes(st.tab); $('v-ko').hidden = !KO_TABS.includes(st.tab);
-  $('qCard').hidden = sec !== 'trade'; if (st.tab !== 'trend') $('tKpi').hidden = true;
+  $('qCard').hidden = sec !== 'trade';
   syncSegs();
   if (st.tab === 'trend') renderTrend();
   if (st.tab === 'compare') renderCompare();
