@@ -4,7 +4,7 @@ on:
   workflow_dispatch:   # started by the Update button on the site, or "Run workflow" on the Actions tab
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: trends
@@ -20,13 +20,4 @@ jobs:
         with:
           python-version: "3.12"
       - name: Download Google Trends
-        run: python scripts/fetch_trends.py
-      - name: Save data/trends.json
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/trends.json
-          if git diff --cached --quiet; then echo "No change"; exit 0; fi
-          git commit -m "Update Google Trends data"
-          git pull --rebase origin "${GITHUB_REF_NAME}"
-          git push
+        run: python scripts/probe.py
