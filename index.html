@@ -6,8 +6,8 @@
 <title>K-Beauty Tracker</title>
 <script>try{var t=localStorage.getItem('ch_theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
 <style>
-:root{--bg:#0e1116;--card:#161a22;--card2:#1c212b;--ink:#e4e7ec;--mute:#8a92a2;--line:#2a303c;--acc:#4c8dff;--yoy:#f0a640;--pos:#4cc38a;--neg:#e5646e;--tipbg:#05070a;--hl:rgba(76,141,255,.10);--pop:#1a1f29;--errbg:#2a1414;--errline:#5b2620;--warnbg:#2a2112;--warnline:#5a4520;color-scheme:dark}
-:root[data-theme=light]{--bg:#f4f6f9;--card:#ffffff;--card2:#f0f3f7;--ink:#151a22;--mute:#5f6b7c;--line:#dde2ea;--acc:#2f6fe0;--yoy:#d0820f;--pos:#1f9a63;--neg:#d23f4a;--tipbg:#151a22;--hl:rgba(47,111,224,.08);--pop:#ffffff;--errbg:#fef3f2;--errline:#fecdca;--warnbg:#fffaeb;--warnline:#fedf89;color-scheme:light}
+:root{--bg:#0d1117;--card:#0d1117;--card2:#151b23;--ink:#f0f6fc;--mute:#9198a1;--line:#3d444d;--acc:#4493f8;--yoy:#d29922;--pos:#3fb950;--neg:#f85149;--tipbg:#010409;--hl:rgba(68,147,248,.14);--pop:#151b23;--track:#262c36;--knob:#656c76;--tab:#f78166;--errbg:#2a1414;--errline:#5b2620;--warnbg:#2a2112;--warnline:#5a4520;--c1:#0576ff;--c2:#f0883e;--c3:#3fb950;--c4:#975bf1;--c5:#2aa5a9;--c6:#eb3342;--c7:#d29922;--c8:#6e7a88;color-scheme:dark}
+:root[data-theme=light]{--bg:#fff;--card:#fff;--card2:#f6f8fa;--ink:#1f2328;--mute:#59636e;--line:#d1d9e0;--acc:#0969da;--yoy:#9a6700;--pos:#1a7f37;--neg:#d1242f;--tipbg:#1f2328;--hl:rgba(9,105,218,.08);--pop:#fff;--track:#e6eaef;--knob:#818b98;--tab:#fd8c73;--errbg:#fef3f2;--errline:#fecdca;--warnbg:#fffaeb;--warnline:#fedf89;--c1:#006edb;--c2:#eb670f;--c3:#30a147;--c4:#894ceb;--c5:#179b9b;--c6:#df0c24;--c7:#b88700;--c8:#808fa3;color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Segoe UI","Malgun Gothic",Arial,sans-serif;overflow-x:clip}
@@ -184,16 +184,66 @@ tbody tr:hover td{background:var(--hl)}
 .tip .kt{width:auto;font-size:12px;color:#fff}.tip .kt td{padding:0 0 0 12px;border:0;text-align:right;background:none!important}.tip .kt td:first-child{padding:0;text-align:left;color:#aab}
 #mfCoTable tr.it{cursor:pointer}#mfCoTable tr.it:hover td,#mfCoTable tr.on td{background:linear-gradient(var(--hl),var(--hl)),var(--card)}#mfCoTable tr.on td:first-child{box-shadow:inset 3px 0 0 var(--acc)}#mfCoTable th{position:sticky;top:0;background:var(--card);z-index:1}#mfCoTable tr.g td{color:var(--mute);font-size:12px;padding-top:12px;text-align:left}
 #kSTable th.srt{cursor:pointer}#kSTable tr.it{cursor:pointer}
+
+/* ---------- look: GitHub Primer (colours from @primer/primitives), Mona Sans served from fonts/ ---------- */
+@font-face{font-family:"Mona Sans";src:url(fonts/mona-sans.woff2) format("woff2");font-weight:200 900;font-display:swap}
+body{font-family:"Mona Sans","Segoe UI","Malgun Gothic",sans-serif}
+table,.big,.kch,.kstat,.ishead,svg text,.kpis,.tip,.stat{font-variant-numeric:tabular-nums;font-kerning:none} /* Mona Sans kerning hides the decimal point in e.g. 1.7 */
+header{background:var(--card2);border-bottom:1px solid var(--line)}
+header .wrap{flex-wrap:wrap;gap:0 12px;padding-top:0;padding-bottom:0}
+h1{font-size:18px;font-weight:600;flex:1 1 auto;padding:16px 0 8px;white-space:nowrap}
+.htools{display:flex;gap:8px}
+.iconbtn{margin:0;font-size:13px;padding:6px 11px;border-radius:6px;background:var(--card);color:var(--ink)}
+.iconbtn:hover,.iconbtn[aria-expanded=true]{border-color:var(--acc)}
+.secs{flex:1 0 100%;margin:0 0 -1px;gap:4px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.secs button,.secs button.on{flex:none;white-space:nowrap;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--ink);font-size:14px;font-weight:400;padding:7px 12px 12px}
+.secs button.on{font-weight:600;border-bottom-color:var(--tab)}
+main{padding-top:14px}
+nav{border:0;gap:4px;margin:0 0 14px}
+nav button,nav button.on{border:0;border-radius:6px;padding:5px 12px;font-size:14px}
+nav button.on{background:var(--card2);color:var(--ink);font-weight:600}
+.card{border-radius:6px}
+.card h2{font-weight:600}
+.btn,.ctl,input,.chipbox,.kchips button{border-radius:6px}
+.btn{background:var(--card2);font-weight:500}
+.btn.go,.gthead .btn.go{background:#1f883d;border-color:#1a7f37;color:#fff}
+#qCard,#keysCard{background:var(--card2)}
+#keysCard input,#qCard input:not(.chipbox input),#qCard .chipbox{background:var(--card)}
+#qCard:not(.open) .q{display:none}
+#qCard:not(.open) .qfoot{margin-top:0;padding-top:0;border-top:0}
+.keys{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:14px 18px}
+.knote,.khelp{grid-column:1/-1;margin:0}
+.keys>.kf .link{white-space:nowrap}
+.keys>.kf>.kl{flex:none;width:122px}
+.seg{border:0;border-radius:6px;padding:0;gap:0;background:var(--track)}
+.seg button{padding:4px 12px;border:1px solid transparent;border-radius:6px;color:var(--ink);font-weight:400}
+.seg button.on{background:var(--card);border-color:var(--knob);color:var(--ink);font-weight:600}
+.seg.kma button.on{background:none;border-color:transparent;box-shadow:inset 0 -2px 0 var(--c)}
+.gthead{background:var(--card2);margin:-16px -18px 14px;padding:10px 18px;border-radius:6px 6px 0 0}
+thead th,#isTable th:first-child,#raTable th:first-child,#mfCoTable th{background:var(--card2);color:var(--ink)}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0 0 16px;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.kpis>div{padding:14px 18px}
+.kpis>div+div{border-left:1px solid var(--line)}
+.kpis .k,.kpis .d{color:var(--mute);font-size:13px}
+.kpis .d .pos{color:var(--pos)}.kpis .d .neg{color:var(--neg)}
+.kpis .n{font-size:28px;line-height:1.2;font-weight:600;white-space:nowrap}
+.kpis .n small{font-size:14px;font-weight:400;color:var(--mute);margin-left:4px}
+.card h2.tttl{font-size:17px;margin:18px 0 0}
+.ishead,.kq{margin-top:18px}.ishead .big,.kq .big{font-size:30px;font-weight:600}
+@media(max-width:1000px){.keys{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis>div:nth-child(3){border-left:0}.kpis>div:nth-child(n+3){border-top:1px solid var(--line)}.kpis .n{font-size:22px}.kpis .n small{display:block;margin:0;font-size:12px}}
+@media(max-width:600px){h1{font-size:18px}.keys>.kf>.kl{width:100%}.secs button,.secs button.on{font-size:14px;padding:7px 12px 11px}}
 </style>
 </head>
 <body>
 <header><div class="wrap">
   <h1>K-Beauty Tracker</h1>
-  <button class="iconbtn" id="themeBtn" type="button">Light</button>
+  <div class="htools"><button class="iconbtn" id="keysBtn" type="button" aria-expanded="false" aria-controls="keysCard">API keys</button><button class="iconbtn" id="themeBtn" type="button">Light</button></div>
+  <div class="secs" id="secs"><button type="button" data-sec="trade">Exports / Imports</button><button type="button" data-sec="search">Google Search</button><button type="button" data-sec="dart">DART</button><button type="button" data-sec="krx">Stocks</button><button type="button" data-sec="mfds">MFDS</button><button type="button" data-sec="kosis">KOSIS</button></div>
 </div></header>
 
 <main class="wrap">
-  <section class="card keys" id="keysCard">
+  <section class="card keys" id="keysCard" hidden>
     <div class="kf"><span class="kl">data.go.kr API key</span><span id="keyBox" class="kf"></span></div>
     <div class="kf"><span class="kl">DART API key</span><span id="dkeyBox" class="kf"></span></div>
     <div class="kf"><span class="kl">KOSIS API key</span><span id="okeyBox" class="kf"></span></div>
@@ -201,7 +251,17 @@ tbody tr:hover td{background:var(--hl)}
     <span class="knote">Saved in this browser only</span>
     <div class="khelp" id="tokHelp" hidden>The GitHub token lets this page update Google Trends, DART and KOSIS (the DART and KOSIS keys are saved, encrypted, as GitHub secrets) and share loaded customs data with other PCs. <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Create a token</a>: Repository access → Only select repositories → this repository; Permissions → Actions: Read and write, Contents: Read and write, and Secrets: Read and write (for the DART and KOSIS keys). Then paste it above. GitHub shows the token only once; if you lost it, open the token on GitHub and press Regenerate token.</div>
   </section>
-  <div class="secs" id="secs"><button type="button" data-sec="trade">Exports / Imports</button><button type="button" data-sec="search">Google Search</button><button type="button" data-sec="dart">DART</button><button type="button" data-sec="krx">Stocks</button><button type="button" data-sec="mfds">MFDS</button><button type="button" data-sec="kosis">KOSIS</button></div>
+  <nav id="tabs">
+    <button data-tab="trend" data-sec="trade" class="on" type="button">Trend</button>
+    <button data-tab="compare" data-sec="trade" type="button">Compare</button>
+    <button data-tab="data" data-sec="trade" type="button">Table</button>
+    <button data-tab="gt" data-sec="search" type="button">Search interest</button>
+    <button data-tab="sx" data-sec="search" type="button">Search vs exports</button>
+    <button data-tab="is" data-sec="dart" type="button">Income statement</button><button data-tab="bs" data-sec="dart" type="button">Balance sheet</button><button data-tab="cf" data-sec="dart" type="button">Cash flow</button><button data-tab="ra" data-sec="dart" type="button">Ratios</button>
+    <button data-tab="kp" data-sec="krx" type="button">Price</button><button data-tab="kf" data-sec="krx" type="button">Performance</button><button data-tab="ks" data-sec="krx" type="button">Snapshot</button>
+    <button data-tab="mn" data-sec="mfds" type="button">New registrations</button><button data-tab="ml" data-sec="mfds" type="button">Functional launches</button><button data-tab="mc" data-sec="mfds" type="button">By company</button>
+    <button data-tab="oo" data-sec="kosis" type="button">Online sales</button><button data-tab="ox" data-sec="kosis" type="button">Cross-border online</button><button data-tab="or" data-sec="kosis" type="button">Retail sales</button><button data-tab="oa" data-sec="kosis" type="button">Industry (annual)</button>
+  </nav>
   <section class="card" id="qCard">
     <div class="q">
       <div class="f" id="fHs">
@@ -225,21 +285,10 @@ tbody tr:hover td{background:var(--hl)}
     </div>
     <div class="prog" id="prog" hidden><div></div></div>
     <div class="alert" id="alert" hidden></div>
-    <div class="qfoot"><span class="stat"><span id="qStat"></span><span id="qShare"></span></span><span class="side"><span id="qSel"></span><button class="link" id="refreshAll" type="button" hidden>Reload all</button></span></div>
+    <div class="qfoot"><span class="stat"><span id="qStat"></span><span id="qShare"></span></span><span class="side"><span id="qSel"></span><button class="link" id="qEdit" type="button" aria-expanded="false">Edit products, countries, period</button><button class="link" id="refreshAll" type="button" hidden>Reload all</button></span></div>
   </section>
 
-  <nav id="tabs">
-    <button data-tab="trend" data-sec="trade" class="on" type="button">Trend</button>
-    <button data-tab="compare" data-sec="trade" type="button">Compare</button>
-    <button data-tab="data" data-sec="trade" type="button">Table</button>
-    <button data-tab="gt" data-sec="search" type="button">Search interest</button>
-    <button data-tab="sx" data-sec="search" type="button">Search vs exports</button>
-    <button data-tab="is" data-sec="dart" type="button">Income statement</button><button data-tab="bs" data-sec="dart" type="button">Balance sheet</button><button data-tab="cf" data-sec="dart" type="button">Cash flow</button><button data-tab="ra" data-sec="dart" type="button">Ratios</button>
-    <button data-tab="kp" data-sec="krx" type="button">Price</button><button data-tab="kf" data-sec="krx" type="button">Performance</button><button data-tab="ks" data-sec="krx" type="button">Snapshot</button>
-    <button data-tab="mn" data-sec="mfds" type="button">New registrations</button><button data-tab="ml" data-sec="mfds" type="button">Functional launches</button><button data-tab="mc" data-sec="mfds" type="button">By company</button>
-    <button data-tab="oo" data-sec="kosis" type="button">Online sales</button><button data-tab="ox" data-sec="kosis" type="button">Cross-border online</button><button data-tab="or" data-sec="kosis" type="button">Retail sales</button><button data-tab="oa" data-sec="kosis" type="button">Industry (annual)</button>
-  </nav>
-
+  <div class="kpis" id="tKpi" hidden></div>
   <section id="v-trend" class="card">
     <div class="bar">
       <div class="seg" data-k="flow"></div>
@@ -251,6 +300,7 @@ tbody tr:hover td{background:var(--hl)}
       <div class="seg" data-k="freq"></div>
       <div class="seg" data-k="unit"></div>
     </div>
+    <h2 class="tttl" id="tTtl"></h2>
     <div class="legend" id="tLegend"></div>
     <div class="fig" id="tFig"><div class="tip"></div></div>
     <div class="scroll" style="margin-top:14px"><table id="tTable"></table></div>
@@ -514,7 +564,7 @@ const CN_TOP = [['US','United States',1],['CN','China',2],['JP','Japan',3],['HK'
 const CN_OTHER = [['AU','Australia'],['BR','Brazil'],['DE','Germany'],['IN','India'],['ID','Indonesia'],['IT','Italy'],['KZ','Kazakhstan'],['KG','Kyrgyzstan'],['MY','Malaysia'],['MX','Mexico'],['MN','Mongolia'],['NL','Netherlands'],['PH','Philippines'],['SA','Saudi Arabia'],['SG','Singapore'],['ES','Spain'],['TH','Thailand'],['TR','Türkiye']];
 const CN_ALL = [['ALL','World (total)'], ...CN_TOP, ...CN_OTHER];
 const SHORT = {ALL:'World', US:'US', CN:'China', JP:'Japan', GB:'UK', AE:'UAE', HK:'Hong Kong', ROW:'Rest of world'};
-const PAL = ['#4c8dff','#f0a640','#4cc38a','#c678dd','#5fc4d6','#e5646e','#d4c35a','#7f8898'];
+const PAL = ['var(--c1)','var(--c2)','var(--c3)','var(--c4)','var(--c5)','var(--c6)','var(--c7)','var(--c8)'];
 const FLOW = {exp:'Exports',imp:'Imports',bal:'Trade balance'};
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -732,13 +782,28 @@ function drawChart(id){
 const ro = new ResizeObserver(() => Object.keys(charts).forEach(drawChart));
 ['tFig','cFig','gtFig','sxFig','isFig','raFig','kBFig','mfFig','koFig'].forEach(id => ro.observe($(id)));
 const yFmt = t => { const x = t / div(); return x.toLocaleString('en-US', {maximumFractionDigits: Math.abs(x) < 100 ? 1 : 0}); };
-const nod = () => M.length ? 'No data for this selection yet — press Load.' : 'Pick products and countries above, then press Load.';
+const nod = () => M.length ? 'No data for this selection yet — press “Edit products, countries, period” above, then Load.' : 'Press “Edit products, countries, period” above, pick products and countries, then press Load.';
 
 /* ---------- trend ---------- */
 const grids = {};
+// headline figures above the Trend chart; the 12-month sum always comes from monthly data
+function trendKpi(s){
+  const box = $('tKpi'); box.hidden = !s; if (!s) return;
+  const i = s.labels.length - 1, all = agg(monthly(st.hs, st.cn, st.flow), 'M').v, n = all.length;
+  const sum = (a, b) => all.slice(a, b).reduce((x, y) => x + (y || 0), 0);
+  const l12 = n >= 12 ? sum(n - 12, n) : null, p12 = n >= 24 && st.flow !== 'bal' ? sum(n - 24, n - 12) : null, y12 = p12 > 0 ? (l12 / p12 - 1) * 100 : null;
+  const hi = s.v.indexOf(Math.max(...s.v)), amt = v => `${fmtV(v)}<small>${esc(uLab())}</small>`, pct = v => `<span class="${cls(v)}">${fmtP(v)}</span>`;
+  box.innerHTML = [
+    [`${esc(FLOW[st.flow])}, ${esc(s.labels[i])}`, amt(s.v[i]), st.freq !== 'Y' ? `${pct(s.pop[i])} ${popName()}` : ''],
+    ['Growth, YoY', pct(s.yoy[i]), i && s.yoy[i-1] !== null ? `${fmtP(s.yoy[i-1])} in ${esc(s.labels[i-1])}` : ''],
+    ['Last 12 months', amt(l12), y12 === null ? '' : `${pct(y12)} YoY`],
+    ['High in this period', amt(s.v[hi]), esc(s.labels[hi])]
+  ].map(([k, v, d]) => `<div><div class="k">${k}</div><div class="n">${v}</div><div class="d">${d}</div></div>`).join('');
+}
 function renderTrend(){
   const s = seriesFor(st.hs, st.cn, st.flow), showLine = st.flow !== 'bal';
   $('tLegend').innerHTML = `<span><i style="background:${PAL[0]}"></i>${esc(FLOW[st.flow])} (${esc(uLab())})</span>` + (showLine ? `<span><i class="ln" style="background:${PAL[1]}"></i>YoY %</span>` : '');
+  $('tTtl').textContent = `${hsName(st.hs)} ${FLOW[st.flow].toLowerCase()}, ${cnName(st.cn)}`; trendKpi(s);
   if (!s){ noData('tFig', nod()); $('tTable').innerHTML = ''; $('tMore').hidden = true; grids.trend = null; return; }
   chart('tFig', {labels: s.labels, stacks: [{color: PAL[0], v: s.v}], line: showLine ? {color: PAL[1], v: s.yoy} : null,
     yUnit: uLab(), yFmt, tipRows: i => [`${FLOW[st.flow]} ${fmtV(s.v[i])}`, `YoY ${fmtP(s.yoy[i])}`, st.freq !== 'Y' ? `${popName()} ${fmtP(s.pop[i])}` : ''].filter(Boolean)});
@@ -932,7 +997,7 @@ function selChanged(){ saveSel(); hsChips(); cnChips(); footer(); render(); }
 
 /* ---------- API key ---------- */
 const getKey = () => store.get('ch_key') || '';
-// The API key and the GitHub token are both kept in this browser (localStorage) and edited in the bar at the top.
+// The API key and the GitHub token are both kept in this browser (localStorage) and edited in the panel the API keys button opens.
 function keyBox(o){
   const box = $(o.box), has = !!store.get(o.k);
   if (has && !o.edit){
@@ -954,8 +1019,8 @@ const TOK = {box: 'tokBox', k: 'gt_token', ph: 'github_pat_…', empty: 'Paste t
 const DKEY = {box: 'dkeyBox', k: 'dart_key', ph: 'OpenDART API key', empty: 'Paste your OpenDART key first', done: 'DART key saved in this browser',
   after: () => dartKeyPush().then(() => toast('DART key saved'), e => toast(e.message))};
 const keyView = () => keyBox(KEY);
-function keyEditView(){ KEY.edit = true; keyBox(KEY); $('keysCard').scrollIntoView({block: 'nearest'}); $('keyBox').querySelector('input').focus(); }
-function tokOpen(){ TOK.edit = true; keyBox(TOK); $('tokHelp').hidden = false; $('keysCard').scrollIntoView({block: 'nearest'}); $('tokBox').querySelector('input').focus(); }
+function keyEditView(){ KEY.edit = true; keyBox(KEY); keysShow(true); $('keyBox').querySelector('input').focus(); }
+function tokOpen(){ TOK.edit = true; keyBox(TOK); $('tokHelp').hidden = false; keysShow(true); $('tokBox').querySelector('input').focus(); }
 
 // Times are shown in Korea time and UTC: "2026-12-16 11:23 KST (02:23 UTC)"
 function kstUtc(t){
@@ -1005,7 +1070,7 @@ async function load(force){
   if (busy) return;
   hsSugg.hidden = true; cnSugg.hidden = true; showAlert(null);
   const key = getKey(), from = $('pFrom').value, to = $('pTo').value;
-  if (!key){ keyEditView(); return showAlert('err', 'Enter your data.go.kr API key first (bar at the top).'); }
+  if (!key){ keyEditView(); return showAlert('err', 'Enter your data.go.kr API key first (API keys panel).'); }
   if (!sel.hs.length || !sel.cn.length) return showAlert('err', 'Pick at least one product and one country.');
   if (!from || !to || ymIdx(from) > ymIdx(to)) return showAlert('err', 'Check the period — the start must be before the end.');
   store.set('ch2_period', JSON.stringify({from, to}));
@@ -1092,7 +1157,7 @@ $('refreshAll').onclick = () => load(true);
 const GT_PANELS = [['K-beauty brands','medicube'],['K-beauty','k-beauty'],['K-culture','korean drama']];
 const GT_ANCHOR = 'medicube';
 // line colour per brand, close to each brand's own colour (lower-case name -> colour); others use PAL
-const BRAND_COLOR = {'medicube':'#e8338b', 'cosrx':'#7a8ba6', 'laneige':'#4c8dff', 'anua':'#6fb35a',
+const BRAND_COLOR = {'medicube':'#e8338b', 'cosrx':'#7a8ba6', 'laneige':'var(--c1)', 'anua':'#6fb35a',
   'beauty of joseon':'#c0504d', 'dr.melaxin':'#d4a84b', 'aestura':'#2fb3c0', "d'alba":'#a98bd6'};
 const GT_GEO = {'':'Worldwide', WW:'Worldwide', WORLDWIDE:'Worldwide', WORLD:'Worldwide', US:'US', 'UNITED STATES':'US', GB:'UK', UK:'UK', 'UNITED KINGDOM':'UK',
   DE:'Germany', GERMANY:'Germany', FR:'France', FRANCE:'France', JP:'Japan', JAPAN:'Japan', KR:'Korea', KOREA:'Korea', 'SOUTH KOREA':'Korea',
@@ -1456,7 +1521,7 @@ async function dupdPoll(){
       if (f.ok){ DART.data = await f.json(); DART.err = ''; render(); }
       FULL.data = null; if (st.isV === 'F') fullLoad(true);
       dupd.msg = ''; toast('DART data updated');
-    } else dupd.msg = `Update failed (check the DART API key at the top). <a href="${esc(run.html_url)}" target="_blank" rel="noopener" style="color:var(--acc)">Details</a>`;
+    } else dupd.msg = `Update failed (check the DART key under API keys). <a href="${esc(run.html_url)}" target="_blank" rel="noopener" style="color:var(--acc)">Details</a>`;
   } catch(e){ dupd.state = 'idle'; dupd.msg = esc(e.message); }
   dupdView();
 }
@@ -1740,7 +1805,7 @@ const stickyRo = new ResizeObserver(es => es.forEach(e => { const tb = e.target.
 /* ---------- DART: ratios (company comparison) ---------- */
 // Every ratio comes from data/dart.json (interest paid from data/dart_full.json). TTM = last four quarters
 // (annual view: the year itself). Balance-sheet averages = (start + end of those 12 months) / 2.
-const RA_CLR = ['#4c8dff','#f0a640','#c678dd','#5fc4d6','#ff7aa8','#9bd36a'];
+const RA_CLR = ['var(--c1)','var(--c2)','var(--c4)','var(--c5)','var(--c6)','var(--c3)'];
 const RA_G = [['dup','DuPont: ROE = net margin × asset turnover × equity multiplier'],['prof','Profitability'],['grow','Growth'],['eff','Efficiency'],['stab','Stability'],['cash','Cash flow']];
 // [key, label, group, unit, definition, decimals]
 const RA = [
@@ -1896,8 +1961,8 @@ const KX_COS = [
   {k: 'APR', code: '278470', mkt: 'KOSPI'}, {k: 'Amorepacific', code: '090430', mkt: 'KOSPI'}, {k: "d'Alba Global", code: '483650', mkt: 'KOSPI'},
   {k: 'Cosmax', code: '192820', mkt: 'KOSPI'}, {k: 'Kolmar Korea', code: '161890', mkt: 'KOSPI'}, {k: 'Cosmecca Korea', code: '241710', mkt: 'KOSDAQ'}];
 const KX_IDX = [{k: 'KOSPI', nm: '코스피'}, {k: 'KOSDAQ', nm: '코스닥'}];
-const KX_CLR = ['#4c8dff','#f0a640','#c678dd','#5fc4d6','#ff7aa8','#9bd36a'], KX_ICLR = ['#aab2c0','#6f7887'];
-const KX_MA = {5: '#d8dce4', 20: '#f0a640', 60: '#c678dd', 120: '#5fc4d6'};
+const KX_CLR = ['var(--c1)','var(--c2)','var(--c4)','var(--c5)','var(--c6)','var(--c3)'], KX_ICLR = ['#aab2c0','#6f7887'];
+const KX_MA = {5: 'var(--c8)', 20: 'var(--c2)', 60: 'var(--c4)', 120: 'var(--c5)'};
 const KX_RG = [['1M',21],['3M',63],['6M',126],['1Y',252],['3Y',756],['5Y',1260],['All',1e9]];
 const KX_EP = {
   s: ['https://apis.data.go.kr/1160100/GetStockSecuritiesInfoService_V3/getStockPriceInfo', 'https://apis.data.go.kr/1160100/GetStockSecuritiesInfoService_V3/getStockPriceInfo_V3', 'https://apis.data.go.kr/1160100/service/GetStockSecuritiesInfoService/getStockPriceInfo'],
@@ -2247,9 +2312,9 @@ kxRo.observe($('kFig')); kxRo.observe($('kFFig'));
 const MF_EP = {f: 'https://apis.data.go.kr/1471000/CsmtcsMfcrtrInfoService02/getCsmtcsMfcrtrInfoList02',
   r: 'https://apis.data.go.kr/1471000/FtnltCosmRptPrdlstInfoService01/getRptPrdlstInq01'};
 const MF_PATH = 'data/mfds.json', MF_ROWS = 500, MF_TABS = ['mn','ml','mc'];
-const MF_FIRM = [['Manufacturers', '#4c8dff'], ['Brand owners (responsible sellers)', '#f0a640']];
-const MF_CLAIM = [['Sun protection', '#f0a640'], ['Whitening + anti-wrinkle', '#c678dd'], ['Whitening', '#4c8dff'], ['Anti-wrinkle', '#5fc4d6'], ['Hair (dye, hair loss)', '#4cc38a'], ['Other / not stated', '#7f8898']];
-const MF_ORIG = [['Made in Korea', '#4c8dff'], ['Imported', '#f0a640']];
+const MF_FIRM = [['Manufacturers', 'var(--c1)'], ['Brand owners (responsible sellers)', 'var(--c2)']];
+const MF_CLAIM = [['Sun protection', 'var(--c2)'], ['Whitening + anti-wrinkle', 'var(--c4)'], ['Whitening', 'var(--c1)'], ['Anti-wrinkle', 'var(--c5)'], ['Hair (dye, hair loss)', 'var(--c3)'], ['Other / not stated', 'var(--c8)']];
+const MF_ORIG = [['Made in Korea', 'var(--c1)'], ['Imported', 'var(--c2)']];
 // companies pinned to the top of the ranking, matched by business registration number (사업자등록번호)
 const MF_LISTED = {'2208889441': 'APR', '1068643373': 'Amorepacific', '8408800333': "d'Alba Global", '1438119635': 'Cosmax',
   '3038124119': 'Cosmecca Korea', '3078138444': 'Kolmar Korea', '3078102816': 'Kolmar Korea', '1078198143': 'LG H&H'};
@@ -2494,7 +2559,7 @@ function mfCompany(){
   const S = c ? mfSeries(mfMonths(MF.r.m, ld || '000000'), ym => [m[ym] || 0], 1) : [];
   $('mfTtl').innerHTML = c ? `<h2>${esc(c.name)}</h2><span class="sub" style="margin:0">functional cosmetics products reported per ${mfPer()}</span>` : '';
   $('mfNote').textContent = 'Counts functional cosmetics products (기능성화장품 보고품목) each company reported to MFDS: one report = one product claiming whitening, anti-wrinkle, sun protection, hair dye etc. that meets an MFDS-listed standard. Reports are filed by the brand owner (책임판매업자), so contract manufacturers such as Cosmax or Kolmar show few. Ranked by products reported in the last 12 months to the latest report date (number on the left = rank). Search covers all companies. Click a row to chart it. * = period to date (no YoY until the period is complete).';
-  mfDraw({series: S, parts: [['Reports', '#4c8dff']], wide: true, unit: 'products', file: `MFDS_functional_${c ? c.name : ''}`, partial: true});
+  mfDraw({series: S, parts: [['Reports', 'var(--c1)']], wide: true, unit: 'products', file: `MFDS_functional_${c ? c.name : ''}`, partial: true});
 }
 function renderMf(){
   mfHead();
@@ -2560,7 +2625,7 @@ function oupdView(){
   $('koUpdBtn').onclick = oupdStart;
 }
 async function oupdStart(){
-  if (!store.get('kosis_key')){ oupd.msg = 'Add the KOSIS API key at the top first.'; oupdView(); OKEY.edit = true; keyBox(OKEY); $('keysCard').scrollIntoView({block: 'nearest'}); return; }
+  if (!store.get('kosis_key')){ oupd.msg = 'Add the KOSIS API key first (API keys button).'; oupdView(); OKEY.edit = true; keyBox(OKEY); keysShow(true); return; }
   if (!ghTok()) return tokOpen();
   oupd.msg = ''; $('koUpdBtn').disabled = true;
   try {
@@ -2589,7 +2654,7 @@ async function oupdPoll(){
       const f = await ghFetch(`/contents/${KO_PATH}?ref=main`, {headers: {Accept: 'application/vnd.github.raw+json'}});
       if (f.ok){ KO.data = await f.json(); KO.err = ''; render(); }
       oupd.msg = ''; toast('KOSIS data updated');
-    } else oupd.msg = `Update failed (check the KOSIS API key at the top). <a href="${esc(run.html_url)}" target="_blank" rel="noopener" style="color:var(--acc)">Details</a>`;
+    } else oupd.msg = `Update failed (check the KOSIS key under API keys). <a href="${esc(run.html_url)}" target="_blank" rel="noopener" style="color:var(--acc)">Details</a>`;
   } catch(e){ oupd.state = 'idle'; oupd.msg = esc(e.message); }
   oupdView();
 }
@@ -2635,7 +2700,7 @@ const koNone = msg => { noData('koFig', msg); $('koTable').innerHTML = ''; $('ko
 function koHead(){
   const D = KO.data, on = D && Object.keys(D.online || {}).pop(), cb = D && Object.keys(D.cb || {}).pop(), rs = D && Object.keys(D.retail || {}).pop(), mf = D && Object.keys((D.mfds || {}).prod || {}).pop();
   $('koStat').innerHTML = D ? `<span>Last updated ${kstUtc(D.updated)}</span><span>Data to <b>${st.tab === 'ox' ? koQk(cb) : st.tab === 'oa' ? mf : koYm(st.tab === 'or' ? rs : on)}</b></span>`
-    : KO.err ? `<span style="color:var(--yoy)">Could not read KOSIS data (${esc(KO.err)}).</span>` : '<span>No KOSIS data yet. Add the KOSIS API key at the top, then press Update (takes 2–5 minutes).</span>';
+    : KO.err ? `<span style="color:var(--yoy)">Could not read KOSIS data (${esc(KO.err)}).</span>` : '<span>No KOSIS data yet. Add the KOSIS API key (API keys button), then press Update (takes 2–5 minutes).</span>';
   oupdView();
 }
 
@@ -2646,7 +2711,7 @@ function koOnline(){
   const yoy = koYoY(all, p => p.v[1]), labs = koLab(S), bn = v => v === null ? null : v / 1000;
   const mob = p => p.v[1] ? p.v[2] / p.v[1] * 100 : null, ofAll = p => p.v[0] ? p.v[1] / p.v[0] * 100 : null;
   $('koTtl').innerHTML = `<h2>Online sales of cosmetics per ${koPer()}</h2><span class="sub" style="margin:0">transaction value, KRW bn · mobile vs PC</span>`;
-  const parts = [['Mobile', '#4c8dff'], ['PC (internet)', '#f0a640']];
+  const parts = [['Mobile', 'var(--c1)'], ['PC (internet)', 'var(--c2)']];
   $('koLeg').innerHTML = parts.map(p => `<span><i style="background:${p[1]}"></i>${p[0]}</span>`).join('') + (share ? '' : '<span><i class="ln" style="background:var(--mute)"></i>YoY % (total)</span>');
   chart('koFig', {labels: labs, stacks: parts.map((p, i) => ({color: p[1], v: S.map(s => share ? (s.v[1] ? s.v[2 + i] / s.v[1] * 100 : null) : bn(s.v[2 + i]))})),
     line: share ? null : {color: 'var(--mute)', v: S.map(s => yoy.get(s.lab))}, yUnit: share ? '%' : 'KRW bn', yMax: share ? 100 : 0,
@@ -2663,14 +2728,14 @@ function koOnline(){
 const koKeep = () => ({All: 1e9, '10Y': 10, '5Y': 5, '3Y': 3}[st.oP] * (koF() === 'Y' ? 1 : koF() === 'Q' ? 4 : 12));
 
 /* Cross-border online (direct sales to buyers abroad), quarterly */
-const KO_REG = [['A2', 'China', '#e5534b'], ['A1', 'United States', '#4c8dff'], ['A3', 'Japan', '#f0a640'], ['A4', 'ASEAN', '#4cc38a'], ['A532', 'EU + UK', '#c678dd']];
+const KO_REG = [['A2', 'China', 'var(--c6)'], ['A1', 'United States', 'var(--c1)'], ['A3', 'Japan', 'var(--c2)'], ['A4', 'ASEAN', 'var(--c3)'], ['A532', 'EU + UK', 'var(--c4)']];
 function koCross(){
   const C = KO.data.cb, ch = {all: 0, df: 1, ex: 2}[st.oC], share = st.oS === 'p', keys = Object.keys(C);
   const vec = q => { const r = C[q], g = c => r[c] ? r[c][ch] : null, tot = g('A0'), parts = KO_REG.map(x => g(x[0]));
     return [...parts, tot === null ? null : tot - parts.reduce((a, b) => a + (b || 0), 0), tot, r.A0 ? r.A0[1] : null, (KO.data.cb_all || {})[q] ?? null]; };
   const all = koGroup(keys, vec, KO_REG.length + 4, 'sum', 4), S = all.slice(-koKeep()), n = KO_REG.length;
   const yoy = koYoY(all, p => p.v[n + 1]), labs = koLab(S), bn = v => v === null ? null : v / 1000;
-  const parts = [...KO_REG.map(x => [x[1], x[2]]), ['Other', '#7f8898']];
+  const parts = [...KO_REG.map(x => [x[1], x[2]]), ['Other', 'var(--c8)']];
   const chN = {all: '', df: ' · duty-free shops only', ex: ' · excluding duty-free shops'}[st.oC];
   $('koTtl').innerHTML = `<h2>Cross-border online sales of cosmetics per ${koPer()}</h2><span class="sub" style="margin:0">sales to buyers abroad by region, KRW bn${chN}</span>`;
   $('koLeg').innerHTML = parts.map(p => `<span><i style="background:${p[1]}"></i>${p[0]}</span>`).join('') + (share ? '' : '<span><i class="ln" style="background:var(--mute)"></i>YoY % (total)</span>');
@@ -2695,8 +2760,8 @@ function koRetail(){
   const yc = koYoY(all, p => p.v[0]), yt = koYoY(all, p => p.v[1]), labs = koLab(S);
   const nm = {T1: 'value (current prices)', T2: 'volume (constant prices)', T3: 'volume, seasonally adjusted'}[st.oI];
   $('koTtl').innerHTML = `<h2>Retail sales index: cosmetics vs all retail</h2><span class="sub" style="margin:0">2020 = 100 · ${nm}${koF() === 'M' ? '' : ` · average per ${koPer()}`}</span>`;
-  $('koLeg').innerHTML = '<span><i class="ln" style="background:#4c8dff"></i>Cosmetics</span><span><i class="ln" style="background:var(--mute)"></i>All retail</span>';
-  chart('koFig', {labels: labs, stacks: [], lines: [{color: '#4c8dff', v: S.map(s => s.v[0]), w: 2.2}, {color: 'var(--mute)', v: S.map(s => s.v[1])}], noZero: true, yUnit: '2020=100',
+  $('koLeg').innerHTML = '<span><i class="ln" style="background:var(--c1)"></i>Cosmetics</span><span><i class="ln" style="background:var(--mute)"></i>All retail</span>';
+  chart('koFig', {labels: labs, stacks: [], lines: [{color: 'var(--c1)', v: S.map(s => s.v[0]), w: 2.2}, {color: 'var(--mute)', v: S.map(s => s.v[1])}], noZero: true, yUnit: '2020=100',
     yFmt: t => t.toFixed(0), tipRows: j => [`Cosmetics: ${koN(S[j].v[0], 1)} (YoY ${fmtP(yc.get(S[j].lab))})`, `All retail: ${koN(S[j].v[1], 1)} (YoY ${fmtP(yt.get(S[j].lab))})`]});
   const head = [[{M: 'Month', Q: 'Quarter', Y: 'Year'}[koF()]], ['Cosmetics', '2020=100'], ['YoY', 'cosmetics'], ['All retail', '2020=100'], ['YoY', 'all retail'], ['Gap', 'YoY %p']];
   const gap = s => yc.get(s.lab) === null || yt.get(s.lab) === null ? null : yc.get(s.lab) - yt.get(s.lab);
@@ -2708,7 +2773,7 @@ function koRetail(){
 }
 
 /* MFDS cosmetics industry statistics (annual) */
-const KO_TYPE = [['Skin care', ['A01'], '#4c8dff'], ['Colour make-up', ['A02'], '#e5534b'], ['Eye make-up', ['A05'], '#c678dd'], ['Hair (incl. dye)', ['A03', 'A10'], '#4cc38a'], ['Body cleansing & bath', ['A04', 'A11'], '#5fc4d6'], ['Other', ['A06','A07','A08','A09','A12','A13'], '#7f8898']];
+const KO_TYPE = [['Skin care', ['A01'], 'var(--c1)'], ['Colour make-up', ['A02'], 'var(--c6)'], ['Eye make-up', ['A05'], 'var(--c4)'], ['Hair (incl. dye)', ['A03', 'A10'], 'var(--c3)'], ['Body cleansing & bath', ['A04', 'A11'], 'var(--c5)'], ['Other', ['A06','A07','A08','A09','A12','A13'], 'var(--c8)']];
 function koAnnual(){
   const M = KO.data.mfds, v = st.oA, share = st.oS === 'p';
   const yrs = v === 'prod' ? Object.keys(M.types) : v === 'top' ? Object.keys(M.top10) : Object.keys(M.firms).filter(y => y >= '2013'); // 2012 = first, incomplete year of the register
@@ -2723,7 +2788,7 @@ function koAnnual(){
     note = 'MFDS cosmetics industry statistics (화장품산업현황, 생산실적), published each spring for the year before. Production = value of cosmetics made or commissioned by brand owners (책임판매업자) in Korea, at factory-gate prices; imports are not included. Types follow the MFDS product categories (유형별): Hair includes hair dye; Body cleansing includes bath products; Other = shaving, nail, baby, fragrance, deodorant and hair removal products.';
     file = 'MFDS_production_by_type_annual';
   } else if (v === 'top'){
-    parts = [['#1', '#4c8dff'], ['#2', '#5fc4d6'], ['#3 to #10', '#f0a640'], ['Rest of industry', '#7f8898']]; unit = 'KRW bn';
+    parts = [['#1', 'var(--c1)'], ['#2', 'var(--c5)'], ['#3 to #10', 'var(--c2)'], ['Rest of industry', 'var(--c8)']]; unit = 'KRW bn';
     rows = yrs.map(y => { const t = M.top10[y], all = M.prod[y] ? M.prod[y][2] : null; return [t[1] / 1000, t[2] / 1000, (t[0] - t[1] - t[2]) / 1000, all === null ? null : (all - t[0]) / 1000]; });
     tot = yrs.map(y => M.prod[y] ? M.prod[y][2] / 1000 : null);
     extra = [['Top 10 share', '%', y => M.prod[y] ? M.top10[y][0] / M.prod[y][2] * 100 : null, 1], ['Top 2 share', '%', y => M.prod[y] ? (M.top10[y][1] + M.top10[y][2]) / M.prod[y][2] * 100 : null, 1],
@@ -2732,7 +2797,7 @@ function koAnnual(){
     note = 'MFDS publishes the production value of the 10 largest responsible sellers by rank only; KOSIS does not show the company names, and the company at each rank can change from year to year. Rest of industry = total production minus the top 10. Use the shares to see how concentrated production is. Copy table and Download Excel also list #3 to #10 one by one.';
     file = 'MFDS_top10_production_annual';
   } else {
-    parts = [['Brand owners (responsible sellers)', '#f0a640'], ['Manufacturers', '#4c8dff'], ['Custom cosmetics sellers', '#c678dd']]; unit = 'firms'; d = 0;
+    parts = [['Brand owners (responsible sellers)', 'var(--c2)'], ['Manufacturers', 'var(--c1)'], ['Custom cosmetics sellers', 'var(--c4)']]; unit = 'firms'; d = 0;
     rows = yrs.map(y => [M.firms[y][1], M.firms[y][0], M.firms[y][2]]);
     tot = rows.map(r => r.reduce((a, b) => a + (b || 0), 0));
     extra = [['Brand owners reporting production', 'firms', y => M.prod[y] ? M.prod[y][0] : null, 0]];
@@ -2775,6 +2840,10 @@ function renderKo(){
 $('koMore').onclick = () => { st.more = !st.more; renderKo(); };
 
 /* ---------- theme, tabs ---------- */
+function keysShow(on){ $('keysCard').hidden = !on; $('keysBtn').setAttribute('aria-expanded', on); if (on) $('keysCard').scrollIntoView({block: 'nearest'}); }
+$('keysBtn').onclick = () => keysShow($('keysCard').hidden);
+function qOpen(on){ $('qCard').classList.toggle('open', on); $('qEdit').textContent = on ? 'Done' : 'Edit products, countries, period'; $('qEdit').setAttribute('aria-expanded', on); }
+$('qEdit').onclick = () => qOpen(!$('qCard').classList.contains('open'));
 function applyTheme(){ $('themeBtn').textContent = document.documentElement.dataset.theme === 'light' ? 'Dark' : 'Light'; }
 $('themeBtn').onclick = () => { const r = document.documentElement; r.dataset.theme = r.dataset.theme === 'light' ? 'dark' : 'light'; store.set('ch_theme', r.dataset.theme); applyTheme(); Object.keys(charts).forEach(drawChart); if (KX_TABS.includes(st.tab)) renderKx(); };
 const secOf = t => ['gt','sx'].includes(t) ? 'search' : DTABS.includes(t) ? 'dart' : KX_TABS.includes(t) ? 'krx' : MF_TABS.includes(t) ? 'mfds' : KO_TABS.includes(t) ? 'kosis' : 'trade';
@@ -2786,7 +2855,7 @@ function render(){
   document.querySelectorAll('#secs button').forEach(b => b.classList.toggle('on', b.dataset.sec === sec));
   document.querySelectorAll('#tabs button').forEach(b => { b.classList.toggle('on', b.dataset.tab === st.tab); b.hidden = b.dataset.sec !== sec; });
   ['trend','compare','data','gt','sx'].forEach(t => $('v-' + t).hidden = t !== st.tab); $('v-is').hidden = !DTABS.includes(st.tab); $('v-kx').hidden = !KX_TABS.includes(st.tab); $('v-mf').hidden = !MF_TABS.includes(st.tab); $('v-ko').hidden = !KO_TABS.includes(st.tab);
-  $('qCard').hidden = sec !== 'trade';
+  $('qCard').hidden = sec !== 'trade'; if (st.tab !== 'trend') $('tKpi').hidden = true;
   syncSegs();
   if (st.tab === 'trend') renderTrend();
   if (st.tab === 'compare') renderCompare();
