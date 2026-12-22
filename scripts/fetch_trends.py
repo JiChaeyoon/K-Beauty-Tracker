@@ -10,7 +10,7 @@ both include Medicube; the page joins them through Medicube. The page works out 
 file only stores what Google returned ("raw panels").
 
 Google picks the interval from the length of the period asked for: up to about 9 months comes back
-daily, up to 5 years weekly, anything longer monthly. Each interval is one request over the longest
+daily, up to a little over 5 years weekly, anything longer monthly. Each interval is one request over the longest
 period that still gives it; nothing is stitched together.
 
 A request that fails keeps the panel from the previous run, so a partly blocked run still
@@ -62,8 +62,8 @@ TOPIC_IDS = {
 TOPIC_QUERIES = {"d'Alba": ["dalba", "d alba", "Dalba", "D'ALBA", "d'Alba cosmetics", "d'Alba Piedmont", "달바"],
                  "K-beauty": ["kbeauty", "k beauty", "Korean beauty"]}
 # interval -> periods to ask for, longest first ("all" = since 2004; a number = that many days up to today).
-# If Google answers with a coarser interval than wanted, the next period is tried.
-RANGES = [("month", ["all"]), ("week", ["today 5-y"]), ("day", [269, 240, "today 3-m"])]
+# If Google answers with a coarser interval than wanted, the next period is tried. Limits checked 2026-12-22: 269 days is still daily (270 weekly), 1889 still weekly (1900 monthly).
+RANGES = [("month", ["all"]), ("week", [1889, "today 5-y"]), ("day", [269, 240, "today 3-m"])]
 MAX_STEP = {"month": 31, "week": 7, "day": 1}  # largest gap in days between two points of each interval
 
 BASE = "https://trends.google.com"
@@ -149,7 +149,7 @@ class Trends:
             tf = timeframe(period)
             dates, vals = self.series(keys, geo, tf)
             if step(dates) <= MAX_STEP[gran]:
-                return tf, dates, vals
+                return tf, [d[:7] for d in dates] if gran == "month" else dates, vals  # the page uses YYYY-MM for months
             print("  %s came back every %d days, not by %s" % (tf, step(dates), gran), flush=True)
         raise RuntimeError("no period gave %s data" % gran)
 
