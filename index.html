@@ -1180,9 +1180,8 @@ function gtBuild(){
   });
   const out = [];
   groups.forEach(g => {
-    // newest download first; on the same day a direct monthly file beats one averaged from weeks
-    g.ps.sort((a, b) => (b.stamp.slice(0, 8) > a.stamp.slice(0, 8) ? 1 : b.stamp.slice(0, 8) < a.stamp.slice(0, 8) ? -1 : 0)
-      || (a.derived ? 1 : 0) - (b.derived ? 1 : 0) || (b.stamp > a.stamp ? 1 : b.stamp < a.stamp ? -1 : 0) || b.series.length - a.series.length);
+    // a direct monthly panel beats one averaged from weeks (it is only downloaded again when a month ends); then newest first
+    g.ps.sort((a, b) => (a.derived ? 1 : 0) - (b.derived ? 1 : 0) || (b.stamp > a.stamp ? 1 : b.stamp < a.stamp ? -1 : 0) || b.series.length - a.series.length);
     const base = g.ps[0], dates = base.dates.slice(), series = base.series.map(s => ({name: s.name, v: s.v.slice()})), files = [base.file];
     g.ps.slice(1).forEach(q => {
       const have = new Map(series.map(s => [s.name.toLowerCase(), s])), add = q.series.filter(s => !have.has(s.name.toLowerCase()));

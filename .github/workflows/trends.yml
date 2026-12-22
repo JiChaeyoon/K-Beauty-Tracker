@@ -20,7 +20,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Download Google Trends
-        run: python scripts/fetch_trends.py
+        run: python scripts/fetch_trends.py --all
       - name: Save data/trends.json
         run: |
           git config user.name "github-actions[bot]"
