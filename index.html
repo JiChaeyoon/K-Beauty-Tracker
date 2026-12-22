@@ -278,7 +278,7 @@ thead th,#isTable th:first-child,#raTable th:first-child,#mfCoTable th{backgroun
     </div>
     <div class="prog" id="prog" hidden><div></div></div>
     <div class="alert" id="alert" hidden></div>
-    <div class="qfoot"><span class="stat"><span id="qStat"></span><span id="qShare"></span></span><span class="side"><span id="qSel"></span><button class="link" id="qEdit" type="button" aria-expanded="false">Edit products, countries, period</button><button class="link" id="refreshAll" type="button" hidden>Reload all</button></span></div>
+    <div class="qfoot"><span class="stat"><span id="qStat"></span><span id="qShare"></span></span><span class="side"><span id="qSel"></span><button class="link" id="qEdit" type="button" aria-expanded="false">Edit products, countries, period</button><button class="btn go" id="tradeUpd" type="button" style="height:32px;padding:0 18px">Update</button></span></div>
   </section>
 
   <section id="v-trend" class="card">
@@ -1044,14 +1044,20 @@ function yearChunks(from, to){
   return out;
 }
 let busy = false;
-async function load(force){
+// Update rolls the period on to last month, but only when it reached the then-latest month at the last load (a chosen past range stays put)
+function rollTo(to){
+  const lastMonth = t => { const d = new Date(t); return d.getFullYear() * 12 + d.getMonth() - 1; };
+  if (!to || !cache.at || cache.to !== to || ymIdx(to) < lastMonth(cache.at)) return to;
+  return idxYm(Math.max(ymIdx(to), lastMonth(Date.now())));
+}
+async function load(force, latest){
   if (busy) return;
   hsSugg.hidden = true; cnSugg.hidden = true; showAlert(null);
-  const key = getKey(), from = $('pFrom').value, to = $('pTo').value;
+  const key = getKey(), from = $('pFrom').value, to = latest ? rollTo($('pTo').value) : $('pTo').value, rolled = to !== $('pTo').value;
   if (!key){ keyEditView(); return showAlert('err', 'Enter your data.go.kr API key first (API keys panel).'); }
   if (!sel.hs.length || !sel.cn.length) return showAlert('err', 'Pick at least one product and one country.');
   if (!from || !to || ymIdx(from) > ymIdx(to)) return showAlert('err', 'Check the period — the start must be before the end.');
-  store.set('ch2_period', JSON.stringify({from, to}));
+  if (!rolled) store.set('ch2_period', JSON.stringify({from, to}));
   const samePeriod = cache.from === from && cache.to === to;
   const keep = force || !samePeriod ? {} : cache.s;
   const pairs = [];
@@ -1062,7 +1068,7 @@ async function load(force){
   const chunks = yearChunks(from, to), tasks = [];
   pairs.forEach(p => chunks.forEach(([s, e]) => tasks.push({...p, s, e})));
   if (tasks.length > 1500 && !confirm(`This needs ${tasks.length} API calls (daily limit is 10,000). Continue?`)) return;
-  busy = true; $('loadBtn').disabled = true;
+  busy = true; $('loadBtn').disabled = $('tradeUpd').disabled = true; $('tradeUpd').textContent = 'Updating…';
   const p = $('prog'), bar = p.firstElementChild; p.hidden = !tasks.length; bar.style.width = '0';
   const acc = {}, failed = new Set(), errors = [];
   let i = 0, done = 0;
@@ -1081,9 +1087,12 @@ async function load(force){
   await Promise.all(Array.from({length: Math.min(CONCURRENCY, tasks.length)}, worker));
   Object.keys(acc).forEach(k => { if (!failed.has(k)) next.s[k] = acc[k].map(a => a.map(v => Math.round(v * 1000) / 1000)); });
   if (samePeriod) failed.forEach(k => { if (cache.s[k]) next.s[k] = cache.s[k]; }); // keep old data when a refresh fails
+  const finish = () => { busy = false; $('loadBtn').disabled = $('tradeUpd').disabled = false; $('tradeUpd').textContent = 'Update'; p.hidden = true; };
+  if (rolled && failed.size){ finish(); footer(); return reportErrors(errors); } // a longer period needs every series, so keep the old data as it was
+  if (rolled){ $('pTo').value = to; store.set('ch2_period', JSON.stringify({from, to})); }
   cache = next;
   if (!store.set('ch2_cache', JSON.stringify(cache))) store.del('ch2_cache');
-  busy = false; $('loadBtn').disabled = false; p.hidden = true;
+  finish();
   trimMonths(); footer(); render();
   if (errors.length) reportErrors(errors);
   else if (tasks.length) toast(`Loaded ${pairs.length} series`);
@@ -1103,7 +1112,7 @@ function reportErrors(errors){
     return showAlert('warn', msg.join('<br>'));
   }
   if (net.length === errors.length) return showAlert('err', 'Could not reach the customs API. Check the connection and try again.');
-  showAlert('warn', `${errors.length} calls failed, e.g. ` + errors.slice(0, 3).map(x => `${esc(x.t.hs)} · ${esc(cnName(x.t.cn))} ${esc(x.t.s)}: ${esc(x.err.message)}`).join('; ') + '. Press Load again to retry them.');
+  showAlert('warn', `${errors.length} calls failed, e.g. ` + errors.slice(0, 3).map(x => `${esc(x.t.hs)} · ${esc(cnName(x.t.cn))} ${esc(x.t.s)}: ${esc(x.err.message)}`).join('; ') + '. Press Update to retry them.');
 }
 function showAlert(kind, html){ const a = $('alert'); a.hidden = !kind; if (kind){ a.className = 'alert ' + kind; a.innerHTML = html; } }
 
@@ -1119,13 +1128,12 @@ function footer(){
   if (busy) return;
   if (cache.at){
     $('qStat').innerHTML = `Last updated ${kstUtc(cache.at)}<span style="margin-left:16px">Data to <b>${esc(M[M.length-1] || '–')}</b></span>`;
-    $('refreshAll').hidden = false;
-  } else { $('qStat').textContent = 'Nothing loaded yet'; $('refreshAll').hidden = true; }
+  } else { $('qStat').textContent = 'Nothing loaded yet'; }
   shareView();
 }
 ['pFrom','pTo'].forEach(id => $(id).onchange = footer);
 $('loadBtn').onclick = () => load(false);
-$('refreshAll').onclick = () => load(true);
+$('tradeUpd').onclick = () => load(true, true);
 
 /* ---------- Google Trends ---------- */
 // Raw panels (one per Google download or request) come from data/trends.json (updated weekly by
