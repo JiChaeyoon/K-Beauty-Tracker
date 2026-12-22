@@ -1306,9 +1306,9 @@ function updView(){
     const r = upd.run, t0 = new Date(r.run_started_at || r.created_at).getTime(), q = r.status === 'queued' || r.status === 'waiting' || r.status === 'pending';
     rb.hidden = false;
     rb.innerHTML = `<span class="spin"></span><div style="flex:1;min-width:220px"><div class="rt">${q ? 'Google Trends update is about to start…' : 'Updating Google Trends…'}</div>`
-      + `<div class="rs">Started ${kstUtc(t0).replace(/<\/?b>/g, '')} · usually about 15 min · showing the previous data until it finishes</div><div class="rb"><i id="gtRunBar"></i></div></div>`
+      + `<div class="rs">Started ${kstUtc(t0).replace(/<\/?b>/g, '')} · usually 1–2 min, about 4 min when a new week or month is added · showing the previous data until it finishes</div><div class="rb"><i id="gtRunBar"></i></div></div>`
       + `<a class="link" href="${esc(r.html_url)}" target="_blank" rel="noopener">Progress ↗</a>`;
-    const bar = () => { const b = $('gtRunBar'); if (b) b.style.width = Math.min(95, Math.max(3, (Date.now() - t0) / 9000)).toFixed(1) + '%'; }; // ~15 min to 100%
+    const bar = () => { const b = $('gtRunBar'); if (b) b.style.width = Math.min(95, Math.max(3, (Date.now() - t0) / 1000)).toFixed(1) + '%'; }; // ~100 s to 100%
     bar(); upd.tick = setInterval(bar, 5000);
     el.innerHTML = '<button class="btn sm" type="button" disabled>Updating…</button>';
     return;
@@ -1345,7 +1345,7 @@ async function updPoll(){
     const r = await ghFetch(`/actions/runs/${upd.run.id}`);
     if (!r.ok) throw new Error(authMsg(r));
     const run = await r.json(); upd.run = run;
-    if (run.status !== 'completed'){ updView(); upd.timer = setTimeout(updPoll, 20000); return; }
+    if (run.status !== 'completed'){ updView(); upd.timer = setTimeout(updPoll, 8000); return; }
     upd.state = 'idle';
     if (run.conclusion === 'success'){
       // read the new file straight from the repository; the public page takes a minute or two to catch up
