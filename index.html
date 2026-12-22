@@ -17,8 +17,8 @@ header .wrap{display:flex;align-items:center;gap:12px;padding-top:18px;padding-b
 h1{font-size:28px;font-weight:700;letter-spacing:-.01em;margin:0;line-height:1.1}
 .iconbtn{margin-left:auto;border:1px solid var(--line);background:none;color:var(--mute);border-radius:4px;padding:5px 10px;font:inherit;font-size:12px;cursor:pointer}
 .card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:16px 18px;margin-bottom:16px}
-.q{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1.2fr) minmax(320px,1.2fr) auto;gap:14px;align-items:start}
-@media(max-width:1000px){.q{grid-template-columns:repeat(2,minmax(0,1fr))}.q .go-cell{grid-column:1/-1}}
+.q{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1.2fr) minmax(320px,1.2fr);gap:14px;align-items:start}
+@media(max-width:1000px){.q{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.q{grid-template-columns:minmax(0,1fr)}}
 .f{position:relative}
 .f .fl{display:block;color:var(--mute);font-size:12px;margin-bottom:5px}
@@ -36,7 +36,6 @@ input:focus{outline:2px solid var(--acc);outline-offset:-1px}
 .ctl.key .ok{color:var(--pos)}
 .ctl.key .no{color:var(--yoy)}
 .link{border:0;background:none;color:var(--acc);font:inherit;font-size:13px;cursor:pointer;padding:0;margin-left:auto}
-.go-cell{display:flex;flex-direction:column;align-items:stretch}
 .btn{font:inherit;padding:6px 12px;border:1px solid var(--line);border-radius:4px;background:var(--card2);color:var(--ink);cursor:pointer;white-space:nowrap}
 .btn:hover{border-color:var(--acc);color:var(--acc)}
 .btn.go{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600;height:36px;padding:0 22px}
@@ -270,10 +269,6 @@ thead th,#isTable th:first-child,#raTable th:first-child,#mfCoTable th{backgroun
       <div class="f">
         <span class="fl">Period</span>
         <div class="per"><input type="month" id="pFrom" aria-label="From"><span>to</span><input type="month" id="pTo" aria-label="To"></div>
-      </div>
-      <div class="f go-cell">
-        <span class="fl">&nbsp;</span>
-        <button class="btn go" id="loadBtn" type="button">Load</button>
       </div>
     </div>
     <div class="prog" id="prog" hidden><div></div></div>
@@ -774,7 +769,7 @@ function drawChart(id){
 const ro = new ResizeObserver(() => Object.keys(charts).forEach(drawChart));
 ['tFig','cFig','gtFig','sxFig','isFig','raFig','kBFig','mfFig','koFig'].forEach(id => ro.observe($(id)));
 const yFmt = t => { const x = t / div(); return x.toLocaleString('en-US', {maximumFractionDigits: Math.abs(x) < 100 ? 1 : 0}); };
-const nod = () => M.length ? 'No data for this selection yet — press “Edit products, countries, period” above, then Load.' : 'Press “Edit products, countries, period” above, pick products and countries, then press Load.';
+const nod = () => M.length ? 'No data for this selection yet — press “Edit products, countries, period” above, then Update.' : 'Press “Edit products, countries, period” above, pick products and countries, then press Update.';
 
 /* ---------- trend ---------- */
 const grids = {};
@@ -813,7 +808,7 @@ function renderCompare(){
   }
   items = items.filter(it => it.s);
   if (!items.length || !tot){
-    const msg = !M.length ? nod() : byCn ? 'Add World and at least one country, then Load, to compare countries.' : 'Add a parent HS code with its sub-codes (e.g. 3304 and 330410…), then Load, to compare products.';
+    const msg = !M.length ? nod() : byCn ? 'Add World and at least one country, then Update, to compare countries.' : 'Add a parent HS code with its sub-codes (e.g. 3304 and 330410…), then Update, to compare products.';
     noData('cFig', msg); $('cLegend').innerHTML = ''; $('cTable').innerHTML = ''; grids.compare = null; return;
   }
   const labels = tot.labels, last = labels.length - 1, lag = lagOf(st.freq), share = st.cmode === 'share';
@@ -1050,16 +1045,18 @@ function rollTo(to){
   if (!to || !cache.at || cache.to !== to || ymIdx(to) < lastMonth(cache.at)) return to;
   return idxYm(Math.max(ymIdx(to), lastMonth(Date.now())));
 }
-async function load(force, latest){
+// The Update button. Everything selected is fetched again, up to last month; if the rest was already fetched today, only products or countries added since are fetched.
+async function load(){
   if (busy) return;
   hsSugg.hidden = true; cnSugg.hidden = true; showAlert(null);
-  const key = getKey(), from = $('pFrom').value, to = latest ? rollTo($('pTo').value) : $('pTo').value, rolled = to !== $('pTo').value;
+  const key = getKey(), from = $('pFrom').value, to = rollTo($('pTo').value), rolled = to !== $('pTo').value;
   if (!key){ keyEditView(); return showAlert('err', 'Enter your data.go.kr API key first (API keys panel).'); }
   if (!sel.hs.length || !sel.cn.length) return showAlert('err', 'Pick at least one product and one country.');
   if (!from || !to || ymIdx(from) > ymIdx(to)) return showAlert('err', 'Check the period — the start must be before the end.');
   if (!rolled) store.set('ch2_period', JSON.stringify({from, to}));
   const samePeriod = cache.from === from && cache.to === to;
-  const keep = force || !samePeriod ? {} : cache.s;
+  const added = sel.hs.some(h => sel.cn.some(c => !cache.s[h + '|' + c])), today = new Date(cache.at || 0).toDateString() === new Date().toDateString();
+  const keep = samePeriod && added && today ? cache.s : {};
   const pairs = [];
   sel.hs.forEach(h => sel.cn.forEach(c => { if (!keep[h + '|' + c]) pairs.push({hs: h, cn: c}); }));
   const months = monthRange(from, to), idx = Object.fromEntries(months.map((m,i) => [m, i]));
@@ -1068,7 +1065,7 @@ async function load(force, latest){
   const chunks = yearChunks(from, to), tasks = [];
   pairs.forEach(p => chunks.forEach(([s, e]) => tasks.push({...p, s, e})));
   if (tasks.length > 1500 && !confirm(`This needs ${tasks.length} API calls (daily limit is 10,000). Continue?`)) return;
-  busy = true; $('loadBtn').disabled = $('tradeUpd').disabled = true; $('tradeUpd').textContent = 'Updating…';
+  busy = true; $('tradeUpd').disabled = true; $('tradeUpd').textContent = 'Updating…';
   const p = $('prog'), bar = p.firstElementChild; p.hidden = !tasks.length; bar.style.width = '0';
   const acc = {}, failed = new Set(), errors = [];
   let i = 0, done = 0;
@@ -1087,7 +1084,7 @@ async function load(force, latest){
   await Promise.all(Array.from({length: Math.min(CONCURRENCY, tasks.length)}, worker));
   Object.keys(acc).forEach(k => { if (!failed.has(k)) next.s[k] = acc[k].map(a => a.map(v => Math.round(v * 1000) / 1000)); });
   if (samePeriod) failed.forEach(k => { if (cache.s[k]) next.s[k] = cache.s[k]; }); // keep old data when a refresh fails
-  const finish = () => { busy = false; $('loadBtn').disabled = $('tradeUpd').disabled = false; $('tradeUpd').textContent = 'Update'; p.hidden = true; };
+  const finish = () => { busy = false; $('tradeUpd').disabled = false; $('tradeUpd').textContent = 'Update'; p.hidden = true; };
   if (rolled && failed.size){ finish(); footer(); return reportErrors(errors); } // a longer period needs every series, so keep the old data as it was
   if (rolled){ $('pTo').value = to; store.set('ch2_period', JSON.stringify({from, to})); }
   cache = next;
@@ -1123,7 +1120,7 @@ function footer(){
   const lh = loadedHs(), lc = loadedCn();
   const missing = sel.hs.some(h => sel.cn.some(c => !cache.s[h + '|' + c]));
   const periodChanged = !!cache.at && (cache.from !== $('pFrom').value || cache.to !== $('pTo').value);
-  const pend = !cache.at ? '' : periodChanged ? 'Period changed — press Load' : missing ? 'New items — press Load' : '';
+  const pend = !cache.at ? '' : periodChanged ? 'Period changed — press Update' : missing ? 'New items — press Update' : '';
   $('qSel').innerHTML = (pend ? `<span class="pend">${pend}</span> · ` : '') + `${sel.hs.length} × ${sel.cn.length} · ${calls.toLocaleString()} API calls`;
   if (busy) return;
   if (cache.at){
@@ -1132,8 +1129,7 @@ function footer(){
   shareView();
 }
 ['pFrom','pTo'].forEach(id => $(id).onchange = footer);
-$('loadBtn').onclick = () => load(false);
-$('tradeUpd').onclick = () => load(true, true);
+$('tradeUpd').onclick = load;
 
 /* ---------- Google Trends ---------- */
 // Raw panels (one per Google download or request) come from data/trends.json (updated weekly by
@@ -1518,7 +1514,7 @@ async function dupdResume(){ // a run started earlier (maybe from another page) 
 }
 
 /* ---------- shared customs data: data/customs.json in the repository ---------- */
-// After a Load, the cache is saved to the repository (needs the GitHub token with Contents: Read and write),
+// After an update, the cache is saved to the repository (needs the GitHub token with Contents: Read and write),
 // and any PC that opens the page shows the newest saved data. The API key is never saved there.
 const SHARE_PATH = 'data/customs.json';
 const share = {state: '', msg: ''}; // '' | saving | ok | off (no token) | err
@@ -1597,9 +1593,9 @@ const SX_K = [['kb','K-beauty search'],['kc','K-culture index']];
 function renderSx(){
   const msg = t => { $('sxNote').textContent = ''; noData('sxFig', t); $('sxMore').hidden = true; $('sxLegend').innerHTML = ''; grids.sx = null; ['sxC','sxK','sxH','sxP'].forEach(k => { document.querySelector(`.seg[data-s="${k}"]`).innerHTML = ''; }); };
   if (!GT.panels.length) return msg(GT.json || GT.err ? 'No Google Trends data yet (see the Google Trends tab).' : 'Loading Google Trends data…');
-  if (!M.length) return msg('Load exports first in the Exports / Imports section: pick a product (e.g. Cosmetics 3304) and World, US, Japan, UK, Germany or France, then press Load.');
+  if (!M.length) return msg('Load exports first in the Exports / Imports section: pick a product (e.g. Cosmetics 3304) and World, US, Japan, UK, Germany or France, then press Update.');
   const hs = viewHs(), cns = ['ALL', ...viewCountries(false)].filter(c => SX_GEO[c] && (gtFind('K-beauty', SX_GEO[c], 'month') || gtFind('K-culture', SX_GEO[c], 'month')) && hs.some(h => has(h, c)));
-  if (!cns.length) return msg('No loaded country has Google Trends data. In the Exports / Imports section, add World, US, Japan, UK, Germany or France and press Load.');
+  if (!cns.length) return msg('No loaded country has Google Trends data. In the Exports / Imports section, add World, US, Japan, UK, Germany or France and press Update.');
   gtSeg('sxC', cns.map(c => [c, c === 'ALL' ? 'World' : cnName(c)]));
   gtSeg('sxK', SX_K.filter(k => sxSearch(k[0], SX_GEO[st.sxC])));
   gtSeg('sxH', hs.filter(h => has(h, st.sxC)).map(h => [h, hsName(h), h]));
