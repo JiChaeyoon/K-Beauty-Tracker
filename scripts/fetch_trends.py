@@ -6,9 +6,12 @@ Python 3.9+, standard library only. It asks the same JSON endpoints the trends.g
 uses (unofficial: Google may refuse with HTTP 429, more often from cloud servers).
 
 Each request is one comparison of at most 5 search terms, so the 8 brands go in two requests that
-both include Medicube; the page joins them through Medicube. The page also turns weekly data into
-monthly averages, joins downloads and works out every chart, so this file only stores what Google
-returned ("raw panels").
+both include Medicube; the page joins them through Medicube. The page works out every chart, so this
+file only stores what Google returned ("raw panels").
+
+Google picks the interval from the length of the period asked for: up to about 9 months comes back
+daily, up to a little over 5 years weekly, anything longer monthly. Each interval is one request over the longest
+period that still gives it; nothing is stitched together.
 
 A request that fails keeps the panel from the previous run, so a partly blocked run still
 updates what it could. Once every request of a region and time range has worked, panels that came
@@ -28,7 +31,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "data", "trends.json")
@@ -58,8 +61,10 @@ TOPIC_IDS = {
 # extra spellings to search for a term's topic (Google's suggestions depend on the exact text typed)
 TOPIC_QUERIES = {"d'Alba": ["dalba", "d alba", "Dalba", "D'ALBA", "d'Alba cosmetics", "d'Alba Piedmont", "달바"],
                  "K-beauty": ["kbeauty", "k beauty", "Korean beauty"]}
-# time ranges: Google gives weekly points for 5 years and daily points for 3 months
-RANGES = [("week", "today 5-y"), ("day", "today 3-m")]
+# interval -> periods to ask for, longest first ("all" = since 2004; a number = that many days up to today).
+# If Google answers with a coarser interval than wanted, the next period is tried. Limits checked 2026-12-22: 269 days is still daily (270 weekly), 1889 still weekly (1900 monthly).
+RANGES = [("month", ["all"]), ("week", [1889, "today 5-y"]), ("day", [269, 240, "today 3-m"])]
+MAX_STEP = {"month": 31, "week": 7, "day": 1}  # largest gap in days between two points of each interval
 
 BASE = "https://trends.google.com"
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
@@ -136,6 +141,31 @@ class Trends:
             raise RuntimeError("no data returned")
         return dates, vals
 
+    def longest(self, keys, geo, gran, periods):
+        """Ask for the periods in turn until Google answers with the wanted interval -> (timeframe, dates, values)."""
+        for k, period in enumerate(periods):
+            if k:
+                time.sleep(8 + random.random() * 4)
+            tf = timeframe(period)
+            dates, vals = self.series(keys, geo, tf)
+            if step(dates) <= MAX_STEP[gran]:
+                return tf, [d[:7] for d in dates] if gran == "month" else dates, vals  # the page uses YYYY-MM for months
+            print("  %s came back every %d days, not by %s" % (tf, step(dates), gran), flush=True)
+        raise RuntimeError("no period gave %s data" % gran)
+
+
+def timeframe(period):
+    if isinstance(period, str):
+        return period
+    today = datetime.now(timezone.utc).date()
+    return "%s %s" % (today - timedelta(days=period), today)
+
+
+def step(dates):
+    """Days between the first two points."""
+    a, b = (datetime.strptime(d, "%Y-%m-%d") for d in dates[:2])
+    return (b - a).days
+
 
 def main():
     ap = argparse.ArgumentParser()
@@ -145,7 +175,7 @@ def main():
     a = ap.parse_args()
     geos = list(GEOS) if a.geos is None else ["" if g.strip().upper() in ("", "WW") else g.strip().upper()
                                                  for g in a.geos.split(",")]
-    jobs = [(g, gran, tf, rid, terms) for gran, tf in RANGES for g in geos
+    jobs = [(g, gran, periods, rid, terms) for gran, periods in RANGES for g in geos
             for rid, terms, skip in REQUESTS if g not in skip]
     print("%d requests" % len(jobs))
     if a.dry_run:
@@ -175,11 +205,11 @@ def main():
         time.sleep(2 + random.random() * 2)
     key = lambda t: (topics.get(t) or {}).get("mid") or t
     kind = lambda t: (topics.get(t) or {}).get("type") if (topics.get(t) or {}).get("mid") else "term"
-    for n, (g, gran, tf, rid, terms) in enumerate(jobs):
+    for n, (g, gran, periods, rid, terms) in enumerate(jobs):
         name = GEOS.get(g, g)
         print("[%d/%d] %s %s %s" % (n + 1, len(jobs), name, gran, terms), flush=True)
         try:
-            dates, vals = tr.series([key(t) for t in terms], g, tf)
+            tf, dates, vals = tr.longest([key(t) for t in terms], g, gran, periods)
         except Exception as e:  # keep going; the previous panel stays
             print("  FAILED: %s" % e, file=sys.stderr)
             failed.add((g, gran))
@@ -193,12 +223,11 @@ def main():
             ok += 1
         time.sleep(a.sleep + random.random() * 4)
 
-    # a full new download of a region replaces the CSV panels of that region (weekly also covers monthly)
+    # a full new download of a region replaces the CSV panels of that region
     done = {(GEOS.get(g, g), gran) for g in geos for gran, _ in RANGES if (g, gran) not in failed}
-    covers = {"week": ("week", "month"), "day": ("day",)}
     for pid in [k for k, p in panels.items() if p.get("src") == "csv"]:
         p = panels[pid]
-        if any((p["geo"], gran) in done and p["gran"] in covers[gran] for gran, _ in RANGES):
+        if (p["geo"], p["gran"]) in done:
             del panels[pid]
 
     print("%d of %d requests worked" % (ok, len(jobs)))

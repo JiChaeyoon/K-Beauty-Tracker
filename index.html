@@ -1132,9 +1132,9 @@ function footer(){
 $('tradeUpd').onclick = load;
 
 /* ---------- Google Trends ---------- */
-// Raw panels (one per Google download or request) come from data/trends.json (updated weekly by
-// .github/workflows/trends.yml) and from CSV files uploaded in this browser (localStorage gt_up).
-// Weekly panels also give monthly averages; downloads of the same panel, region and granularity are
+// Raw panels (one per Google download or request) come from data/trends.json (updated by
+// .github/workflows/trends.yml): monthly since 2004, weekly for about 5 years, daily for about 9 months.
+// Weekly panels also give monthly averages, used only where there is no monthly panel; downloads of the same panel, region and granularity are
 // joined: the newest is the base and terms it lacks are added through a term both share (Medicube first).
 const GT_PANELS = [['K-beauty brands','medicube'],['K-beauty','k-beauty'],['K-culture','korean drama']];
 const GT_ANCHOR = 'medicube';
@@ -1146,7 +1146,7 @@ const GT_GEO = {'':'Worldwide', WW:'Worldwide', WORLDWIDE:'Worldwide', WORLD:'Wo
   '미국':'US', '영국':'UK', '독일':'Germany', '프랑스':'France', '일본':'Japan', '대한민국':'Korea', '한국':'Korea', '전 세계':'Worldwide', '전세계':'Worldwide'};
 const GT_ORDER = ['Worldwide','US','UK','Germany','France','Japan','Korea'];
 const GT_GRAN = {month:'Monthly', week:'Weekly', day:'Daily'};
-const GT_RANGE = {month:[['12','1Y'],['24','2Y'],['36','3Y'],['All','All']], week:[['26','6M'],['52','1Y'],['104','2Y'],['All','All']], day:[['14','14D'],['30','30D'],['60','60D'],['All','All']]};
+const GT_RANGE = {month:[['12','1Y'],['36','3Y'],['60','5Y'],['120','10Y'],['All','All']], week:[['26','6M'],['52','1Y'],['104','2Y'],['156','3Y'],['All','All']], day:[['30','30D'],['90','90D'],['180','180D'],['All','All']]};
 const GT = {json: null, err: '', panels: []};
 store.del('gt_up');
 Object.entries({gtP:'K-beauty brands', gtG:'US', gtR:'month', gtN:'All', gtS:'raw', gtM:'y', sxC:'US', sxK:'kb', sxH:'3304', sxP:'All'}).forEach(([k, v]) => { if (!(k in st)) st[k] = v; });
@@ -1307,9 +1307,9 @@ function updView(){
     const r = upd.run, t0 = new Date(r.run_started_at || r.created_at).getTime(), q = r.status === 'queued' || r.status === 'waiting' || r.status === 'pending';
     rb.hidden = false;
     rb.innerHTML = `<span class="spin"></span><div style="flex:1;min-width:220px"><div class="rt">${q ? 'Google Trends update is about to start…' : 'Updating Google Trends…'}</div>`
-      + `<div class="rs">Started ${kstUtc(t0).replace(/<\/?b>/g, '')} · usually about 10 min · showing the previous data until it finishes</div><div class="rb"><i id="gtRunBar"></i></div></div>`
+      + `<div class="rs">Started ${kstUtc(t0).replace(/<\/?b>/g, '')} · usually about 15 min · showing the previous data until it finishes</div><div class="rb"><i id="gtRunBar"></i></div></div>`
       + `<a class="link" href="${esc(r.html_url)}" target="_blank" rel="noopener">Progress ↗</a>`;
-    const bar = () => { const b = $('gtRunBar'); if (b) b.style.width = Math.min(95, Math.max(3, (Date.now() - t0) / 6000)).toFixed(1) + '%'; }; // ~10 min to 100%
+    const bar = () => { const b = $('gtRunBar'); if (b) b.style.width = Math.min(95, Math.max(3, (Date.now() - t0) / 9000)).toFixed(1) + '%'; }; // ~15 min to 100%
     bar(); upd.tick = setInterval(bar, 5000);
     el.innerHTML = '<button class="btn sm" type="button" disabled>Updating…</button>';
     return;
