@@ -2241,8 +2241,8 @@ kxRo.observe($('kFig')); kxRo.observe($('kFFig'));
 /* ---------- Industry: MFDS cosmetics firms + functional cosmetics reports (data.go.kr) ---------- */
 // Update calls data.go.kr from this page with the data.go.kr key (same key as customs).
 // Firms (식약처_화장품 관련 정보): the whole register is read again each time (about 70 calls).
-// Functional cosmetics reports (식약처_기능성화장품 보고품목정보): only reports newer than the last saved one
-// (the list is in report order). Only monthly counts are kept: in this browser (mf_cache) and, with the
+// Functional cosmetics reports (식약처_기능성화장품 보고품목정보): also read in full each time (about 400 calls,
+// 15–20 minutes), so later corrections and withdrawals are picked up. Only monthly counts are kept: in this browser (mf_cache) and, with the
 // GitHub token, in data/mfds.json so other PCs see them.
 const MF_EP = {f: 'https://apis.data.go.kr/1471000/CsmtcsMfcrtrInfoService02/getCsmtcsMfcrtrInfoList02',
   r: 'https://apis.data.go.kr/1471000/FtnltCosmRptPrdlstInfoService01/getRptPrdlstInq01'};
@@ -2264,8 +2264,8 @@ function mfClaim(ee, spf){
   return 5;
 }
 // cache: {v, at, f: {at, n, m: {yyyymm: [manufacturers, brand owners]}},
-//   r: {at, n, tail, last, m: {yyyymm: [korea, imported, claim0..claim5]}, co: {key: [name, [month no., count, month no., count, …]]}}}
-// r.n = how far down the report list has been read; r.tail = the last few reports read, to find the place again.
+//   r: {at, n, last, m: {yyyymm: [korea, imported, claim0..claim5]}, co: {key: [name, [month no., count, month no., count, …]]}}}
+// f.n / r.n = number of rows read.
 // Company months are numbered from January 2000 (0) to keep the file small.
 const mfEmpty = () => ({v: 1, at: 0, f: null, r: null});
 let MF = store.json('mf_cache', null); if (!MF || MF.v !== 1) MF = mfEmpty();
@@ -2274,10 +2274,9 @@ Object.assign(st, {mV: 'claim', mF: 'Q', mP: '10Y', mS: 'n'}, Object.fromEntries
 const mfSave = () => { if (!store.set('mf_cache', JSON.stringify(MF))) store.del('mf_cache'); };
 const mfYm = d => /^\d{8}$/.test(d || '') ? d.slice(0, 6) : '';
 const mfMi = ym => (+ym.slice(0,4) - 2000) * 12 + +ym.slice(4,6) - 1, mfYmOf = i => `${2000 + Math.floor(i / 12)}${String(i % 12 + 1).padStart(2, '0')}`;
-const mfSig = x => [x.REPORT_DATE, x.ENTP_SEQ, x.ITEM_NAME].join('|');
 const mfName = n => (n || '').replace(/주식회사|유한책임회사|유한회사|[(（]\s*(주|유|유한)\s*[)）]|㈜/g, ' ').replace(/\s+/g, ' ').trim() || n;
 const mfCoKey = (biz, name) => (biz || '').replace(/\D/g, '') || 'n:' + (name || '').replace(/\s+/g, '');
-// add API rows to the cache (rows already filtered to new ones)
+// count API rows into R
 function mfAddReports(R, items){
   for (const x of items){
     if (x.CANCEL_APPROVAL_YN === 'Y') continue;
@@ -2304,14 +2303,14 @@ async function mfPage(kind, page){
   for (let a = 0; ; a++){
     let res, text;
     try { res = await fetch(`${MF_EP[kind]}?serviceKey=${encKey(getKey())}&${q}`); text = await res.text(); }
-    catch(e){ if (a < 2){ await new Promise(r => setTimeout(r, 2000 * (a + 1))); continue; } throw Object.assign(new Error('Could not reach data.go.kr from this page (network or browser block).'), {kind: 'network'}); }
+    catch(e){ if (a < 4){ await new Promise(r => setTimeout(r, 2000 * (a + 1))); continue; } throw Object.assign(new Error('Could not reach data.go.kr from this page (network or browser block).'), {kind: 'network'}); }
     let j = null; try { j = JSON.parse(text); } catch(e){}
     const body = j && (j.body || (j.response && j.response.body)), head = j && (j.header || (j.response && j.response.header));
     if (!body || !head){
       const auth = (text.match(/SERVICE_[A-Z_]+|LIMITED_NUMBER[A-Z_]*|UNREGISTERED[A-Z_]*|Unauthorized|Forbidden/i) || [''])[0];
       if (/LIMITED/.test(auth)) throw Object.assign(new Error('Daily call limit reached for this key. Try again tomorrow.'), {kind: 'limit'});
       if (auth) throw Object.assign(new Error(auth), {kind: 'key'});
-      if (a < 2){ await new Promise(r => setTimeout(r, 2000 * (a + 1))); continue; }
+      if (a < 4){ await new Promise(r => setTimeout(r, 2000 * (a + 1))); continue; }
       throw new Error(`HTTP ${res.status}`);
     }
     if (head.resultCode && !/^0+$/.test(String(head.resultCode))) throw new Error(`API ${head.resultCode} ${head.resultMsg || ''}`);
@@ -2338,23 +2337,14 @@ async function mfUpdate(){
     if (items.length < p1.total * 0.98) throw new Error('the firm list came back incomplete');
     MF.f = {at: Date.now(), n: p1.total, m: mfFirms(items)};
   } catch(e){ errs.push(e); }
-  if (!errs.some(e => e.kind === 'network' || e.kind === 'limit')) try { // 2) reports after the last saved one
+  if (!errs.some(e => e.kind === 'network' || e.kind === 'limit')) try { // 2) reports, read in full; the saved counts are replaced only when the whole list arrived
     mf.what = 'reports';
-    const R = MF.r ? JSON.parse(JSON.stringify(MF.r)) : {n: 0, tail: [], last: '', m: {}, co: {}};
     const p1 = await mfPage('r', 1), pages = Math.ceil(p1.total / MF_ROWS);
-    // re-read from a page before where the last update stopped, then find the last saved reports again
-    let start = Math.max(1, Math.floor(Math.max(0, R.n - 2 * MF_ROWS) / MF_ROWS) + 1);
-    mf.done = 0; mf.total = pages - start + 1;
-    let rows = await mfPages('r', start, pages, p1);
-    const find = () => { const t = R.tail || []; if (!t.length) return -1;
-      for (let i = rows.length - 1; i >= t.length - 1; i--) if (t.every((g, j) => mfSig(rows[i - t.length + 1 + j]) === g)) return i; return null; };
-    let at = find();
-    if (at === null && start > 1){ // the list moved: read a few pages more
-      const s2 = Math.max(1, start - 6); mf.total += start - s2; rows = [...await mfPages('r', s2, start - 1, p1), ...rows]; start = s2; at = find();
-    }
-    if (at === null) at = Math.min(rows.length, R.n - (start - 1) * MF_ROWS) - 1; // not found: go by position
-    mfAddReports(R, rows.slice(at + 1));
-    R.n = (start - 1) * MF_ROWS + rows.length; R.tail = rows.slice(-5).map(mfSig); R.at = Date.now();
+    mf.done = 0; mf.total = pages;
+    const rows = await mfPages('r', 1, pages, p1);
+    if (!rows.length || rows.length < p1.total - 100) throw new Error('the report list came back incomplete'); // less than one page short
+    const R = {at: Date.now(), n: rows.length, last: '', m: {}, co: {}};
+    mfAddReports(R, rows);
     MF.r = R;
   } catch(e){ errs.push(e); }
   mf.busy = false;
@@ -2421,8 +2411,8 @@ function mfHead(){
     : mf.share === 'off' ? 'Not shared with other PCs <button class="link" id="mfTok" type="button">Add token</button>' : mf.share ? `<span style="color:var(--yoy)">${esc(mf.share)}</span> <button class="link" id="mfRetry" type="button">Retry</button>` : '';
   const ld = mfLastDay();
   $('mfStat').innerHTML = any ? `<span>Last updated ${kstUtc(MF.at)}</span>${ld ? `<span>Reports to <b>${kxDate(ld)}</b></span>` : ''}${MF.f && st.tab === 'mn' ? `<span>${mfFmt(MF.f.n)} firms registered</span>` : ''}<span>${sh}</span>`
-    : '<span>No MFDS data yet. Press Update to load it (the first load reads every report since 2008 and takes 15–20 minutes).</span>';
-  $('mfUpd').innerHTML = mf.busy ? `<button class="btn sm" type="button" disabled>Updating ${mf.what}… ${mf.done}/${mf.total}</button>` : '<button class="btn go" id="mfUpdBtn" type="button" style="height:32px;padding:0 18px">Update</button>';
+    : '<span>No MFDS data yet. Press Update to load it (every report since 2008 is read, which takes 15–20 minutes).</span>';
+  $('mfUpd').innerHTML = mf.busy ? `<span class="stat">Takes 15–20 min; keep this tab open</span> <button class="btn sm" type="button" disabled>Updating ${mf.what}… ${mf.done}/${mf.total}</button>` : '<button class="btn go" id="mfUpdBtn" type="button" style="height:32px;padding:0 18px">Update</button>';
   if ($('mfUpdBtn')) $('mfUpdBtn').onclick = mfUpdate;
   if ($('mfTok')) $('mfTok').onclick = tokOpen;
   if ($('mfRetry')) $('mfRetry').onclick = mfShareSave;
