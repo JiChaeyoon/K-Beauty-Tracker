@@ -2,6 +2,12 @@ name: Update Google Trends
 
 on:
   workflow_dispatch:   # started by the Update button on the site, or "Run workflow" on the Actions tab
+    inputs:
+      industry:
+        description: Which industry to update
+        type: choice
+        options: [beauty, kpop]
+        default: beauty
 
 permissions:
   contents: write
@@ -20,12 +26,16 @@ jobs:
         with:
           python-version: "3.12"
       - name: Download Google Trends
+        env:
+          INDUSTRY: ${{ inputs.industry }}
         run: python scripts/fetch_trends.py
       - name: Save data/trends.json
+        env:
+          INDUSTRY: ${{ inputs.industry }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/trends.json
+          git add $([ "$INDUSTRY" = kpop ] && echo data/kpop/trends.json || echo data/trends.json)
           if git diff --cached --quiet; then echo "No change"; exit 0; fi
           git commit -m "Update Google Trends data"
           git pull --rebase origin "${GITHUB_REF_NAME}"

@@ -16,14 +16,20 @@ import dart_docs as docs
 
 KEY = os.environ.get('DART_API_KEY', '').strip()
 if not KEY: sys.exit('DART_API_KEY is not set')
-OUT = os.path.join(os.path.dirname(__file__), '..', 'data', 'dart.json')
+# INDUSTRY picks the companies: '' = K-Beauty (data/dart.json), 'kpop' = K-Pop (data/kpop/dart.json)
+INDUSTRY = os.environ.get('INDUSTRY', '').strip().replace('beauty', '')
+if INDUSTRY not in ('', 'kpop'): sys.exit(f'Unknown INDUSTRY {INDUSTRY!r}')
+DATA = os.path.join(os.path.dirname(__file__), '..', 'data', INDUSTRY)
+OUT = os.path.join(DATA, 'dart.json')
 API = 'https://opendart.fss.or.kr/api/'
 FIRST_YEAR, XBRL_FROM = 2015, 2023
 META = ('rcept_no', 'bs', 'cf', 'raw')
-OUT_FULL = os.path.join(os.path.dirname(__file__), '..', 'data', 'dart_full.json')
+OUT_FULL = os.path.join(DATA, 'dart_full.json')
 COMPANIES = [  # name, DART corp_code, stock code
     ('APR', '01190568', '278470'), ('Amorepacific', '00583424', '090430'), ("d'Alba Global", '01649204', '483650'),
     ('Cosmax', '01009789', '192820'), ('Kolmar Korea', '00939331', '161890'), ('Cosmecca Korea', '00763473', '241710')]
+if INDUSTRY == 'kpop':  # DART corp_code None = looked up by stock code
+    COMPANIES = [('HYBE', None, '352820'), ('SM Entertainment', None, '041510'), ('JYP Entertainment', None, '035900'), ('YG Entertainment', None, '122870')]
 REPORTS = {'1': '11013', '2': '11012', '3': '11014', 'A': '11011'}
 ITEMS = [  # key, standard account ids (without prefix), Korean name starts
     ('rev', ['Revenue'], ['매출액', '영업수익', '수익(매출액)', '매출']),
@@ -52,6 +58,14 @@ def get_json(ep, **p):
         try: return json.load(urllib.request.urlopen(API + ep + '?' + urllib.parse.urlencode(p), timeout=120))
         except Exception as e: err = e; time.sleep(3 * (i + 1))
     raise RuntimeError(f'{ep} failed: {err}')
+
+def corp_codes():
+    """stock code -> DART corp_code, from DART's company list."""
+    for i in range(5):
+        try: b = urllib.request.urlopen(f'{API}corpCode.xml?crtfc_key={KEY}', timeout=120).read(); z = zipfile.ZipFile(io.BytesIO(b)); break
+        except Exception as e: err = type(e).__name__; time.sleep(3 * (i + 1))
+    else: raise RuntimeError(f'corpCode failed: {err}')
+    return {c.findtext('stock_code').strip(): c.findtext('corp_code') for c in ET.fromstring(z.read(z.namelist()[0])).iter('list') if (c.findtext('stock_code') or '').strip()}
 
 def num(x):
     try: return int(str(x).replace(',', ''))
@@ -421,9 +435,10 @@ def main():
     try: old = {c['name']: c for c in json.load(open(OUT))['companies']}
     except Exception: pass
     ndocs = len(DOCS)
+    codes = corp_codes() if any(c is None for _, c, _ in COMPANIES) else {}
     for name, code, stock in COMPANIES:
         try:
-            c = build(name, code, stock); print(name, len(c['periods']), 'periods', len(c['segments']), 'segments', flush=True)
+            c = build(name, code or codes[stock], stock); print(name, len(c['periods']), 'periods', len(c['segments']), 'segments', flush=True)
         except Exception as e:
             print(name, 'FAILED:', e, '- keeping old data', flush=True); c = old.get(name)
         if c: out['companies'].append(c)

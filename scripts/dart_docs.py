@@ -9,7 +9,7 @@ data/dart_docs.json.gz; an update only downloads reports that are not in the cac
 import collections, gzip, io, json, os, re, time, urllib.request, zipfile
 from concurrent.futures import ThreadPoolExecutor
 
-CACHE_F = os.path.join(os.path.dirname(__file__), '..', 'data', 'dart_docs.json.gz')
+CACHE_F = os.path.join(os.path.dirname(__file__), '..', 'data', os.environ.get('INDUSTRY', '').strip().replace('beauty', ''), 'dart_docs.json.gz')
 TAG = re.compile(r'<[^>]+>')
 def clean(x): return re.sub(r'\s+', ' ', TAG.sub('', x).replace('&cr;', ' ').replace('&nbsp;', ' ').replace('&amp;', '&').replace('\u3000', ' ')).strip()
 

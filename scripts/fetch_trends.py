@@ -30,6 +30,7 @@ import http.cookiejar
 import json
 import os
 import random
+import re
 import sys
 import time
 import urllib.error
@@ -38,7 +39,11 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT = os.path.join(ROOT, "data", "trends.json")
+# INDUSTRY picks what to track: "" = K-Beauty (data/trends.json), "kpop" = K-Pop (data/kpop/trends.json)
+INDUSTRY = os.environ.get("INDUSTRY", "").strip().replace("beauty", "")
+if INDUSTRY not in ("", "kpop"):
+    sys.exit("Unknown INDUSTRY %r" % INDUSTRY)
+OUT = os.path.join(ROOT, "data", INDUSTRY, "trends.json")
 
 # ---------------------------------------------------------------- what to track
 # region code for Google ("" = Worldwide) -> name shown on the page
@@ -65,6 +70,18 @@ TOPIC_IDS = {
 # extra spellings to search for a term's topic (Google's suggestions depend on the exact text typed)
 TOPIC_QUERIES = {"d'Alba": ["dalba", "d alba", "Dalba", "D'ALBA", "d'Alba cosmetics", "d'Alba Piedmont", "달바"],
                  "K-beauty": ["kbeauty", "k beauty", "Korean beauty"]}
+TOPIC_TYPE = None  # when set, only a topic whose type matches is accepted
+if INDUSTRY == "kpop":
+    # groups of the four listed agencies: HYBE, SM, JYP, YG
+    REQUESTS = [
+        ("boygroups", ["BTS", "SEVENTEEN", "ENHYPEN", "Stray Kids", "RIIZE"], []),
+        ("girlgroups", ["BLACKPINK", "TWICE", "aespa", "LE SSERAFIM", "BABYMONSTER"], []),
+        ("kpop", ["K-pop"], []),
+    ]
+    TOPIC_IDS = {"K-pop": "/m/02yh8l"}
+    TOPIC_QUERIES = {"SEVENTEEN": ["Seventeen K-pop", "Seventeen group", "세븐틴"], "TWICE": ["Twice K-pop", "Twice group", "트와이스"],
+                     "BTS": ["방탄소년단"], "RIIZE": ["라이즈"], "ENHYPEN": ["엔하이픈"], "aespa": ["에스파"], "BABYMONSTER": ["baby monster", "베이비몬스터"]}
+    TOPIC_TYPE = re.compile(r"group|band|music|duo|artist", re.I)  # "Seventeen" is also a magazine
 # interval -> periods to ask for, longest first (a date = from then to today; a number = that many days up to today).
 # If Google answers with a coarser interval than wanted, the next period is tried. Limits checked 2026-12-22: 269 days is still daily (270 weekly), 1889 still weekly (1900 monthly).
 MONTH_FROM = "2015-01-01"  # first month to show; Google has data since 2004
@@ -121,7 +138,7 @@ class Trends:
             raise RuntimeError("every lookup failed")
         for t in seen.values():
             print("    candidate: %s | %s | %s" % (t.get("title"), t.get("type"), t["mid"]))
-        exact = [t for t in seen.values() if norm(t.get("title", "")) == want]
+        exact = [t for t in seen.values() if norm(t.get("title", "")) == want and (not TOPIC_TYPE or TOPIC_TYPE.search(t.get("type") or ""))]
         for t in exact:  # only a topic with the same name; otherwise the plain search term
             return t["mid"], t.get("type") or "Topic"
         return None, None
