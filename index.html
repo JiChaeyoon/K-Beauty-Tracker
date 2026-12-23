@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>K-Beauty Tracker</title>
+<title>K-Tracker</title>
 <script>try{var t=localStorage.getItem('ch_theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
 <style>
 :root{--bg:#0d1117;--card:#0d1117;--card2:#151b23;--ink:#f0f6fc;--mute:#9198a1;--line:#3d444d;--acc:#86a8e7;--navy:#2c4c8f;--yoy:#d29922;--pos:#3fb950;--neg:#f85149;--tipbg:#010409;--hl:rgba(84,120,198,.2);--pop:#151b23;--track:#262c36;--knob:#656c76;--tab:#5478c6;--errbg:#2a1414;--errline:#5b2620;--warnbg:#2a2112;--warnline:#5a4520;--c1:#0576ff;--c2:#f0883e;--c3:#3fb950;--c4:#975bf1;--c5:#2aa5a9;--c6:#eb3342;--c7:#d29922;--c8:#6e7a88;color-scheme:dark}
@@ -190,7 +190,8 @@ body{font-family:"Mona Sans","Segoe UI","Malgun Gothic",sans-serif}
 table,.big,.kch,.kstat,.ishead,svg text,.tip,.stat{font-variant-numeric:tabular-nums;font-kerning:none} /* Mona Sans kerning hides the decimal point in e.g. 1.7 */
 header{background:var(--card2);border-bottom:1px solid var(--line)}
 header .wrap{flex-wrap:wrap;gap:0 12px;padding-top:0;padding-bottom:0}
-h1{font-size:18px;font-weight:600;flex:1 1 auto;padding:16px 0 8px;white-space:nowrap}
+h1{font-size:18px;font-weight:600;padding:16px 0 8px;white-space:nowrap}
+.inds{margin:8px auto 0 8px}.inds button{padding:5px 14px}.secs.none{padding-bottom:10px}
 .htools{display:flex;gap:8px}
 .iconbtn{margin:0;font-size:13px;padding:6px 11px;border-radius:6px;background:var(--card);color:var(--ink)}
 .iconbtn:hover,.iconbtn[aria-expanded=true]{border-color:var(--acc)}
@@ -224,12 +225,13 @@ thead th,#isTable th:first-child,#raTable th:first-child,#mfCoTable th{backgroun
 .card h2.tttl{font-size:17px;margin:18px 0 0}
 .ishead,.kq{margin-top:18px}.ishead .big,.kq .big{font-size:30px;font-weight:600}
 @media(max-width:1000px){.keys{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:600px){h1{font-size:18px}.keys>.kf>.kl{width:100%}.secs button,.secs button.on{font-size:14px;padding:7px 12px 11px}}
+@media(max-width:600px){h1{font-size:18px;flex:1 1 auto}.inds{order:1;flex:1 0 100%;margin:4px 0 6px;flex-wrap:nowrap}.secs{order:2}.inds button{flex:1 1 0}.keys>.kf>.kl{width:100%}.secs button,.secs button.on{font-size:14px;padding:7px 12px 11px}}
 </style>
 </head>
 <body>
 <header><div class="wrap">
-  <h1>K-Beauty Tracker</h1>
+  <h1>K-Tracker</h1>
+  <div class="seg inds" id="inds" role="group" aria-label="Industry"></div>
   <div class="htools"><button class="iconbtn" id="keysBtn" type="button" aria-expanded="false" aria-controls="keysCard">API keys</button><button class="iconbtn" id="themeBtn" type="button">Light</button></div>
   <div class="secs" id="secs"><button type="button" data-sec="trade">Exports / Imports</button><button type="button" data-sec="search">Google Search</button><button type="button" data-sec="dart">DART</button><button type="button" data-sec="krx">Stocks</button><button type="button" data-sec="mfds">MFDS</button><button type="button" data-sec="kosis">KOSIS</button></div>
 </div></header>
@@ -363,7 +365,7 @@ thead th,#isTable th:first-child,#raTable th:first-child,#mfCoTable th{backgroun
       </div>
     </div>
     <div class="card" id="gtmCard">
-      <h2>Momentum by brand and region</h2>
+      <h2 id="gtmTtl">Momentum by brand and region</h2>
       <div class="sub" id="gtmSub"></div>
       <div class="bar"><div class="seg" data-s="gtM"></div></div>
       <div class="scroll"><table id="gtmTable"></table></div>
@@ -510,6 +512,11 @@ thead th,#isTable th:first-child,#raTable th:first-child,#mfCoTable th{backgroun
       </div>
     </div>
   </section>
+  <section id="v-soon" class="card" hidden>
+    <h2 id="soonTtl"></h2>
+    <div class="sub" id="soonSub"></div>
+    <div class="scroll"><table id="soonTable"></table></div>
+  </section>
   <section id="v-ko" hidden>
     <div class="card">
       <div class="run" id="koRun" hidden></div>
@@ -539,17 +546,48 @@ thead th,#isTable th:first-child,#raTable th:first-child,#mfCoTable th{backgroun
 const EP_COUNTRY = 'https://apis.data.go.kr/1220000/nitemtrade/getNitemtradeList'; // 품목별 국가별 수출입실적
 const EP_WORLD   = 'https://apis.data.go.kr/1220000/Itemtrade/getItemtradeList';   // 품목별 수출입실적 (전세계)
 const CONCURRENCY = 4;
-const HS_CAT = [
+/* ---------- industries ---------- */
+// One entry per industry in the switch at the top. Everything that differs between industries is here; the tabs
+// themselves are shared. Data files are in `dir`, and what the browser remembers is kept apart by K() below.
+const IND = [
+  {id: 'beauty', name: 'K-Beauty', dir: 'data/', secs: ['trade','search','dart','krx','mfds','kosis'],
+    hs: [
   {g:'Cosmetics & perfume (3303–3304)', items:[
     ['3304','Cosmetics (total)'],['330410','Lip makeup',1],['330420','Eye makeup',1],['330430','Nail',1],['330491','Powder',1],['330499','Skincare & other',1],
     ['330300','Perfume']]},
   {g:'Personal care', items:[['3305','Hair care'],['3306','Oral care'],['3307','Shaving, bath & deodorant'],['3401','Soap'],['9616','Sprayers & powder puffs']]},
   {g:'Food', items:[['190230','Instant noodles']]}
-];
-// Korean cosmetics export markets, 2025 rank (MFDS / press); ranks 10, 13–17 not published
-const CN_TOP = [['US','United States',1],['CN','China',2],['JP','Japan',3],['HK','Hong Kong',4],['VN','Vietnam',5],['RU','Russia',6],['TW','Taiwan',7],['AE','UAE',8],['PL','Poland',9],['GB','United Kingdom',11],['CA','Canada',12],['FR','France',18]];
-const CN_OTHER = [['AU','Australia'],['BR','Brazil'],['DE','Germany'],['IN','India'],['ID','Indonesia'],['IT','Italy'],['KZ','Kazakhstan'],['KG','Kyrgyzstan'],['MY','Malaysia'],['MX','Mexico'],['MN','Mongolia'],['NL','Netherlands'],['PH','Philippines'],['SA','Saudi Arabia'],['SG','Singapore'],['ES','Spain'],['TH','Thailand'],['TR','Türkiye']];
-const CN_ALL = [['ALL','World (total)'], ...CN_TOP, ...CN_OTHER];
+],
+    // Korean cosmetics export markets, 2025 rank (MFDS / press); ranks 10, 13–17 not published
+    cnTop: [['US','United States',1],['CN','China',2],['JP','Japan',3],['HK','Hong Kong',4],['VN','Vietnam',5],['RU','Russia',6],['TW','Taiwan',7],['AE','UAE',8],['PL','Poland',9],['GB','United Kingdom',11],['CA','Canada',12],['FR','France',18]],
+    cnTopName: 'Korean cosmetics exports 2025', sel: {hs: ['3304','330410','330420','330430','330491','330499','330300'], cn: ['ALL','US','CN','JP']}, view: {},
+    cos: [
+  {k: 'APR', code: '278470', mkt: 'KOSPI'}, {k: 'Amorepacific', code: '090430', mkt: 'KOSPI'}, {k: "d'Alba Global", code: '483650', mkt: 'KOSPI'},
+  {k: 'Cosmax', code: '192820', mkt: 'KOSPI'}, {k: 'Kolmar Korea', code: '161890', mkt: 'KOSPI'}, {k: 'Cosmecca Korea', code: '241710', mkt: 'KOSDAQ'}],
+    gt: [['K-beauty brands','medicube'],['K-beauty','k-beauty'],['K-culture','korean drama']], mom: ['K-beauty brands'], momName: 'brand',
+    sx: [['kb','K-beauty search'],['kc','K-culture index']], sxPanel: 'K-beauty', sxHint: 'Cosmetics 3304'},
+  {id: 'kpop', name: 'K-Pop', dir: 'data/kpop/', secs: ['trade','search','dart','krx'],
+    hs: [{g: 'Albums (8523)', items: [['8523491040','Albums (CD)'],['8523491030','Music video discs (DVD, Blu-ray)'],['8523802030','Vinyl & other audio']]}],
+    // Korean album export markets, first half of 2026 rank (Korea Customs Service / press)
+    cnTop: [['US','United States',1],['CN','China',2],['JP','Japan',3],['DE','Germany',4],['TW','Taiwan',5],['HK','Hong Kong',6],['NL','Netherlands',7],['GB','United Kingdom',8],['FR','France',9],['PL','Poland',10]],
+    cnTopName: 'Korean album exports 1H26', sel: {hs: ['8523491040','8523491030','8523802030'], cn: ['ALL','US','CN','JP','DE','TW']},
+    view: {hs: '8523491040', cpickHs: '8523491040', dpickHs: '8523491040', isC: 'HYBE', kC: '352820', gtP: 'Boy groups', gtG: 'Worldwide', sxC: 'ALL', sxK: 'kp', sxH: '8523491040'},
+    cos: [{k: 'HYBE', code: '352820', mkt: 'KOSPI'}, {k: 'SM Entertainment', code: '041510', mkt: 'KOSDAQ'}, {k: 'JYP Entertainment', code: '035900', mkt: 'KOSDAQ'}, {k: 'YG Entertainment', code: '122870', mkt: 'KOSDAQ'}],
+    gt: [['Boy groups','bts'],['Girl groups','blackpink'],['K-pop','k-pop']], mom: ['Boy groups','Girl groups'], momName: 'group',
+    sx: [['kp','K-pop search']], sxPanel: 'K-pop', sxHint: 'Albums 8523491040'},
+  {id: 'kgame', name: 'K-Game', dir: 'data/kgame/', secs: [], hs: [], cnTop: [], cnTopName: '', sel: {hs: [], cn: []}, view: {tab: 'soon'}, cos: [], gt: [], mom: [], momName: '', sx: [], sxPanel: '', sxHint: '',
+    soon: [['DART', 'Income statement, balance sheet, cash flow and ratios: Krafton, Netmarble, NCSoft and others', 'DART (FSS)'], ['Stocks', 'Share price, performance and valuation of the same companies', 'Financial Services Commission (data.go.kr)'],
+      ['App Store rank', 'Top-grossing game rank by country, collected daily (Apple gives today\'s rank only, no revenue)', 'Apple'], ['Steam players', 'Players online now for Korean games, collected daily (Steam gives the current number only)', 'Steam']]}];
+const CN_REST = [['AU','Australia'],['BR','Brazil'],['DE','Germany'],['IN','India'],['ID','Indonesia'],['IT','Italy'],['KZ','Kazakhstan'],['KG','Kyrgyzstan'],['MY','Malaysia'],['MX','Mexico'],['MN','Mongolia'],['NL','Netherlands'],['PH','Philippines'],['SA','Saudi Arabia'],['SG','Singapore'],['ES','Spain'],['TH','Thailand'],['TR','Türkiye']];
+let ind = IND[0], HS_CAT, CN_TOP, CN_OTHER, CN_ALL, KX_COS, GT_PANELS, SX_K;
+const K = k => ind.id === 'beauty' ? k : `${k}_${ind.id}`; // localStorage key of this industry (K-Beauty keeps the original names)
+function indSet(id){
+  ind = IND.find(x => x.id === id) || IND[0];
+  HS_CAT = ind.hs; CN_TOP = ind.cnTop; KX_COS = ind.cos; GT_PANELS = ind.gt; SX_K = ind.sx;
+  const top = new Set(CN_TOP.map(x => x[0])), all = new Map([...CN_REST, ...IND.flatMap(x => x.cnTop)].map(x => [x[0], [x[0], x[1]]]));
+  CN_OTHER = [...all.values()].filter(x => !top.has(x[0])).sort((a, b) => a[1] < b[1] ? -1 : 1);
+  CN_ALL = [['ALL','World (total)'], ...CN_TOP, ...CN_OTHER];
+}
 const SHORT = {ALL:'World', US:'US', CN:'China', JP:'Japan', GB:'UK', AE:'UAE', HK:'Hong Kong', ROW:'Rest of world'};
 const PAL = ['var(--c1)','var(--c2)','var(--c3)','var(--c4)','var(--c5)','var(--c6)','var(--c7)','var(--c8)'];
 const FLOW = {exp:'Exports',imp:'Imports',bal:'Trade balance'};
@@ -563,19 +601,30 @@ const store = {
 };
 
 /* ---------- state ---------- */
-const DEF_SEL = {hs: ['3304','330410','330420','330430','330491','330499','330300'], cn: ['ALL','US','CN','JP']};
-const saved = store.json('ch2_sel', null);
-const custom = Object.assign({hs: [], cn: []}, store.json('ch2_custom', {}));
-const sel = saved && Array.isArray(saved.hs) && Array.isArray(saved.cn) ? saved : JSON.parse(JSON.stringify(DEF_SEL));
-// cache: {from, to, months:[...], s:{'hs|cn':[[exp k$],[imp k$]]}, names:{hs:name}, at}
-let cache = store.json('ch2_cache', null);
-if (!cache || !cache.s) cache = {from: '', to: '', months: [], s: {}, names: {}, at: 0};
+let sel, custom, cache; // cache: {from, to, months:[...], s:{'hs|cn':[[exp k$],[imp k$]]}, names:{hs:name}, at}
 let M = [];
-const st = Object.assign({tab:'trend', flow:'exp', cn:'ALL', hs:'3304', per:'3Y', freq:'M', unit:'mn', cby:'cn', cmode:'amt', cpickHs:'3304', cpickCn:'ALL', metric:'exp', dby:'hs', dpickCn:'ALL', dpickHs:'3304', order:'desc', isC:'Amorepacific', isF:'Q', isP:'All', isK:'rev', bsK:'b_assets', cfK:'c_cfo', isV:'S', isN:'en', raC:'cmp', raK:'roe', raF:'Q', raP:'All'}, store.json('ch2_view', {}), {more:false});
-// one-time switch to the new defaults (Table tab newest first, Ratios all years)
-if (!st.v2){ st.order = 'desc'; st.raP = 'All'; st.v2 = 1; }
-const saveSel = () => { store.set('ch2_sel', JSON.stringify(sel)); store.set('ch2_custom', JSON.stringify(custom)); };
-const saveView = () => { const {more, ...v} = st; store.set('ch2_view', JSON.stringify(v)); };
+const ST_DEF = Object.assign({tab:'trend', flow:'exp', cn:'ALL', hs:'3304', per:'3Y', freq:'M', unit:'mn', cby:'cn', cmode:'amt', cpickHs:'3304', cpickCn:'ALL', metric:'exp', dby:'hs', dpickCn:'ALL', dpickHs:'3304', order:'desc', isC:'Amorepacific', isF:'Q', isP:'All', isK:'rev', bsK:'b_assets', cfK:'c_cfo', isV:'S', isN:'en', raC:'cmp', raK:'roe', raF:'Q', raP:'All'},
+  {gtP:'K-beauty brands', gtG:'US', gtR:'month', gtN:'All', gtS:'raw', gtM:'y', sxC:'US', sxK:'kb', sxH:'3304', sxP:'All'},
+  {kC: '090430', kV: 'P', kI: 'D', kR: '1Y', kU: 'kr', kFR: '1Y', kSort: ''},
+  {mV: 'claim', mF: 'Q', mP: '10Y', mS: 'n'}, {oF: 'M', oG: 'Q', oP: '5Y', oS: 'n', oC: 'all', oI: 'T1', oA: 'prod'});
+const st = {};
+// what this browser remembers for the industry set by indSet(): view, selection and loaded customs data
+function stLoad(){
+  Object.keys(st).forEach(k => delete st[k]);
+  Object.assign(st, ST_DEF, ind.view, store.json(K('ch2_view'), {}), {more: false});
+  // one-time switch to the new defaults (Table tab newest first, Ratios all years)
+  if (!st.v2){ st.order = 'desc'; st.raP = 'All'; st.v2 = 1; }
+  if (!st.kMa) st.kMa = {20: 1, 60: 1};
+  if (!Array.isArray(st.kF)) st.kF = KX_COS.map(c => c.code);
+  const s = store.json(K('ch2_sel'), null);
+  sel = s && Array.isArray(s.hs) && Array.isArray(s.cn) ? s : JSON.parse(JSON.stringify(ind.sel));
+  custom = Object.assign({hs: [], cn: []}, store.json(K('ch2_custom'), {}));
+  cache = store.json(K('ch2_cache'), null);
+  if (!cache || !cache.s) cache = {from: '', to: '', months: [], s: {}, names: {}, at: 0};
+}
+indSet(store.get('ch_ind')); stLoad();
+const saveSel = () => { store.set(K('ch2_sel'), JSON.stringify(sel)); store.set(K('ch2_custom'), JSON.stringify(custom)); };
+const saveView = () => { const {more, ...v} = st; store.set(K('ch2_view'), JSON.stringify(v)); };
 
 const allHs = () => [...HS_CAT.flatMap(g => g.items), ...custom.hs.map(c => [c, cache.names[c] || ''])];
 const hsName = c => { const n = ((allHs().find(x => x[0] === c) || [c, ''])[1] || cache.names[c] || '').replace(' (total)', ''); return n || `HS ${c}`; };
@@ -664,7 +713,7 @@ const OPTS = {
   per: () => [['1Y','1Y'],['3Y','3Y'],['5Y','5Y'],['10Y','10Y'],['All','All']],
   freq: () => [['M','Monthly'],['Q','Quarterly'],['Y','Annual']],
   unit: () => [['k','US$ k'],['mn','US$ mn']],
-  cby: () => [['cn','By country'],['hs','By product']],
+  cby: () => allHs().some(p => allHs().some(c => c !== p && c[0].startsWith(p[0]))) ? [['cn','By country'],['hs','By product']] : [['cn','By country']], // by product needs a code and its sub-codes
   cmode: () => [['amt','Value'],['share','Share %']],
   metric: () => [['exp','Exports'],['imp','Imports'],['bal','Balance']],
   dby: () => [['hs','Products as columns'],['cn','Countries as columns']],
@@ -674,8 +723,8 @@ function segHtml(opts, cur){ return opts.map(o => `<button type="button" data-v=
 function fix(key, list){ if (!list.includes(st[key]) && list.length) st[key] = list[0]; }
 function syncSegs(){
   const hs = viewHs(), cn = viewCountries();
-  fix('hs', hs); fix('cn', cn); fix('cpickHs', hs); fix('dpickHs', hs); fix('dpickCn', cn); fix('cpickCn', cn.filter(c => c !== 'ROW'));
-  document.querySelectorAll('.seg[data-k]').forEach(el => { el.innerHTML = segHtml(OPTS[el.dataset.k](), st[el.dataset.k]); });
+  fix('cby', OPTS.cby().map(o => o[0])); fix('hs', hs); fix('cn', cn); fix('cpickHs', hs); fix('dpickHs', hs); fix('dpickCn', cn); fix('cpickCn', cn.filter(c => c !== 'ROW'));
+  document.querySelectorAll('.seg[data-k]').forEach(el => { const o = OPTS[el.dataset.k](); el.innerHTML = el.dataset.k === 'cby' && o.length < 2 ? '' : segHtml(o, st[el.dataset.k]); });
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('.seg button'); if (!b) return;
@@ -936,7 +985,7 @@ function cnShow(){
   let h = '';
   if (isCustom) h += btn([v, `Add code ${v}`]);
   h += world.map(x => btn(x)).join('');
-  if (top.length) h += `<div class="pg">Top markets · Korean cosmetics exports 2025</div>` + top.map(x => btn(x, x[2])).join('');
+  if (top.length) h += `<div class="pg">Top markets · ${esc(ind.cnTopName)}</div>` + top.map(x => btn(x, x[2])).join('');
   if (other.length) h += `<div class="pg">Other countries (A–Z)</div>` + other.map(x => btn(x)).join('');
   cnSugg.innerHTML = h || '<div class="empty">Type a 2-letter country code to add it</div>';
   cnSugg.hidden = false;
@@ -1053,7 +1102,7 @@ async function load(){
   if (!key){ keyEditView(); return showAlert('err', 'Enter your data.go.kr API key first (API keys panel).'); }
   if (!sel.hs.length || !sel.cn.length) return showAlert('err', 'Pick at least one product and one country.');
   if (!from || !to || ymIdx(from) > ymIdx(to)) return showAlert('err', 'Check the period — the start must be before the end.');
-  if (!rolled) store.set('ch2_period', JSON.stringify({from, to}));
+  if (!rolled) store.set(K('ch2_period'), JSON.stringify({from, to}));
   const samePeriod = cache.from === from && cache.to === to;
   const added = sel.hs.some(h => sel.cn.some(c => !cache.s[h + '|' + c])), today = new Date(cache.at || 0).toDateString() === new Date().toDateString();
   const keep = samePeriod && added && today ? cache.s : {};
@@ -1086,9 +1135,9 @@ async function load(){
   if (samePeriod) failed.forEach(k => { if (cache.s[k]) next.s[k] = cache.s[k]; }); // keep old data when a refresh fails
   const finish = () => { busy = false; $('tradeUpd').disabled = false; $('tradeUpd').textContent = 'Update'; p.hidden = true; };
   if (rolled && failed.size){ finish(); footer(); return reportErrors(errors); } // a longer period needs every series, so keep the old data as it was
-  if (rolled){ $('pTo').value = to; store.set('ch2_period', JSON.stringify({from, to})); }
+  if (rolled){ $('pTo').value = to; store.set(K('ch2_period'), JSON.stringify({from, to})); }
   cache = next;
-  if (!store.set('ch2_cache', JSON.stringify(cache))) store.del('ch2_cache');
+  if (!store.set(K('ch2_cache'), JSON.stringify(cache))) store.del(K('ch2_cache'));
   finish();
   trimMonths(); footer(); render();
   if (errors.length) reportErrors(errors);
@@ -1136,7 +1185,6 @@ $('tradeUpd').onclick = load;
 // .github/workflows/trends.yml): monthly since 2015, weekly for about 5 years, daily for about 9 months.
 // Weekly panels also give monthly averages, used only where there is no monthly panel; downloads of the same panel, region and granularity are
 // joined: the newest is the base and terms it lacks are added through a term both share (Medicube first).
-const GT_PANELS = [['K-beauty brands','medicube'],['K-beauty','k-beauty'],['K-culture','korean drama']];
 const GT_ANCHOR = 'medicube';
 // line colour per brand, close to each brand's own colour (lower-case name -> colour); others use PAL
 const BRAND_COLOR = {'medicube':'#e8338b', 'cosrx':'#7a8ba6', 'laneige':'var(--c1)', 'anua':'#6fb35a',
@@ -1149,7 +1197,6 @@ const GT_GRAN = {month:'Monthly', week:'Weekly', day:'Daily'};
 const GT_RANGE = {month:[['12','1Y'],['36','3Y'],['60','5Y'],['120','10Y'],['All','All']], week:[['26','6M'],['52','1Y'],['104','2Y'],['156','3Y'],['All','All']], day:[['30','30D'],['90','90D'],['180','180D'],['All','All']]};
 const GT = {json: null, err: '', panels: []};
 store.del('gt_up');
-Object.entries({gtP:'K-beauty brands', gtG:'US', gtR:'month', gtN:'All', gtS:'raw', gtM:'y', sxC:'US', sxK:'kb', sxH:'3304', sxP:'All'}).forEach(([k, v]) => { if (!(k in st)) st[k] = v; });
 
 const pad2 = x => String(x).padStart(2, '0');
 const dayNum = d => Date.UTC(+d.slice(0,4), +d.slice(5,7) - 1, +d.slice(8,10)) / 864e5;
@@ -1210,11 +1257,14 @@ function gtBuild(){
   GT.panels = out.sort((a, b) => a.rank - b.rank || (a.title < b.title ? -1 : a.title > b.title ? 1 : 0) || go(a.geo) - go(b.geo) || (a.geo < b.geo ? -1 : 1));
 }
 async function gtLoad(){
+  const at = ind; let j = null, err = '';
   try {
-    const r = await fetch('data/trends.json', {cache: 'no-cache'});
+    const r = await fetch(ind.dir + 'trends.json', {cache: 'no-cache'});
     if (!r.ok) throw new Error('HTTP ' + r.status);
-    GT.json = await r.json();
-  } catch(e){ GT.err = 'Could not load data/trends.json (' + e.message + ').'; }
+    j = await r.json();
+  } catch(e){ err = 'Could not load ' + at.dir + 'trends.json (' + e.message + ').'; }
+  if (ind !== at) return; // switched industry meanwhile
+  GT.json = j; GT.err = err;
   gtBuild(); render(); updResume();
 }
 const gtFind = (title, geo, gran) => GT.panels.find(p => p.title === title && p.geo === geo && p.gran === gran);
@@ -1273,9 +1323,10 @@ function renderGt(){
   renderGtm();
 }
 function renderGtm(){
-  const BT = GT_PANELS[0][0], gs = GT.panels.filter(p => p.title === BT && p.gran === 'month').map(p => p.geo);
+  const BT = ind.mom.includes(st.gtP) ? st.gtP : ind.mom[0], gs = GT.panels.filter(p => p.title === BT && p.gran === 'month').map(p => p.geo);
   $('gtmCard').hidden = !gs.length; if (!gs.length){ grids.gtm = null; return; }
   gtSeg('gtM', [['y','3M average, YoY'],['q','3M average vs prior 3M'],['l','3M average index']]);
+  $('gtmTtl').textContent = ind.mom.length > 1 ? `Momentum by region: ${BT.toLowerCase()}` : `Momentum by ${ind.momName} and region`;
   const names = []; gs.forEach(g => gtFind(BT, g, 'month').series.forEach(s => { if (!names.includes(s.name)) names.push(s.name); }));
   const val = (nm, g) => { const p = gtFind(BT, g, 'month'), s = p.series.find(x => x.name === nm); if (!s) return null; const n = gtFull(p);
     return {a: avgOf(s.v, n - 3, n - 1), b: st.gtM === 'y' ? avgOf(s.v, n - 15, n - 13) : avgOf(s.v, n - 6, n - 4)}; };
@@ -1286,10 +1337,10 @@ function renderGtm(){
   $('gtmSub').textContent = st.gtM === 'y' ? `Monthly search interest, average of ${span} against the same three months a year earlier.`
     : st.gtM === 'q' ? `Monthly search interest, average of ${span} against the three months before.` : `Average monthly index over ${span}.`;
   const rows = names.map(nm => [nm, ...gs.map(g => cell(val(nm, g)))]);
-  $('gtmTable').innerHTML = `<thead><tr><th>Brand</th>${gs.map(g => `<th>${esc(g)}</th>`).join('')}</tr></thead><tbody>`
+  $('gtmTable').innerHTML = `<thead><tr><th>${ind.mom.length > 1 ? 'Group' : 'Brand'}</th>${gs.map(g => `<th>${esc(g)}</th>`).join('')}</tr></thead><tbody>`
     + rows.map(r => `<tr><td>${esc(r[0])}</td>${r.slice(1).map(c => c === null ? '<td>–</td>' : typeof c === 'string' ? `<td style="color:var(--mute)">${c}</td>` : st.gtM === 'l' ? `<td>${c.v.toFixed(1)}</td>` : `<td class="${cls(c.v)}">${fmtP(c.v)}</td>`).join('')}</tr>`).join('') + '</tbody>';
   const unit = st.gtM === 'l' ? ' (index)' : st.gtM === 'y' ? ' (3M avg YoY, %)' : ' (3M avg vs prior 3M, %)';
-  grids.gtm = {src: 'Google Trends', file: `GoogleTrends_brand_momentum_${p0.dates[n0-1]}`, head: ['Brand', ...gs.map(g => g + unit)], rows};
+  grids.gtm = {src: 'Google Trends', file: `GoogleTrends_${ind.momName}_momentum_${p0.dates[n0-1]}`, head: [ind.mom.length > 1 ? 'Group' : 'Brand', ...gs.map(g => g + unit)], rows};
 }
 
 /* ---------- Update button: runs .github/workflows/trends.yml through the GitHub API ---------- */
@@ -1329,7 +1380,7 @@ async function updStart(){
   try {
     const before = await latestRun();
     if (before && before.status !== 'completed'){ upd.run = before; upd.state = 'running'; updView(); return updPoll(); }
-    const r = await ghFetch('/actions/workflows/trends.yml/dispatches', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ref: 'main'})});
+    const r = await ghFetch('/actions/workflows/trends.yml/dispatches', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ref: 'main', inputs: {industry: ind.id}})});
     if (r.status !== 204) throw new Error(authMsg(r));
     for (let k = 0; k < 10; k++){ // the new run shows up after a few seconds
       await new Promise(res => setTimeout(res, 3000));
@@ -1349,8 +1400,9 @@ async function updPoll(){
     upd.state = 'idle';
     if (run.conclusion === 'success'){
       // read the new file straight from the repository; the public page takes a minute or two to catch up
-      const f = await ghFetch('/contents/data/trends.json?ref=main', {headers: {Accept: 'application/vnd.github.raw+json'}});
-      if (f.ok){ GT.json = await f.json(); GT.err = ''; gtBuild(); render(); }
+      const at = ind;
+      const f = await ghFetch('/contents/' + ind.dir + 'trends.json?ref=main', {headers: {Accept: 'application/vnd.github.raw+json'}});
+      if (f.ok){ const j = await f.json(); if (ind === at){ GT.json = j; GT.err = ''; gtBuild(); render(); } }
       upd.msg = ''; toast('Google Trends updated');
     } else upd.msg = `Update failed (Google may have refused the requests). <a href="${esc(run.html_url)}" target="_blank" rel="noopener" style="color:var(--acc)">Details</a>`;
   } catch(e){ upd.state = 'idle'; upd.msg = esc(e.message); }
@@ -1478,7 +1530,7 @@ async function dupdStart(){
     const before = await dLatestRun();
     if (before && before.status !== 'completed'){ dupd.run = before; dupd.state = 'running'; dupdView(); return dupdPoll(); }
     await dartKeyPush();
-    const r = await ghFetch('/actions/workflows/dart.yml/dispatches', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ref: 'main'})});
+    const r = await ghFetch('/actions/workflows/dart.yml/dispatches', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ref: 'main', inputs: {industry: ind.id}})});
     if (r.status !== 204) throw new Error(authMsg(r));
     for (let k = 0; k < 10; k++){ // the new run shows up after a few seconds
       await new Promise(res => setTimeout(res, 3000));
@@ -1498,8 +1550,9 @@ async function dupdPoll(){
     dupd.state = 'idle';
     if (run.conclusion === 'success'){
       // read the new file straight from the repository; the public page takes a minute or two to catch up
-      const f = await ghFetch('/contents/data/dart.json?ref=main', {headers: {Accept: 'application/vnd.github.raw+json'}});
-      if (f.ok){ DART.data = await f.json(); DART.err = ''; render(); }
+      const at = ind;
+      const f = await ghFetch('/contents/' + ind.dir + 'dart.json?ref=main', {headers: {Accept: 'application/vnd.github.raw+json'}});
+      if (f.ok){ const j = await f.json(); if (ind === at){ DART.data = j; DART.err = ''; render(); } }
       FULL.data = null; if (st.isV === 'F') fullLoad(true);
       dupd.msg = ''; toast('DART data updated');
     } else dupd.msg = `Update failed (check the DART key under API keys). <a href="${esc(run.html_url)}" target="_blank" rel="noopener" style="color:var(--acc)">Details</a>`;
@@ -1515,7 +1568,6 @@ async function dupdResume(){ // a run started earlier (maybe from another page) 
 /* ---------- shared customs data: data/customs.json in the repository ---------- */
 // After an update, the cache is saved to the repository (needs the GitHub token with Contents: Read and write),
 // and any PC that opens the page shows the newest saved data. The API key is never saved there.
-const SHARE_PATH = 'data/customs.json';
 const share = {state: '', msg: ''}; // '' | saving | ok | off (no token) | err
 function shareView(){
   const el = $('qShare'); if (!el) return;
@@ -1532,40 +1584,41 @@ const b64 = str => { const b = new TextEncoder().encode(str); let s = ''; for (l
 async function shareSave(){
   if (!cache.at) return;
   if (!ghTok()){ share.state = 'off'; return shareView(); }
+  const at = ind, path = ind.dir + 'customs.json', done = state => { if (ind === at){ share.state = state; shareView(); } };
   share.state = 'saving'; shareView();
   const body = JSON.stringify({v: 1, sel: {hs: sel.hs.slice(), cn: sel.cn.slice()}, cache});
   try {
     for (let k = 0; k < 3; k++){
-      const g = await ghFetch(`/contents/${SHARE_PATH}?ref=main`);
+      const g = await ghFetch(`/contents/${path}?ref=main`);
       if (g.status !== 200 && g.status !== 404) throw g;
       const sha = g.status === 200 ? (await g.json()).sha : undefined;
-      const r = await ghFetch(`/contents/${SHARE_PATH}`, {method: 'PUT', headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({message: `Save customs data (${M[0] || cache.from} – ${M[M.length-1] || cache.to})`, content: b64(body), branch: 'main', ...(sha ? {sha} : {})})});
-      if (r.ok){ share.state = 'ok'; return shareView(); }
+      const r = await ghFetch(`/contents/${path}`, {method: 'PUT', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({message: `Save ${ind.name} customs data (${M[0] || cache.from} – ${M[M.length-1] || cache.to})`, content: b64(body), branch: 'main', ...(sha ? {sha} : {})})});
+      if (r.ok) return done('ok');
       if (r.status !== 409 && r.status !== 422) throw r; // 409/422: someone saved at the same time, try again
     }
     throw new Error('Could not save — try again.');
   } catch(e){
-    share.state = 'err';
     share.msg = e instanceof Response ? (e.status === 401 || e.status === 403 || e.status === 404 ? 'Not shared: the token needs Contents: Read and write' : `Not shared (GitHub error ${e.status})`)
       : esc(e.message === 'Failed to fetch' ? 'Not shared: could not reach GitHub' : e.message);
-    shareView();
+    done('err');
   }
 }
 async function shareLoad(){
-  let d;
-  try { const r = await fetch(SHARE_PATH, {cache: 'no-cache'}); if (!r.ok) return; d = await r.json(); } catch(e){ return; }
+  const at = ind; let d;
+  try { const r = await fetch(ind.dir + 'customs.json', {cache: 'no-cache'}); if (!r.ok) return; d = await r.json(); } catch(e){ return; }
+  if (ind !== at) return;
   const c = d && d.cache;
   if (busy || !c || !c.s || !Array.isArray(c.months) || !(c.at > (cache.at || 0))) return;
   cache = Object.assign({from: '', to: '', months: [], s: {}, names: {}, at: 0}, c);
-  if (!store.set('ch2_cache', JSON.stringify(cache))) store.del('ch2_cache');
+  if (!store.set(K('ch2_cache'), JSON.stringify(cache))) store.del(K('ch2_cache'));
   const known = new Set(HS_CAT.flatMap(g => g.items.map(i => i[0]))), kc = new Set(CN_ALL.map(x => x[0]));
   const hs = d.sel && Array.isArray(d.sel.hs) ? d.sel.hs : loadedHs(), cn = d.sel && Array.isArray(d.sel.cn) ? d.sel.cn : loadedCn();
   hs.forEach(h => { if (!known.has(h) && !custom.hs.includes(h)) custom.hs.push(h); });
   cn.forEach(x => { if (!kc.has(x) && !custom.cn.includes(x)) custom.cn.push(x); });
   sel.hs = hs.slice(); sel.cn = cn.slice();
   $('pFrom').value = cache.from; $('pTo').value = cache.to;
-  store.set('ch2_period', JSON.stringify({from: cache.from, to: cache.to}));
+  store.set(K('ch2_period'), JSON.stringify({from: cache.from, to: cache.to}));
   share.state = 'ok';
   trimMonths(); saveSel(); hsChips(); cnChips(); footer(); render();
 }
@@ -1582,18 +1635,17 @@ function corLag(x, y, lag){ const xs = [], ys = []; y.forEach((v, i) => { const 
 // search series on the customs months M (incomplete last month left out)
 function sxSearch(kind, geo){
   const on = (d, v) => M.map(m => { const k = d.indexOf(m); return k < 0 || v[k] === null || v[k] === undefined ? null : v[k]; });
-  if (kind === 'kb'){ const p = gtFind('K-beauty', geo, 'month'); if (!p) return null; const n = gtFull(p); return on(p.dates.slice(0, n), p.series[0].v); }
+  if (kind !== 'kc'){ const p = gtFind(ind.sxPanel, geo, 'month'); if (!p) return null; const n = gtFull(p); return on(p.dates.slice(0, n), p.series[0].v); }
   const p = gtFind('K-culture', geo, 'month'); if (!p) return null;
   // K-culture index: each term rebased to its own average = 100, then averaged with equal weight
   const n = gtFull(p), parts = p.series.map(s => { const a = s.v.slice(0, n).filter(v => v !== null), m = a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0; return s.v.map(v => v === null || !m ? null : v / m * 100); });
   return on(p.dates.slice(0, n), p.dates.map((_, i) => { const a = parts.map(v => v[i]); return a.every(v => v !== null) ? a.reduce((x, y) => x + y, 0) / a.length : null; }));
 }
-const SX_K = [['kb','K-beauty search'],['kc','K-culture index']];
 function renderSx(){
   const msg = t => { $('sxNote').textContent = ''; noData('sxFig', t); $('sxMore').hidden = true; $('sxLegend').innerHTML = ''; grids.sx = null; ['sxC','sxK','sxH','sxP'].forEach(k => { document.querySelector(`.seg[data-s="${k}"]`).innerHTML = ''; }); };
   if (!GT.panels.length) return msg(GT.json || GT.err ? 'No Google Trends data yet (see the Google Trends tab).' : 'Loading Google Trends data…');
-  if (!M.length) return msg('Load exports first in the Exports / Imports section: pick a product (e.g. Cosmetics 3304) and World, US, Japan, UK, Germany or France, then press Update.');
-  const hs = viewHs(), cns = ['ALL', ...viewCountries(false)].filter(c => SX_GEO[c] && (gtFind('K-beauty', SX_GEO[c], 'month') || gtFind('K-culture', SX_GEO[c], 'month')) && hs.some(h => has(h, c)));
+  if (!M.length) return msg('Load exports first in the Exports / Imports section: pick a product (e.g. ' + ind.sxHint + ') and World, US, Japan, UK, Germany or France, then press Update.');
+  const hs = viewHs(), cns = ['ALL', ...viewCountries(false)].filter(c => SX_GEO[c] && SX_K.some(k => sxSearch(k[0], SX_GEO[c])) && hs.some(h => has(h, c)));
   if (!cns.length) return msg('No loaded country has Google Trends data. In the Exports / Imports section, add World, US, Japan, UK, Germany or France and press Update.');
   gtSeg('sxC', cns.map(c => [c, c === 'ALL' ? 'World' : cnName(c)]));
   gtSeg('sxK', SX_K.filter(k => sxSearch(k[0], SX_GEO[st.sxC])));
@@ -1632,8 +1684,11 @@ function renderSx(){
 // data/dart.json is built by scripts/fetch_dart.py (.github/workflows/dart.yml). Values in KRW bn.
 const DART = {data: null, err: ''};
 async function dartLoad(){
-  try { const r = await fetch('data/dart.json', {cache: 'no-cache'}); if (!r.ok) throw new Error('HTTP ' + r.status); DART.data = await r.json(); }
-  catch(e){ DART.err = 'Could not load data/dart.json (' + e.message + ').'; }
+  const at = ind; let d = null, err = '';
+  try { const r = await fetch(ind.dir + 'dart.json', {cache: 'no-cache'}); if (!r.ok) throw new Error('HTTP ' + r.status); d = await r.json(); }
+  catch(e){ err = 'Could not load ' + at.dir + 'dart.json (' + e.message + ').'; }
+  if (ind !== at) return;
+  DART.data = d; DART.err = err;
   if (DTABS.includes(st.tab) || st.tab.startsWith('k')) render(); // KRX valuation uses DART results too
 }
 const IS_ROWS = [['rev','Revenue','b'],['@seg','Revenue by segment'],['@prod','Revenue by product'],['@dx','Revenue by domestic / export'],['@ch','Revenue by channel'],['@geo','Revenue by region'],
@@ -1655,13 +1710,15 @@ const stmt = () => STMT[st.tab] || STMT.is;
 // "As reported": every line of each statement as the company filed it (data/dart_full.json, loaded when first needed)
 const FULL = {data: null, busy: false, err: ''};
 async function fullLoad(fresh){
-  if (FULL.busy) return; FULL.busy = true; FULL.err = '';
+  if (FULL.busy === ind) return;
+  const at = ind, file = ind.dir + 'dart_full.json'; let d = null, err = ''; FULL.busy = at; FULL.err = '';
   try {
-    let r = fresh && ghTok() ? await ghFetch('/contents/data/dart_full.json?ref=main', {headers: {Accept: 'application/vnd.github.raw+json'}}) : null;
-    if (!r || !r.ok) r = await fetch('data/dart_full.json', {cache: 'no-cache'});
-    if (!r.ok) throw new Error('HTTP ' + r.status); FULL.data = await r.json();
-  } catch(e){ FULL.err = 'Could not load data/dart_full.json (' + e.message + ').'; }
-  FULL.busy = false; if (DTABS.includes(st.tab)) render();
+    let r = fresh && ghTok() ? await ghFetch(`/contents/${file}?ref=main`, {headers: {Accept: 'application/vnd.github.raw+json'}}) : null;
+    if (!r || !r.ok) r = await fetch(file, {cache: 'no-cache'});
+    if (!r.ok) throw new Error('HTTP ' + r.status); d = await r.json();
+  } catch(e){ err = 'Could not load ' + file + ' (' + e.message + ').'; }
+  if (ind !== at) return;
+  FULL.data = d; FULL.err = err; FULL.busy = false; if (DTABS.includes(st.tab)) render();
 }
 const FULL_B = ['Assets','CurrentAssets','NoncurrentAssets','Liabilities','CurrentLiabilities','NoncurrentLiabilities','Equity','EquityAndLiabilities','Revenue','GrossProfit','OperatingIncomeLoss','ProfitLossBeforeTax','ProfitLoss',
   'CashFlowsFromUsedInOperatingActivities','CashFlowsFromUsedInInvestingActivities','CashFlowsFromUsedInFinancingActivities','CashAndCashEquivalentsAtEndOfPeriodCf'];
@@ -1938,9 +1995,6 @@ function raMult(code, day, capKrw){ // PER, PBR, EV/EBITDA, dividend yield
 // Only days after the last saved day are fetched. The result is kept in this browser (kx_cache) and,
 // with the GitHub token, saved to data/krx.json so other PCs see it. Prices are as traded; a share
 // split or consolidation (listed shares jump and price moves the other way) is adjusted for.
-const KX_COS = [
-  {k: 'APR', code: '278470', mkt: 'KOSPI'}, {k: 'Amorepacific', code: '090430', mkt: 'KOSPI'}, {k: "d'Alba Global", code: '483650', mkt: 'KOSPI'},
-  {k: 'Cosmax', code: '192820', mkt: 'KOSPI'}, {k: 'Kolmar Korea', code: '161890', mkt: 'KOSPI'}, {k: 'Cosmecca Korea', code: '241710', mkt: 'KOSDAQ'}];
 const KX_IDX = [{k: 'KOSPI', nm: '코스피'}, {k: 'KOSDAQ', nm: '코스닥'}];
 const KX_CLR = ['var(--c1)','var(--c2)','var(--c4)','var(--c5)','var(--c6)','var(--c3)'], KX_ICLR = ['#aab2c0','#6f7887'];
 const KX_MA = {5: 'var(--c8)', 20: 'var(--c2)', 60: 'var(--c4)', 120: 'var(--c5)'};
@@ -1948,20 +2002,17 @@ const KX_RG = [['1M',21],['3M',63],['6M',126],['1Y',252],['3Y',756],['5Y',1260],
 const KX_EP = {
   s: ['https://apis.data.go.kr/1160100/GetStockSecuritiesInfoService_V3/getStockPriceInfo', 'https://apis.data.go.kr/1160100/GetStockSecuritiesInfoService_V3/getStockPriceInfo_V3', 'https://apis.data.go.kr/1160100/service/GetStockSecuritiesInfoService/getStockPriceInfo'],
   i: ['https://apis.data.go.kr/1160100/GetMarketIndexInfoService_V3/getStockMarketIndex', 'https://apis.data.go.kr/1160100/GetMarketIndexInfoService_V3/getStockMarketIndex_V3', 'https://apis.data.go.kr/1160100/service/GetMarketIndexInfoService/getStockMarketIndex']};
-const KX_PATH = 'data/krx.json', KX_START = '20200101';
+const KX_START = '20200101';
 // cache: {v, at, s: {code: [[yyyymmdd, open, high, low, close, volume, value KRW, mkt cap KRW, listed shares], …]}, i: {KOSPI: [[yyyymmdd, open, high, low, close], …]}}
 const kxEmpty = () => ({v: 1, at: 0, s: {}, i: {}});
-let KX = store.json('kx_cache', null); if (!KX || !KX.s) KX = kxEmpty();
+let KX; const kxCacheLoad = () => { KX = store.json(K('kx_cache'), null); if (!KX || !KX.s) KX = kxEmpty(); }; kxCacheLoad();
 const kx = {busy: false, done: 0, total: 0, err: '', share: '', view: null, sig: '', bars: [], mas: {}, drag: null};
-Object.assign(st, {kC: '090430', kV: 'P', kI: 'D', kR: '1Y', kU: 'kr', kFR: '1Y', kSort: ''}, Object.fromEntries(Object.entries(store.json('ch2_view', {})).filter(([k]) => /^k[A-Z]/.test(k))));
-if (!st.kMa) st.kMa = {20: 1, 60: 1};
-if (!Array.isArray(st.kF)) st.kF = KX_COS.map(c => c.code);
 const kxDate = d => `${d.slice(0,4)}-${d.slice(4,6)}-${d.slice(6,8)}`;
 const kxFmt = (n, d = 0) => n === null || n === undefined || !isFinite(n) ? '–' : n.toLocaleString('en-US', {minimumFractionDigits: d, maximumFractionDigits: d});
 const kxPct = n => n === null || n === undefined || !isFinite(n) ? '–' : (n > 0 ? '+' : '') + n.toFixed(1) + '%';
 const kxCls = n => n > 0 ? 'kup' : n < 0 ? 'kdn' : '';
 const kxLast = rows => rows && rows.length ? rows[rows.length - 1][0] : '';
-const kxSave = () => { if (!store.set('kx_cache', JSON.stringify(KX))) store.del('kx_cache'); };
+const kxSave = () => { if (!store.set(K('kx_cache'), JSON.stringify(KX))) store.del(K('kx_cache')); };
 
 /* fetching */
 async function kxGet(kind, params){
@@ -2031,28 +2082,29 @@ async function kxUpdate(){
 function kxProgress(){ const p = $('kxProg'); p.hidden = !kx.busy; p.firstElementChild.style.width = (kx.total ? kx.done / kx.total * 100 : 0) + '%'; }
 async function kxShareSave(){
   if (!ghTok()){ kx.share = 'off'; return kxHead(); }
+  const at = ind, path = ind.dir + 'krx.json', body = JSON.stringify(KX), last = KX_COS.map(c => kxLast(KX.s[c.code])).sort().pop() || '00000000', done = msg => { if (ind === at){ kx.share = msg; kxHead(); } };
   kx.share = 'saving'; kxHead();
   try {
     for (let k = 0; k < 3; k++){
-      const g = await ghFetch(`/contents/${KX_PATH}?ref=main`);
+      const g = await ghFetch(`/contents/${path}?ref=main`);
       if (g.status !== 200 && g.status !== 404) throw g;
       const sha = g.status === 200 ? (await g.json()).sha : undefined;
-      const r = await ghFetch(`/contents/${KX_PATH}`, {method: 'PUT', headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({message: `Save stock data (to ${kxDate(kxLast(KX.s['090430']) || '00000000')})`, content: b64(JSON.stringify(KX)), branch: 'main', ...(sha ? {sha} : {})})});
-      if (r.ok){ kx.share = 'ok'; return kxHead(); }
+      const r = await ghFetch(`/contents/${path}`, {method: 'PUT', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({message: `Save ${at.name} stock data (to ${kxDate(last)})`, content: b64(body), branch: 'main', ...(sha ? {sha} : {})})});
+      if (r.ok) return done('ok');
       if (r.status !== 409 && r.status !== 422) throw r;
     }
     throw new Error('Could not save — try again.');
   } catch(e){
-    kx.share = e instanceof Response ? (e.status === 401 || e.status === 403 || e.status === 404 ? 'Not shared: the token needs Contents: Read and write' : `Not shared (GitHub error ${e.status})`) : 'Not shared: could not reach GitHub';
-    kxHead();
+    done(e instanceof Response ? (e.status === 401 || e.status === 403 || e.status === 404 ? 'Not shared: the token needs Contents: Read and write' : `Not shared (GitHub error ${e.status})`) : 'Not shared: could not reach GitHub');
   }
 }
 async function kxShareLoad(){
+  const at = ind;
   try {
-    const r = await fetch(KX_PATH, {cache: 'no-cache'}); if (!r.ok) return;
+    const r = await fetch(ind.dir + 'krx.json', {cache: 'no-cache'}); if (!r.ok) return;
     const d = await r.json();
-    if (d && d.s && d.at > (KX.at || 0) && !kx.busy){ KX = d; kxSave(); kx.share = 'ok'; kx.sig = ''; if (secOf(st.tab) === 'krx') render(); }
+    if (ind === at && d && d.s && d.at > (KX.at || 0) && !kx.busy){ KX = d; kxSave(); kx.share = 'ok'; kx.sig = ''; if (secOf(st.tab) === 'krx') render(); }
   } catch(e){}
 }
 
@@ -2318,7 +2370,6 @@ function mfClaim(ee, spf){
 const mfEmpty = () => ({v: 1, at: 0, f: null, r: null});
 let MF = store.json('mf_cache', null); if (!MF || MF.v !== 1) MF = mfEmpty();
 const mf = {busy: false, done: 0, total: 0, err: '', share: '', what: '', co: ''};
-Object.assign(st, {mV: 'claim', mF: 'Q', mP: '10Y', mS: 'n'}, Object.fromEntries(Object.entries(store.json('ch2_view', {})).filter(([k]) => /^m[A-Z]/.test(k))));
 const mfSave = () => { if (!store.set('mf_cache', JSON.stringify(MF))) store.del('mf_cache'); };
 const mfYm = d => /^\d{8}$/.test(d || '') ? d.slice(0, 6) : '';
 const mfMi = ym => (+ym.slice(0,4) - 2000) * 12 + +ym.slice(4,6) - 1, mfYmOf = i => `${2000 + Math.floor(i / 12)}${String(i % 12 + 1).padStart(2, '0')}`;
@@ -2563,7 +2614,6 @@ $('mfCoTable').addEventListener('keydown', e => { const tr = e.target.closest('t
 const KO_TABS = ['oo','ox','or','oa'], KO_PATH = 'data/kosis.json';
 const KO_SRC = 'Statistics Korea (KOSIS)', KO_SRC_MF = 'Ministry of Food and Drug Safety (Cosmetics industry statistics, via KOSIS)';
 let KO = {data: null, err: ''};
-Object.assign(st, {oF: 'M', oG: 'Q', oP: '5Y', oS: 'n', oC: 'all', oI: 'T1', oA: 'prod'}, Object.fromEntries(Object.entries(store.json('ch2_view', {})).filter(([k]) => /^o[A-Z]/.test(k))));
 const OKEY = {box: 'okeyBox', k: 'kosis_key', ph: 'KOSIS Open API key', empty: 'Paste your KOSIS key first', done: 'KOSIS key saved in this browser',
   after: () => secretPush('kosis_key', 'KOSIS_API_KEY', 'KOSIS').then(() => toast('KOSIS key saved'), e => toast(e.message))};
 async function secretPush(storeKey, name, label){ // same as dartKeyPush, for any key
@@ -2829,16 +2879,19 @@ function qOpen(on){ $('qCard').classList.toggle('open', on); $('qEdit').textCont
 $('qEdit').onclick = () => qOpen(!$('qCard').classList.contains('open'));
 function applyTheme(){ $('themeBtn').textContent = document.documentElement.dataset.theme === 'light' ? 'Dark' : 'Light'; }
 $('themeBtn').onclick = () => { const r = document.documentElement; r.dataset.theme = r.dataset.theme === 'light' ? 'dark' : 'light'; store.set('ch_theme', r.dataset.theme); applyTheme(); Object.keys(charts).forEach(drawChart); if (KX_TABS.includes(st.tab)) renderKx(); };
-const secOf = t => ['gt','sx'].includes(t) ? 'search' : DTABS.includes(t) ? 'dart' : KX_TABS.includes(t) ? 'krx' : MF_TABS.includes(t) ? 'mfds' : KO_TABS.includes(t) ? 'kosis' : 'trade';
+const secOf = t => ['gt','sx'].includes(t) ? 'search' : DTABS.includes(t) ? 'dart' : KX_TABS.includes(t) ? 'krx' : MF_TABS.includes(t) ? 'mfds' : KO_TABS.includes(t) ? 'kosis' : t === 'soon' ? 'soon' : 'trade';
 $('tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; st.tab = b.dataset.tab; st['last_' + secOf(st.tab)] = st.tab; saveView(); render(); };
 $('secs').onclick = e => { const b = e.target.closest('button'); if (!b) return; const sec = b.dataset.sec; if (secOf(st.tab) === sec) return;
   st.tab = st['last_' + sec] || (sec === 'search' ? 'gt' : sec === 'dart' ? 'is' : sec === 'krx' ? 'kp' : sec === 'mfds' ? 'mn' : sec === 'kosis' ? 'oo' : 'trend'); saveView(); render(); };
 function render(){
   const sec = secOf(st.tab);
-  document.querySelectorAll('#secs button').forEach(b => b.classList.toggle('on', b.dataset.sec === sec));
+  $('secs').classList.toggle('none', !ind.secs.length);
+  $('inds').innerHTML = segHtml(IND.map(x => [x.id, x.name]), ind.id);
+  document.querySelectorAll('#secs button').forEach(b => { b.classList.toggle('on', b.dataset.sec === sec); b.hidden = !ind.secs.includes(b.dataset.sec); });
   document.querySelectorAll('#tabs button').forEach(b => { b.classList.toggle('on', b.dataset.tab === st.tab); b.hidden = b.dataset.sec !== sec; });
   ['trend','compare','data','gt','sx'].forEach(t => $('v-' + t).hidden = t !== st.tab); $('v-is').hidden = !DTABS.includes(st.tab); $('v-kx').hidden = !KX_TABS.includes(st.tab); $('v-mf').hidden = !MF_TABS.includes(st.tab); $('v-ko').hidden = !KO_TABS.includes(st.tab);
-  $('qCard').hidden = sec !== 'trade';
+  $('qCard').hidden = sec !== 'trade'; $('v-soon').hidden = sec !== 'soon'; $('tabs').hidden = sec === 'soon';
+  if (sec === 'soon') return renderSoon();
   syncSegs();
   if (st.tab === 'trend') renderTrend();
   if (st.tab === 'compare') renderCompare();
@@ -2853,13 +2906,35 @@ function render(){
 }
 
 /* ---------- init ---------- */
-(function init(){
-  const per = store.json('ch2_period', null), d = new Date(), last = idxYm(d.getFullYear() * 12 + d.getMonth() - 1);
+function renderSoon(){
+  $('soonTtl').textContent = `${ind.name}: planned sections`; $('soonSub').textContent = 'Not built yet. No data is collected for this industry so far.';
+  $('soonTable').innerHTML = `<thead><tr><th>Section</th><th style="text-align:left">What it would show</th><th style="text-align:left">Source</th></tr></thead><tbody>`
+    + ind.soon.map(r => `<tr><td>${esc(r[0])}</td><td style="text-align:left;white-space:normal">${esc(r[1])}</td><td style="text-align:left;white-space:normal">${esc(r[2])}</td></tr>`).join('') + '</tbody>';
+}
+let beautyLoaded = false;
+function indEnter(){ // show the industry set by indSet(): remembered state first, then the newest data files
+  const per = store.json(K('ch2_period'), null), d = new Date(), last = idxYm(d.getFullYear() * 12 + d.getMonth() - 1);
   $('pFrom').value = per && per.from || cache.from || idxYm(ymIdx(last) - 119); // default: last 10 years
   $('pTo').value = per && per.to || cache.to || last;
-  trimMonths(); hsChips(); cnChips(); keyView(); keyBox(DKEY); keyBox(OKEY); keyBox(TOK); footer(); applyTheme(); render();
-  gtLoad(); shareLoad(); dartLoad(); dupdResume(); kxShareLoad(); mfShareLoad(); koLoad(); oupdResume();
-})();
+  trimMonths(); hsChips(); cnChips(); footer(); render();
+  if (!ind.secs.length) return;
+  gtLoad(); shareLoad(); dartLoad(); kxShareLoad();
+  if (ind.id === 'beauty' && !beautyLoaded){ beautyLoaded = true; mfShareLoad(); koLoad(); }
+}
+$('inds').onclick = e => {
+  const b = e.target.closest('button'); if (!b || b.dataset.v === ind.id) return;
+  if (busy || kx.busy) return toast('Wait for the update to finish first');
+  const tab = st.tab, sec = secOf(tab);
+  saveView(); store.set('ch_ind', b.dataset.v); indSet(b.dataset.v); stLoad(); kxCacheLoad();
+  if (ind.secs.includes(sec)) st.tab = tab; // stay on the same screen where the other industry has it
+  GT.json = null; GT.err = ''; GT.panels = []; DART.data = null; DART.err = ''; FULL.data = null; FULL.err = ''; FULL.busy = false;
+  Object.assign(kx, {err: '', share: '', view: null, sig: ''}); share.state = share.msg = '';
+  [charts, grids].forEach(o => Object.keys(o).forEach(k => delete o[k]));
+  hsSugg.hidden = cnSugg.hidden = true; showAlert(null); qOpen(false); indEnter();
+};
+keyView(); keyBox(DKEY); keyBox(OKEY); keyBox(TOK); applyTheme(); indEnter();
+updView(); dupdResume(); oupdResume();
+
 
 /*XLSX-START*/
 // 외부 라이브러리 없이 .xlsx 생성 (Roboto 10pt, 그리드라인 없음)
