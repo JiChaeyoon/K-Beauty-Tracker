@@ -165,7 +165,8 @@ SEG_ALIAS = [(r'MC\(MassCosmetic\)|DB\(DailyBeauty\)|헤어앤뷰티|Hair&Beauty
     (r'^(식품|H&B)$', '식품·H&B'), (r'^(기초|기초화장품)$', '기초'), (r'^(색조|색조화장품)$', '색조'), (r'^etc$', '기타'), (r'^Beauty$', '뷰티'), (r'^화장품/뷰티$', '화장품·뷰티'), (r'^패션$', 'Fashion'), (r'^HB&B$', '식품·H&B'), (r'^임대(/기타)?$', '임대·기타'), (r'연결조정.*', '연결조정')]
 def alias(x):
     for rx, a in SEG_ALIAS:
-        if re.search(rx, x): return a
+        m = re.search(rx, x)
+        if m: return a(m) if callable(a) else a
     return x
 EN = {'화장품': 'Cosmetics', '뷰티': 'Beauty', '뷰티디바이스': 'Beauty devices', '기타': 'Other', 'Fashion': 'Fashion', '기초': 'Skincare', '색조': 'Makeup',
     '패키징': 'Packaging', '제약': 'Pharma', '식품·H&B': 'Food / H&B', '임대·기타': 'Rental / other', '화장품·뷰티': 'Cosmetics / Beauty', '연결조정': 'Consolidation adjustment', '제품': 'Products', '상품': 'Merchandise',
@@ -173,6 +174,13 @@ EN = {'화장품': 'Cosmetics', '뷰티': 'Beauty', '뷰티디바이스': 'Beaut
     '이너뷰티': 'Inner beauty', '홈뷰티기기': 'Home beauty devices', '데일리뷰티': 'Daily Beauty (hair, body, oral)', '자사몰': 'Own online mall', '기타온라인': 'Other online',
     'H&B스토어': 'H&B stores', '백화점': 'Department stores', '면세점': 'Duty free', '홈쇼핑': 'Home shopping', '해외B2B': 'Overseas B2B', '온라인': 'Online', '오프라인': 'Offline',
     'H&B등': 'H&B stores etc.', '벤더등': 'Vendors etc.', '내수': 'Domestic', '수출': 'Export', '국내': 'Domestic', '해외': 'Overseas', '건강기능식품': 'Health supplements'}
+KPOP = os.environ.get('INDUSTRY', '').strip() == 'kpop'
+if KPOP:  # K-Pop agencies; YG added and later dropped "매출" (sales) at the end of the same lines
+    SEG_ALIAS = [(r'^(상제품|기타사업|공연|음악서비스)매출$', lambda m: m.group(1))]
+    EN = {**EN, '앨범': 'Albums', '음반/음원': 'Recorded music (albums, streaming)', '음반': 'Albums', '음원': 'Streaming', '음반사업': 'Recorded music', '공연': 'Concerts', 'MD및라이선싱': 'Merchandise & licensing',
+        '콘텐츠': 'Content', '광고,출연료,매니지먼트': 'Ads, appearances & management', '광고,출연료': 'Ads & appearances', '팬클럽등기타': 'Fan club & other', '엔터테인먼트': 'Entertainment',
+        '매니지먼트': 'Artist management', '매니지먼트사업': 'Artist management', '콘서트': 'Concerts', '출연료': 'Appearance fees', '광고': 'Advertising', '광고사업': 'Advertising', '여행': 'Travel',
+        '상제품': 'Goods (albums, merchandise)', '기타사업': 'Other', '음악서비스': 'Music services', '방송제작': 'TV production'}
 en = lambda parts: ': '.join(EN.get(p, p) for p in parts)
 
 def rev_groups(ts, T):
@@ -329,6 +337,7 @@ def add(P, rep, cache):
             v3, vc = rep[(y, k)]['rev']
             G[k] = rev_groups(ts, v3 if k in 'A1' else vc)
         for grp, _ in GROUPS:
+            if KPOP and grp == 'ch': continue  # HYBE's regional table reads like channels but is not
             c = {k: G[k].get(grp) for k in G}
             for k, prev, p in (('1', None, f'{y}Q1'), ('2', '1', f'{y}Q2'), ('3', '2', f'{y}Q3'), ('A', '3', f'{y}Q4'), ('A', None, f'{y}FY')):
                 d = c.get(k) if prev is None else diff(c.get(k), c.get(prev))

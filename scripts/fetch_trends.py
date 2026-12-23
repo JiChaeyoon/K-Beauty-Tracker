@@ -78,7 +78,10 @@ if INDUSTRY == "kpop":
         ("girlgroups", ["BLACKPINK", "TWICE", "aespa", "LE SSERAFIM", "BABYMONSTER"], []),
         ("kpop", ["K-pop"], []),
     ]
-    TOPIC_IDS = {"K-pop": "/m/02yh8l"}
+    TOPIC_IDS = {  # the groups Google's lookup found (2026-12-23)
+        "BTS": "/m/0w68qx3", "SEVENTEEN": "/m/0_h1p_y", "ENHYPEN": "/g/11kl2t6slb",
+        "Stray Kids": "/g/11f3f_dy9l", "RIIZE": "/g/11v5_bpt49", "BLACKPINK": "/g/11byzf3gtr", "TWICE": "/g/11btzyw8k4",
+        "aespa": "/g/11lg3x4cpk", "LE SSERAFIM": "/g/11rv3m50dz", "BABYMONSTER": "/g/11sdr2mt4h", "K-pop": "/m/02yh8l"}
     TOPIC_QUERIES = {"SEVENTEEN": ["Seventeen K-pop", "Seventeen group", "세븐틴"], "TWICE": ["Twice K-pop", "Twice group", "트와이스"],
                      "BTS": ["방탄소년단"], "RIIZE": ["라이즈"], "ENHYPEN": ["엔하이픈"], "aespa": ["에스파"], "BABYMONSTER": ["baby monster", "베이비몬스터"]}
     TOPIC_TYPE = re.compile(r"group|band|music|duo|artist", re.I)  # "Seventeen" is also a magazine
