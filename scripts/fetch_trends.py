@@ -65,9 +65,10 @@ TOPIC_IDS = {
 # extra spellings to search for a term's topic (Google's suggestions depend on the exact text typed)
 TOPIC_QUERIES = {"d'Alba": ["dalba", "d alba", "Dalba", "D'ALBA", "d'Alba cosmetics", "d'Alba Piedmont", "달바"],
                  "K-beauty": ["kbeauty", "k beauty", "Korean beauty"]}
-# interval -> periods to ask for, longest first ("all" = since 2004; a number = that many days up to today).
+# interval -> periods to ask for, longest first (a date = from then to today; a number = that many days up to today).
 # If Google answers with a coarser interval than wanted, the next period is tried. Limits checked 2026-12-22: 269 days is still daily (270 weekly), 1889 still weekly (1900 monthly).
-RANGES = [("month", ["all"]), ("week", [1889, "today 5-y"]), ("day", [269, 240, "today 3-m"])]
+MONTH_FROM = "2015-01-01"  # first month to show; Google has data since 2004
+RANGES = [("month", [MONTH_FROM]), ("week", [1889, "today 5-y"]), ("day", [269, 240, "today 3-m"])]
 MAX_STEP = {"month": 31, "week": 7, "day": 1}  # largest gap in days between two points of each interval
 
 BASE = "https://trends.google.com"
@@ -159,9 +160,11 @@ class Trends:
 
 
 def timeframe(period):
+    today = datetime.now(timezone.utc).date()
+    if period == MONTH_FROM:
+        return "%s %s" % (period, today)
     if isinstance(period, str):
         return period
-    today = datetime.now(timezone.utc).date()
     return "%s %s" % (today - timedelta(days=period), today)
 
 
@@ -171,7 +174,7 @@ def current(panel, gran, terms, today):
         return False
     last = panel["dates"][-1]
     if gran == "month":
-        return last >= (today.replace(day=1) - timedelta(days=1)).strftime("%Y-%m")
+        return panel["dates"][0] == MONTH_FROM[:7] and last >= (today.replace(day=1) - timedelta(days=1)).strftime("%Y-%m")
     if gran == "week":  # weeks are named by their first day: the one after `last` ends 13 days later
         return today < datetime.strptime(last, "%Y-%m-%d").date() + timedelta(days=14)
     return False
