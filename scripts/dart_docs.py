@@ -175,10 +175,10 @@ EN = {'화장품': 'Cosmetics', '뷰티': 'Beauty', '뷰티디바이스': 'Beaut
     'H&B스토어': 'H&B stores', '백화점': 'Department stores', '면세점': 'Duty free', '홈쇼핑': 'Home shopping', '해외B2B': 'Overseas B2B', '온라인': 'Online', '오프라인': 'Offline',
     'H&B등': 'H&B stores etc.', '벤더등': 'Vendors etc.', '내수': 'Domestic', '수출': 'Export', '국내': 'Domestic', '해외': 'Overseas', '건강기능식품': 'Health supplements'}
 KPOP = os.environ.get('INDUSTRY', '').strip() == 'kpop'
-if KPOP:  # K-Pop agencies; YG added and later dropped "매출" (sales) at the end of the same lines
-    SEG_ALIAS = [(r'^(상제품|기타사업|공연|음악서비스)매출$', lambda m: m.group(1))]
-    EN = {**EN, '앨범': 'Albums', '음반/음원': 'Recorded music (albums, streaming)', '음반': 'Albums', '음원': 'Streaming', '음반사업': 'Recorded music', '공연': 'Concerts', 'MD및라이선싱': 'Merchandise & licensing',
-        '콘텐츠': 'Content', '광고,출연료,매니지먼트': 'Ads, appearances & management', '광고,출연료': 'Ads & appearances', '팬클럽등기타': 'Fan club & other', '엔터테인먼트': 'Entertainment',
+if KPOP:  # K-Pop agencies. HYBE and YG renamed lines; without one name, Q4 (full year minus nine months) would come out wrong
+    SEG_ALIAS = [(r'^(상제품|기타사업|공연|음악서비스)매출$', lambda m: m.group(1)), (r'^앨범$', '음반/음원'), (r'^광고,출연료,매니지먼트$', '광고,출연료')]
+    EN = {**EN, '음반/음원': 'Recorded music (albums, streaming)', '음반': 'Albums', '음원': 'Streaming', '음반사업': 'Recorded music', '공연': 'Concerts', 'MD및라이선싱': 'Merchandise & licensing',
+        '콘텐츠': 'Content', '광고,출연료': 'Ads & appearances', '팬클럽등기타': 'Fan club & other', '엔터테인먼트': 'Entertainment',
         '매니지먼트': 'Artist management', '매니지먼트사업': 'Artist management', '콘서트': 'Concerts', '출연료': 'Appearance fees', '광고': 'Advertising', '광고사업': 'Advertising', '여행': 'Travel',
         '상제품': 'Goods (albums, merchandise)', '기타사업': 'Other', '음악서비스': 'Music services', '방송제작': 'TV production'}
 en = lambda parts: ': '.join(EN.get(p, p) for p in parts)
