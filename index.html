@@ -2210,14 +2210,16 @@ function kxCandle(){
 
 /* Performance */
 function kxPerf(){
-  const seg = $('kFR'); fix('kFR', KX_RG.map(r => r[0])); seg.innerHTML = segHtml(KX_RG.map(r => [r[0], r[0]]), st.kFR);
+  const seg = $('kFR'); fix('kFR', KX_FRG.map(r => r[0])); seg.innerHTML = segHtml(KX_FRG.map(r => [r[0], r[0]]), st.kFR);
   $('kFChips').innerHTML = KX_COS.map((c, i) => `<button type="button" data-c="${c.code}" style="--c:${KX_CLR[i]}" class="${st.kF.includes(c.code) ? 'on' : ''}"><i></i>${esc(c.k)}</button>`).join('')
     + KX_IDX.map((x, i) => `<button type="button" class="on" disabled style="--c:${KX_ICLR[i]}"><i></i>${x.k}</button>`).join('');
   kxPerfDraw();
 }
+const KX_FRG = [...KX_RG.slice(0, 3), ['YTD', 0], ...KX_RG.slice(3)]; // Performance periods; YTD starts at last year's final close
 function kxPerfData(){
   const days = (KX_RG.find(r => r[0] === st.kFR) || KX_RG[3])[1], all = [...new Set([...KX_COS.flatMap(c => (KX.s[c.code] || []).map(r => r[0])), ...KX_IDX.flatMap(x => (KX.i[x.k] || []).map(r => r[0]))])].sort();
-  const D = all.slice(-Math.min(all.length, days + 1)), d0 = D[0];
+  let D; if (st.kFR === 'YTD'){ const y0 = (all[all.length - 1] || '').slice(0, 4) + '0101', j = all.findIndex(d => d >= y0); D = all.slice(Math.max(0, j - 1)); } else D = all.slice(-Math.min(all.length, days + 1));
+  const d0 = D[0];
   const ser = [...KX_COS.map((c, i) => ({k: c.k, c: KX_CLR[i], rows: kxDaily(c.code), on: st.kF.includes(c.code)})), ...KX_IDX.map((x, i) => ({k: x.k, c: KX_ICLR[i], rows: KX.i[x.k] || [], idx: 1, on: true}))]
     .filter(s => s.on).map(s => { const r = s.rows.filter(x => x[0] >= d0); if (!r.length) return null; const m = new Map(r.map(x => [x[0], x[4] / r[0][4] * 100])); return {...s, m, last: r[r.length - 1][4] / r[0][4] * 100}; }).filter(Boolean);
   return {D, ser};
