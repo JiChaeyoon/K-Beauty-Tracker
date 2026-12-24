@@ -158,7 +158,9 @@ if __name__ == '__main__':
     if [n for n in names if n not in INDUSTRIES]:
         sys.exit(f'Unknown industry in {names}')
     if not KEY:
-        sys.exit('The data.go.kr key is not stored on GitHub yet (secret DATAGO_API_KEY). Open the Home page of the site once with the data.go.kr key and the GitHub token saved.')
+        # not a failure (GitHub would send an email every day): the run shows a notice and stops
+        print('::notice::Stock prices were not updated: the data.go.kr key is not stored on GitHub yet (secret DATAGO_API_KEY). Open the Home page of the site once with the data.go.kr key and the GitHub token saved.')
+        sys.exit(0)
     bad = total = 0
     try:
         for n in names:
