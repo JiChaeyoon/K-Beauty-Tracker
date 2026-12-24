@@ -759,7 +759,10 @@ const IND = [
     cnTop: [], cnTopName: '', sel: {hs: ['3002491000','901890'], cn: ['ALL','US','CN','JP','TH','BR']}, view: {tab: 'dc', hs: '3002491000', cpickHs: '3002491000', dpickHs: '3002491000', gtP: 'Brands', isP: 'All'},
     cos: [{k: 'PharmaResearch', code: '214450', mkt: 'KOSDAQ'}, {k: 'Classys', code: '214150', mkt: 'KOSDAQ'}, {k: 'Hugel', code: '145020', mkt: 'KOSDAQ'}, {k: 'L&C Bio', code: '290650', mkt: 'KOSDAQ'}],
     // district exports used as an estimate of each company (as broker reports do): the district of its factory and the HS code of its product
-    dist: [],
+    dist: [
+      {k: 'PharmaResearch', note: 'PharmaResearch is based in Gangneung.', items: [{k: 'Skin boosters & cosmetics', hs: '330499', sido: '51', place: '강원특별자치도 강릉시', en: 'Gangneung, Gangwon'}]},
+      {k: 'Classys', note: 'Classys is based in Gangnam-gu, Seoul.', items: [{k: 'Medical & aesthetic devices', hs: '901890', sido: '11', place: '서울특별시 강남구', en: 'Gangnam-gu, Seoul'}]},
+      {k: 'Hugel', note: 'Hugel makes its toxin and fillers in Chuncheon.', items: [{k: 'Botulinum toxin', hs: '300249', old: '300290', sido: '51', place: '강원특별자치도 춘천시', en: 'Chuncheon, Gangwon'}, {k: 'Dermal fillers & cosmetics', hs: '330499', sido: '51', place: '강원특별자치도 춘천시', en: 'Chuncheon, Gangwon'}]}],
     gt: [['Brands','rejuran'],['Treatments','dermal filler']], mom: ['Brands'], momName: 'brand',
     sx: [], sxPanel: '', sxHint: ''}];
 const CN_REST = [['AU','Australia'],['BR','Brazil'],['DE','Germany'],['IN','India'],['ID','Indonesia'],['IT','Italy'],['KZ','Kazakhstan'],['KG','Kyrgyzstan'],['MY','Malaysia'],['MX','Mexico'],['MN','Mongolia'],['NL','Netherlands'],['PH','Philippines'],['SA','Saudi Arabia'],['SG','Singapore'],['ES','Spain'],['TH','Thailand'],['TR','Türkiye']];
