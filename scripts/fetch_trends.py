@@ -76,6 +76,9 @@ if INDUSTRY == "kpop":
     REQUESTS = [
         ("boygroups", ["BTS", "SEVENTEEN", "ENHYPEN", "Stray Kids", "RIIZE"], []),
         ("girlgroups", ["BLACKPINK", "TWICE", "aespa", "LE SSERAFIM", "BABYMONSTER"], []),
+        # more groups: each request repeats the first group of its panel, which the page uses to put them on one scale
+        ("boygroups2", ["BTS", "TOMORROW X TOGETHER", "NCT", "TREASURE"], []),
+        ("girlgroups2", ["BLACKPINK", "NewJeans", "KATSEYE", "ITZY"], []),
         ("kpop", ["K-pop"], []),
     ]
     TOPIC_IDS = {  # the groups Google's lookup found (2026-12-23)
@@ -83,6 +86,8 @@ if INDUSTRY == "kpop":
         "Stray Kids": "/g/11f3f_dy9l", "RIIZE": "/g/11v5_bpt49", "BLACKPINK": "/g/11byzf3gtr", "TWICE": "/g/11btzyw8k4",
         "aespa": "/g/11lg3x4cpk", "LE SSERAFIM": "/g/11rv3m50dz", "BABYMONSTER": "/g/11sdr2mt4h", "K-pop": "/m/02yh8l"}
     TOPIC_QUERIES = {"SEVENTEEN": ["Seventeen K-pop", "Seventeen group", "세븐틴"], "TWICE": ["Twice K-pop", "Twice group", "트와이스"],
+                     "TOMORROW X TOGETHER": ["TXT", "TXT K-pop", "투모로우바이투게더"], "NCT": ["NCT group", "엔시티"], "TREASURE": ["Treasure YG", "Treasure K-pop", "트레저"],
+                     "NewJeans": ["New Jeans", "뉴진스"], "KATSEYE": ["Kats eye", "캣츠아이"], "ITZY": ["있지"],
                      "BTS": ["방탄소년단"], "RIIZE": ["라이즈"], "ENHYPEN": ["엔하이픈"], "aespa": ["에스파"], "BABYMONSTER": ["baby monster", "베이비몬스터"]}
     TOPIC_TYPE = re.compile(r"group|band|music|duo|artist", re.I)  # "Seventeen" is also a magazine
 # interval -> periods to ask for, longest first (a date = from then to today; a number = that many days up to today).
