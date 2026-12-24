@@ -1279,6 +1279,7 @@ function gtBuild(){
     // a direct monthly panel beats one averaged from weeks (it is only downloaded again when a month ends); then newest first
     g.ps.sort((a, b) => (a.derived ? 1 : 0) - (b.derived ? 1 : 0) || (b.stamp > a.stamp ? 1 : b.stamp < a.stamp ? -1 : 0) || b.series.length - a.series.length);
     const base = g.ps[0], dates = base.dates.slice(), series = base.series.map(s => ({name: s.name, v: s.v.slice()})), files = [base.file];
+    let via = '';
     g.ps.slice(1).forEach(q => {
       const have = new Map(series.map(s => [s.name.toLowerCase(), s])), add = q.series.filter(s => !have.has(s.name.toLowerCase()));
       if (!add.length) return;
@@ -1288,7 +1289,7 @@ function gtBuild(){
       for (const n of common){
         let a = 0, b = 0;
         dates.forEach((d, i) => { const j = pos.get(d), x = have.get(n).v[i], y = j === undefined ? null : qv.get(n)[j]; if (x !== null && y !== null && x !== undefined && y !== undefined){ a += x; b += y; } });
-        if (a > 0 && b > 0){ f = a / b; break; }
+        if (a > 0 && b > 0){ f = a / b; via = via || q.series.find(s => s.name.toLowerCase() === n).name; break; }
       }
       if (f === null) return;
       add.forEach(s => series.push({name: s.name, v: dates.map(d => { const j = pos.get(d); return j === undefined || s.v[j] === null ? null : s.v[j] * f; })}));
@@ -1300,7 +1301,7 @@ function gtBuild(){
     }
     const kinds = {}; g.ps.forEach(q => q.series.forEach(x => { if (!(x.name in kinds) && x.kind) kinds[x.name] = x.kind; }));
     out.push({kinds, title: g.title, rank: g.rank, geo: g.geo, gran: g.gran, asof: base.asof, partial: base.partial, derived: !!base.derived,
-      src: base.src, dates, series, files, note: files.length > 1 ? `${files.length} downloads joined through Medicube` : ''});
+      src: base.src, dates, series, files, note: files.length > 1 ? `${files.length} downloads joined through ${via || 'a shared term'}` : ''});
   });
   const go = g => { const i = GT_ORDER.indexOf(g); return i < 0 ? 99 : i; };
   GT.panels = out.sort((a, b) => a.rank - b.rank || (a.title < b.title ? -1 : a.title > b.title ? 1 : 0) || go(a.geo) - go(b.geo) || (a.geo < b.geo ? -1 : 1));

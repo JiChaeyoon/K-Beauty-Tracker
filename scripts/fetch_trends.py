@@ -84,7 +84,10 @@ if INDUSTRY == "kpop":
     TOPIC_IDS = {  # the groups Google's lookup found (2026-12-23)
         "BTS": "/m/0w68qx3", "SEVENTEEN": "/m/0_h1p_y", "ENHYPEN": "/g/11kl2t6slb",
         "Stray Kids": "/g/11f3f_dy9l", "RIIZE": "/g/11v5_bpt49", "BLACKPINK": "/g/11byzf3gtr", "TWICE": "/g/11btzyw8k4",
-        "aespa": "/g/11lg3x4cpk", "LE SSERAFIM": "/g/11rv3m50dz", "BABYMONSTER": "/g/11sdr2mt4h", "K-pop": "/m/02yh8l"}
+        "aespa": "/g/11lg3x4cpk", "LE SSERAFIM": "/g/11rv3m50dz", "BABYMONSTER": "/g/11sdr2mt4h", "K-pop": "/m/02yh8l",
+        # added 2026-12-24, ids from the lookup in the run log (types: Boy band, Group, Band, Girl group x3)
+        "TOMORROW X TOGETHER": "/g/11fjmf0r7c", "NCT": "/g/11f2wps8nk", "TREASURE": "/g/11fjzc4cj1",
+        "NewJeans": "/g/11s54cf6vn", "KATSEYE": "/g/11vj6xh7_6", "ITZY": "/g/11fjq_k7ts"}
     TOPIC_QUERIES = {"SEVENTEEN": ["Seventeen K-pop", "Seventeen group", "세븐틴"], "TWICE": ["Twice K-pop", "Twice group", "트와이스"],
                      "TOMORROW X TOGETHER": ["TXT", "TXT K-pop", "투모로우바이투게더"], "NCT": ["NCT group", "엔시티"], "TREASURE": ["Treasure YG", "Treasure K-pop", "트레저"],
                      "NewJeans": ["New Jeans", "뉴진스"], "KATSEYE": ["Kats eye", "캣츠아이"], "ITZY": ["있지"],
