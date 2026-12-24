@@ -216,7 +216,7 @@ h1 a{color:inherit;text-decoration:none}
 .htab td.hc{white-space:normal;min-width:240px}
 .hst{display:inline-flex;align-items:center;gap:8px}.hst.ok{color:var(--pos)}.hst.fail{color:var(--neg)}.hst.q{color:var(--mute)}
 .htab .link{margin:0 0 0 8px;font-size:13px}.htab td:last-child .link{margin:0}
-.hapi .htab td{white-space:normal;vertical-align:top;text-align:left;width:auto}.hapi .htab td[rowspan]:last-child{min-width:330px}.hapi .htab td .kf{flex-wrap:nowrap}.hapi .htab .link{margin:0;white-space:nowrap}.hapi .htab td:nth-last-child(2){white-space:nowrap}.hapi .htab tr:not(.cont) td:nth-child(2),.hapi .htab .cont td:first-child{min-width:200px}
+.hapi .htab td{white-space:normal;vertical-align:top;text-align:left;width:auto}.hapi .htab td[rowspan]:last-child{min-width:400px}.hapi .htab td .kf{flex-wrap:nowrap}.hapi .htab .link{margin:0;white-space:nowrap}.hapi .htab td.u{white-space:nowrap}.hapi .htab tr:not(.cont) td:nth-child(2),.hapi .htab .cont td:first-child{min-width:200px}
 .hapi tr.cont td{padding-left:10px}.hapi .khelp{padding:0 18px 14px}.hapi .hct{flex-wrap:wrap}.hapi{scroll-margin-top:64px}
 #ctTable.txt td,#ctTable.txt th{text-align:left}#ctTable.txt .n{text-align:right}#ctTable.txt .w{white-space:normal;min-width:240px}#ctTable.txt .w2{white-space:normal;min-width:150px}
 #hCards .htab th:nth-child(1){width:17%}.htab th:nth-child(2){width:27%}.htab th:nth-child(3){width:11%}
@@ -3093,7 +3093,7 @@ function keysPlace(){
     $('hApiRows').innerHTML = H_API.map(a => a.data.map((d, i) => {
       const rows = hRows.filter(r => r.sec === d.sec && (!d.ind || r.I.id === d.ind)), span = `rowspan="${a.data.length}"`;
       return `<tr${i ? ' class="cont"' : ''}>${i ? '' : `<td ${span}><a class="link" href="${a.url}" target="_blank" rel="noopener">${a.name}</a></td>`}<td>${esc(d.txt)}</td>`
-        + `<td>${rows.length ? esc(rows[0].name) + '<br>' + rows.map(r => `<button class="link" type="button" data-go="${r.I.id}" data-sec="${r.sec}">${esc(r.I.name)}</button>`).join(' · ') : 'All updates'}</td>`
+        + `<td class="u">${rows.length ? esc(rows[0].name) + '<br>' + rows.map(r => `<button class="link" type="button" data-go="${r.I.id}" data-sec="${r.sec}">${esc(r.I.name)}</button>`).join(' · ') : 'All updates'}</td>`
         + (i ? '' : `<td ${span}${a.box ? ` data-slot="${a.box}"` : ''}>${a.box ? '' : 'No key needed'}</td>`) + '</tr>';
     }).join('')).join('');
   }
