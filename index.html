@@ -190,15 +190,15 @@ tbody tr:hover td{background:var(--hl)}
 body{font-family:"Mona Sans","Segoe UI","Malgun Gothic",sans-serif}
 table,.big,.kch,.kstat,.ishead,svg text,.tip,.stat{font-variant-numeric:tabular-nums;font-kerning:none} /* Mona Sans kerning hides the decimal point in e.g. 1.7 */
 /* One site name on a plain bar; under it the industries on a solid bar in the industry's own colour (always in view), then
-   the sections. Neon colours with dark text on them: K-Beauty blue, K-Pop pink, Games purple, K-Medical Aesthetics orange, Home teal green. --acc = links (readable on the page background). */
+   the sections. Neon colours with dark text on them: K-Beauty blue, K-Pop pink, Games purple, K-Medical Aesthetics lime, Home teal green. --acc = links (readable on the page background). */
 :root[data-ind=kbeauty],.ik-beauty{--bar:#1fa8ff;--navy:#1fa8ff;--tab:#1fa8ff;--acc:#5cc0ff;--hl:rgba(31,168,255,.2)}
 :root[data-theme=light][data-ind=kbeauty],:root[data-theme=light] .ik-beauty{--tab:#0a8be0;--acc:#0067c5;--hl:rgba(31,168,255,.1)}
 :root[data-ind=kpop],.ik-kpop{--bar:#ff3fa8;--navy:#ff3fa8;--tab:#ff3fa8;--acc:#ff7cc3;--hl:rgba(255,63,168,.2)}
 :root[data-theme=light][data-ind=kpop],:root[data-theme=light] .ik-kpop{--tab:#ff3fa8;--acc:#c4006d;--hl:rgba(255,63,168,.1)}
 :root[data-ind=games],.ik-kgame{--bar:#b45cff;--navy:#b45cff;--tab:#b45cff;--acc:#cb8dff;--hl:rgba(180,92,255,.2)}
 :root[data-theme=light][data-ind=games],:root[data-theme=light] .ik-kgame{--tab:#a03df5;--acc:#7a1fd6;--hl:rgba(180,92,255,.1)}
-:root[data-ind=kmedical],.ik-kmed{--bar:#ff6a00;--navy:#ff6a00;--tab:#ff6a00;--acc:#ff8a3d;--hl:rgba(255,106,0,.2)}
-:root[data-theme=light][data-ind=kmedical],:root[data-theme=light] .ik-kmed{--tab:#ff6a00;--acc:#c44500;--hl:rgba(255,106,0,.1)}
+:root[data-ind=kmedical],.ik-kmed{--bar:#b6ff1a;--navy:#b6ff1a;--tab:#b6ff1a;--acc:#b9f53d;--hl:rgba(182,255,26,.18)}
+:root[data-theme=light][data-ind=kmedical],:root[data-theme=light] .ik-kmed{--tab:#6fa800;--acc:#476b00;--hl:rgba(140,210,0,.14)}
 :root[data-ind=home]{--bar:#0ce6b4;--navy:#0ce6b4;--tab:#0ce6b4;--acc:#3df0c8;--hl:rgba(12,230,180,.2)}
 :root[data-theme=light][data-ind=home]{--tab:#00b38a;--acc:#00785d;--hl:rgba(12,230,180,.1)}
 /* Home: one table per industry with every section's update state */
@@ -309,7 +309,7 @@ thead th,#isTable th:first-child,#raTable th:first-child,#mfCoTable th{backgroun
   </section>
   <section id="v-home" hidden>
     <div class="hhead">
-      <div><h2>Data updates</h2><p class="hnote">Stocks and Google Search update by themselves once a day, Steam every hour and App Store four times a day (column “Automatic”); the other sections update when you press Update. Update all starts every section at once. DART, Google Search, KOSIS, KOPIS, Steam and App Store run on GitHub and take a few minutes. Stocks, Exports / Imports and MFDS download in this page one after another, so keep it open until they finish. MFDS reads every report since 2008 (15–20 minutes) and runs last.</p></div>
+      <div><h2>Data updates</h2></div>
       <div class="hact"><span id="hSum"></span><button class="btn go" id="hAll" type="button">Update all</button></div>
     </div>
     <div id="hCards"></div>
