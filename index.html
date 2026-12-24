@@ -190,17 +190,17 @@ tbody tr:hover td{background:var(--hl)}
 body{font-family:"Mona Sans","Segoe UI","Malgun Gothic",sans-serif}
 table,.big,.kch,.kstat,.ishead,svg text,.tip,.stat{font-variant-numeric:tabular-nums;font-kerning:none} /* Mona Sans kerning hides the decimal point in e.g. 1.7 */
 /* One site name on a plain bar; under it the industries on a solid bar in the industry's own colour (always in view), then
-   the sections. K-Beauty is navy (the values in :root), K-Pop magenta, Games violet, K-Medical Aesthetics rust. */
-:root{--bar:#1f3a6e}
-:root[data-ind=kpop],.ik-kpop{--bar:#99286e;--navy:#99286e;--tab:#db61a2;--acc:#f08bc0;--hl:rgba(219,97,162,.18)}
-:root[data-theme=light][data-ind=kpop],:root[data-theme=light] .ik-kpop{--tab:#99286e;--acc:#99286e;--hl:rgba(153,40,110,.08)}
-:root[data-ind=games],.ik-kgame{--bar:#5a32a3;--navy:#5a32a3;--tab:#a371f7;--acc:#bd9bf9;--hl:rgba(163,113,247,.18)}
-:root[data-theme=light][data-ind=games],:root[data-theme=light] .ik-kgame{--tab:#5a32a3;--acc:#5a32a3;--hl:rgba(90,50,163,.08)}
-:root[data-ind=kmedical],.ik-kmed{--bar:#ff6a00;--navy:#ff6a00;--tab:#ff6a00;--acc:#ff8a3d;--hl:rgba(255,106,0,.2)}
-:root[data-theme=light][data-ind=kmedical],:root[data-theme=light] .ik-kmed{--acc:#c44500;--hl:rgba(255,106,0,.1)}
-:root[data-ind=home]{--bar:#0f6e6a;--navy:#0f6e6a;--tab:#3aa8a1;--acc:#5ec4bd;--hl:rgba(58,168,161,.18)}
-:root[data-theme=light][data-ind=home]{--tab:#0b615d;--acc:#0b615d;--hl:rgba(15,110,106,.08)}
-.ik-beauty{--bar:#1f3a6e;--acc:#86a8e7}:root[data-theme=light] .ik-beauty{--acc:#1f3a6e} /* K-Beauty keeps its own colour on Home */
+   the sections. Neon colours with dark text on them: K-Beauty blue, K-Pop pink, Games purple, K-Medical Aesthetics lime, Home teal green. --acc = links (readable on the page background). */
+:root[data-ind=kbeauty],.ik-beauty{--bar:#1fa8ff;--navy:#1fa8ff;--tab:#1fa8ff;--acc:#5cc0ff;--hl:rgba(31,168,255,.2)}
+:root[data-theme=light][data-ind=kbeauty],:root[data-theme=light] .ik-beauty{--tab:#0a8be0;--acc:#0067c5;--hl:rgba(31,168,255,.1)}
+:root[data-ind=kpop],.ik-kpop{--bar:#ff3fa8;--navy:#ff3fa8;--tab:#ff3fa8;--acc:#ff7cc3;--hl:rgba(255,63,168,.2)}
+:root[data-theme=light][data-ind=kpop],:root[data-theme=light] .ik-kpop{--tab:#ff3fa8;--acc:#c4006d;--hl:rgba(255,63,168,.1)}
+:root[data-ind=games],.ik-kgame{--bar:#b45cff;--navy:#b45cff;--tab:#b45cff;--acc:#cb8dff;--hl:rgba(180,92,255,.2)}
+:root[data-theme=light][data-ind=games],:root[data-theme=light] .ik-kgame{--tab:#a03df5;--acc:#7a1fd6;--hl:rgba(180,92,255,.1)}
+:root[data-ind=kmedical],.ik-kmed{--bar:#b6ff1a;--navy:#b6ff1a;--tab:#b6ff1a;--acc:#b9f53d;--hl:rgba(182,255,26,.18)}
+:root[data-theme=light][data-ind=kmedical],:root[data-theme=light] .ik-kmed{--tab:#6fa800;--acc:#476b00;--hl:rgba(140,210,0,.14)}
+:root[data-ind=home]{--bar:#0ce6b4;--navy:#0ce6b4;--tab:#0ce6b4;--acc:#3df0c8;--hl:rgba(12,230,180,.2)}
+:root[data-theme=light][data-ind=home]{--tab:#00b38a;--acc:#00785d;--hl:rgba(12,230,180,.1)}
 /* Home: one table per industry with every section's update state */
 h1 a{color:inherit;text-decoration:none}
 .hhead{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between;margin:4px 0 14px}
@@ -215,6 +215,7 @@ h1 a{color:inherit;text-decoration:none}
 .hct h3 button:hover,.htab .hs:hover{text-decoration:underline}
 .hscroll{overflow-x:auto}
 .htab th,.htab td{text-align:left;padding:9px 10px}
+.htab .hnx{display:block;color:var(--mute);font-size:11.5px;white-space:nowrap;margin-top:1px}.htab a.hst{text-decoration:none}.htab a.hst:hover{text-decoration:underline}
 .htab thead th{background:none;color:var(--mute);font-size:12px}
 .htab th:first-child,.htab td:first-child{padding-left:18px}
 .htab td:last-child{text-align:right;padding-right:18px;width:70px}
@@ -235,7 +236,7 @@ h1 a{color:inherit;text-decoration:none}
 #ctTable.txt td,#ctTable.txt th{text-align:left}#ctTable.txt .n{text-align:right}#ctTable.txt .w{white-space:normal;min-width:240px}#ctTable.txt .w2{white-space:normal;min-width:150px}
 #hCards .htab th:nth-child(1){width:17%}.htab th:nth-child(2){width:27%}.htab th:nth-child(3){width:11%}
 @media(max-width:1180px){#hCards .htab td:nth-child(3) small{display:none}#hCards .htab td.hc{min-width:180px}}
-@media(max-width:700px){.htab td:nth-child(2) small{display:none}.htab td.hc{min-width:180px}}
+@media(max-width:700px){.htab td:nth-child(2) small{display:none}#hCards .htab td:nth-child(2) small.hnx{display:block}.htab .hlb{display:none}.htab td.hc{min-width:180px}}
 .top .wrap{gap:0 20px;padding-top:0;padding-bottom:0;min-height:54px}
 h1{font-size:20px;font-weight:700;margin:0 auto 0 0;white-space:nowrap}
 .htools{display:flex;gap:8px}
@@ -282,7 +283,7 @@ nav button.on,nav button.on:hover{background:var(--navy);border-color:var(--navy
 thead th,#isTable th:first-child,#raTable th:first-child,#mfCoTable th{background:var(--card2);color:var(--ink)}
 .card h2.tttl{font-size:17px;margin:18px 0 0}
 .ishead,.kq{margin-top:18px}.ishead .big,.kq .big{font-size:30px;font-weight:600}
-:root[data-ind=kmedical] :is(.inds button:not(.on),nav button.on,nav button.on:hover,.btn.go,.gthead .btn.go,.ctl .cnt,.toast){color:#1c0d00}
+:root[data-ind] :is(.inds button:not(.on),nav button.on,nav button.on:hover,.btn.go,.gthead .btn.go,.ctl .cnt,.toast){color:#0b0f14}
 @media(max-width:1000px){.keys{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){h1{font-size:17px}.iconbtn{padding:5px 9px}.inds{gap:0}.inds button{flex:1 1 auto;font-size:14px;padding:8px 4px 9px}.inds .wide{display:none}.keys>.kf>.kl{width:100%}.secs button,.secs button.on{font-size:14px;padding:7px 12px 11px}}
 </style>
@@ -309,7 +310,7 @@ thead th,#isTable th:first-child,#raTable th:first-child,#mfCoTable th{backgroun
   </section>
   <section id="v-home" hidden>
     <div class="hhead">
-      <div><h2>Data updates</h2><p class="hnote">Stocks and Google Search update by themselves once a day, Steam every hour and App Store four times a day (column “Automatic”); the other sections update when you press Update. Update all starts every section at once. DART, Google Search, KOSIS, KOPIS, Steam and App Store run on GitHub and take a few minutes. Stocks, Exports / Imports and MFDS download in this page one after another, so keep it open until they finish. MFDS reads every report since 2008 (15–20 minutes) and runs last.</p></div>
+      <div><h2>Data updates</h2></div>
       <div class="hact"><span id="hSum"></span><button class="btn go" id="hAll" type="button">Update all</button></div>
     </div>
     <div id="hCards"></div>
@@ -781,10 +782,10 @@ const IND = [
     cos: [{k: 'PharmaResearch', code: '214450', mkt: 'KOSDAQ'}, {k: 'Classys', code: '214150', mkt: 'KOSDAQ'}, {k: 'Hugel', code: '145020', mkt: 'KOSDAQ'}, {k: 'L&C Bio', code: '290650', mkt: 'KOSDAQ'}],
     // district exports used as an estimate of each company (as broker reports do): the district of its factory and the HS code of its product
     dist: [
-      {k: 'PharmaResearch', note: 'PharmaResearch is based in Gangneung.', items: [{k: 'Skin boosters & cosmetics', hs: '330499', sido: '51', place: '강원특별자치도 강릉시', en: 'Gangneung, Gangwon'}]},
-      {k: 'Classys', note: 'Classys is based in Gangnam-gu, Seoul.', items: [{k: 'Medical & aesthetic devices', hs: '901890', sido: '11', place: '서울특별시 강남구', en: 'Gangnam-gu, Seoul'}]},
-      {k: 'Hugel', note: 'Hugel makes its toxin and fillers in Chuncheon.', items: [{k: 'Botulinum toxin', hs: '300249', old: '300290', sido: '51', place: '강원특별자치도 춘천시', en: 'Chuncheon, Gangwon'}, {k: 'Dermal fillers & cosmetics', hs: '330499', sido: '51', place: '강원특별자치도 춘천시', en: 'Chuncheon, Gangwon'}]},
-      {k: 'L&C Bio', note: 'L&C Bio processes human tissue in Seongnam.', items: [{k: 'Human tissue grafts', hs: '300190', sido: '41', place: '경기도 성남시', en: 'Seongnam, Gyeonggi'}]}],
+      {k: 'PharmaResearch', note: 'PharmaResearch is based in Gangneung.', items: [{k: 'Skin boosters & cosmetics', hs: '330499', sido: '51', place: '강원특별자치도 강릉시', en: 'Gangneung, Gangwon', ko: '강원 강릉시'}]},
+      {k: 'Classys', note: 'Classys is based in Gangnam-gu, Seoul.', items: [{k: 'Medical & aesthetic devices', hs: '901890', sido: '11', place: '서울특별시 강남구', en: 'Gangnam-gu, Seoul', ko: '서울 강남구'}]},
+      {k: 'Hugel', note: 'Hugel makes its toxin and fillers in Chuncheon.', items: [{k: 'Botulinum toxin', hs: '300249', old: '300290', sido: '51', place: '강원특별자치도 춘천시', en: 'Chuncheon, Gangwon', ko: '강원 춘천시'}, {k: 'Dermal fillers & cosmetics', hs: '330499', sido: '51', place: '강원특별자치도 춘천시', en: 'Chuncheon, Gangwon', ko: '강원 춘천시'}]},
+      {k: 'L&C Bio', note: 'L&C Bio processes human tissue in Seongnam.', items: [{k: 'Human tissue grafts', hs: '300190', sido: '41', place: '경기도 성남시', en: 'Seongnam, Gyeonggi', ko: '경기 성남시'}]}],
     gt: [['Brands','rejuran'],['Treatments','dermal filler']], mom: ['Brands'], momName: 'brand',
     sx: [], sxPanel: '', sxHint: ''}];
 const CN_REST = [['AU','Australia'],['BR','Brazil'],['DE','Germany'],['IN','India'],['ID','Indonesia'],['IT','Italy'],['KZ','Kazakhstan'],['KG','Kyrgyzstan'],['MY','Malaysia'],['MX','Mexico'],['MN','Mongolia'],['NL','Netherlands'],['PH','Philippines'],['SA','Saudi Arabia'],['SG','Singapore'],['ES','Spain'],['TH','Thailand'],['TR','Türkiye']];
@@ -1051,28 +1052,30 @@ function dcVals(items, n){ // monthly exports of the items added up
   return out;
 }
 const DC_ALL = 'all';
+const dName = c => `${c.items[0].en} (${c.items[0].ko})`; // the company's district: Chuncheon, Gangwon (강원 춘천시)
+const dCity = c => `${c.items[0].en.split(',')[0]} ${c.items[0].ko.split(' ')[1]}`; // short: Chuncheon 춘천시
 function renderDc(){
   const cos = ind.dist || [], lag = lagOf(st.freq);
-  koSeg('dC', cos.map(c => [c.k, c.k]));
+  koSeg('dC', cos.map(c => [c.k, c.k, dCity(c)]));
   const co = cos.find(c => c.k === st.dC); if (!co) return;
   const many = co.items.length > 1;
   $('dcBarH').hidden = !many; koSeg('dH', many ? [[DC_ALL, 'Total'], ...co.items.map(x => [x.hs, x.k, x.hs])] : [[DC_ALL, 'Total']]);
   const items = st.dH === DC_ALL ? co.items : co.items.filter(x => x.hs === st.dH), n = cache.d ? dcMonths() : 0, stack = items.length > 1;
-  $('dcTtl').textContent = `${co.k}: estimated exports` + (many && !stack ? `, ${items[0].k.toLowerCase()}` : '');
-  $('dcSub').textContent = `Exports from ${[...new Set(co.items.map(x => x.en))].join(', ')} · ` + items.map(x => `${x.k} (HS ${x.hs})`).join(' + ');
+  $('dcTtl').textContent = `${co.k}: exports from ${dName(co)}`;
+  $('dcSub').textContent = 'Estimated by district · ' + items.map(x => `${x.k} (HS ${x.hs})`).join(' + ');
   $('dcNote').textContent = co.note + ' Customs counts exports by the postal code of the factory and gives them by district and 6-digit HS code, not by company, so other companies in the district are included. Published around the 15th for the month before; there is no split by destination country at district level (see Trend and Compare for countries, national totals).';
   const none = m => { noData('dcFig', m); $('dcTable').innerHTML = $('dcLeg').innerHTML = ''; $('dcMore').hidden = true; grids.dc = null; };
   if (!n){ none('No district data yet. Press Update.'); return; }
   const ser = v => agg(v, st.freq, M.slice(0, n)), parts = items.map(x => ser(dcVals([x], n))), tot = ser(dcVals(items, n)), s0 = startIdx(tot.labels.length, st.freq);
   const yoy = tot.v.map((x, i) => i >= lag ? pctChg(x, tot.v[i-lag]) : null), pop = tot.v.map((x, i) => i ? pctChg(x, tot.v[i-1]) : null), lab = tot.labels.slice(s0), cut = a => a.slice(s0);
-  $('dcLeg').innerHTML = items.map((x, j) => `<span><i style="background:${PAL[j]}"></i>${esc(stack ? x.k : 'Exports')} (${esc(uLab())})</span>`).join('') + '<span><i class="ln" style="background:var(--yoy)"></i>YoY %</span>';
+  $('dcLeg').innerHTML = items.map((x, j) => `<span><i style="background:${PAL[j]}"></i>${esc(x.k)}, ${esc(dCity(co))} (${esc(uLab())})</span>`).join('') + '<span><i class="ln" style="background:var(--yoy)"></i>YoY %</span>';
   const V = cut(tot.v), Y = cut(yoy), P = cut(pop), ps = parts.map(p => cut(p.v)), showPop = st.freq !== 'Y';
   chart('dcFig', {labels: lab, stacks: ps.map((v, j) => ({color: PAL[j], v})), line: {color: 'var(--yoy)', v: Y}, yUnit: uLab(), yFmt,
     tipRows: i => [...(stack ? items.map((x, j) => `${x.k} ${fmtV(ps[j][i])}`) : []), `${stack ? 'Total' : 'Exports'} ${fmtV(V[i])}`, `YoY ${fmtP(Y[i])}`, showPop ? `${popName()} ${fmtP(P[i])}` : ''].filter(Boolean)});
-  koTable([[perName()], ...(stack ? items.map(x => [esc(x.k), uLab()]) : []), [stack ? 'Total' : 'Exports', uLab()], ['YoY'], ...(showPop ? [[popName()]] : [])],
+  koTable([[perName()], ...(stack ? items.map(x => [esc(x.k), `HS ${x.hs}, ${uLab()}`]) : []), [esc(`${dCity(co)} ${stack ? 'total' : 'exports'}`), stack ? uLab() : `HS ${items[0].hs}, ${uLab()}`], ['YoY'], ...(showPop ? [[popName()]] : [])],
     lab.map((l, i) => [l, ...(stack ? ps.map(p => ({t: fmtV(p[i])})) : []), {t: fmtV(V[i])}, tdP(Y[i]), ...(showPop ? [tdP(P[i])] : [])]).reverse(), 12, 'dc');
-  const where = `${co.items[0].en}`;
-  grids.dc = {file: `Customs_${co.k}_${where.split(',')[0]}${stack || !many ? '' : '_' + items[0].hs}${span(lab)}`,
+  const where = dName(co);
+  grids.dc = {file: `Customs_${co.k}_${co.items[0].en.split(',')[0]}${stack || !many ? '' : '_' + items[0].hs}${span(lab)}`,
     head: [perName(), ...(stack ? items.map(x => `${co.k}, ${where}: ${x.k} HS ${x.hs} exports (${uLab()})`) : []), `${co.k}, ${where}: ${stack ? 'total' : `${items[0].k} HS ${items[0].hs}`} exports (${uLab()})`, 'YoY %', ...(showPop ? [`${popName()} %`] : [])],
     rows: lab.map((l, i) => [l, ...(stack ? ps.map(p => numCell(p[i])) : []), numCell(V[i]), pctCell(Y[i]), ...(showPop ? [pctCell(P[i])] : [])])};
 }
@@ -1087,28 +1090,28 @@ function dvData(co, n){
 }
 const dvName = d => d.key === 'rev' ? 'Total revenue' : d.key === 'px' ? 'Export revenue (parent)' : 'Export revenue';
 function renderDv(){
-  const cos = ind.dist || [], n = cache.d ? dcMonths() : 0; koSeg('dC2', cos.map(c => [c.k, c.k])); koSeg('dM', [['l', 'Amount'], ['y', 'YoY growth']]);
+  const cos = ind.dist || [], n = cache.d ? dcMonths() : 0; koSeg('dC2', cos.map(c => [c.k, c.k, dCity(c)])); koSeg('dM', [['l', 'Amount'], ['y', 'YoY growth']]);
   const all = n && DART.data ? cos.map(c => [c, dvData(c, n)]).filter(x => x[1] && x[1].rows.length >= 4) : [], co = cos.find(c => c.k === st.dC2) || cos[0], d = (all.find(x => x[0] === co) || [])[1];
-  $('dvTtl').textContent = `${co.k}: district exports and ${d ? dvName(d).toLowerCase() : 'export revenue'}`;
+  $('dvTtl').textContent = `${co.k}: exports from ${dName(co)} and ${d ? dvName(d).toLowerCase() : 'export revenue'} in DART`;
   if (!d){ koNone(!n ? 'No district data yet. Press Update.' : !DART.data ? 'Loading DART data…' : 'Not enough quarters in DART.', 'dv'); $('dvSub').textContent = $('dvNote').textContent = ''; }
   else {
     const nm = dvName(d), dp = d.key === 'px' ? 2 : 1, keep = {'1Y': 4, '3Y': 12, '5Y': 20, '10Y': 40}[st.per] || 999, R = d.rows.slice(-keep), f2 = x => x[0] === null ? 'n/a' : x[0].toFixed(2), yo = st.dM === 'y';
-    $('dvSub').textContent = `Exports from ${co.items[0].en} against DART, quarterly · correlation of amounts ${f2(d.lv)} (${d.lv[1]} quarters), of YoY growth ${f2(d.yy)} (${d.yy[1]} quarters)`;
-    $('dvLeg').innerHTML = yo ? `<span><i class="ln" style="background:${PAL[0]}"></i>District exports, YoY %</span><span><i class="ln" style="background:${PAL[1]}"></i>${nm}, YoY %</span>`
-      : `<span><i style="background:${PAL[0]}"></i>District exports (${esc(uLab())})</span><span><i class="ln" style="background:${PAL[1]}"></i>${nm} in DART (KRW bn, right axis)</span>`;
-    const tip = i => [`District exports ${fmtV(R[i].x)} (YoY ${fmtP(R[i].xy)})`, `${nm} KRW ${koN(R[i].r, dp)} bn (YoY ${fmtP(R[i].ry)})`];
+    $('dvSub').textContent = `${co.items.map(x => `${x.k} (HS ${x.hs})`).join(' + ')} · quarterly · correlation of amounts ${f2(d.lv)} (${d.lv[1]} quarters), of YoY growth ${f2(d.yy)} (${d.yy[1]} quarters)`;
+    $('dvLeg').innerHTML = yo ? `<span><i class="ln" style="background:${PAL[0]}"></i>${esc(dCity(co))} exports, YoY %</span><span><i class="ln" style="background:${PAL[1]}"></i>${nm}, YoY %</span>`
+      : `<span><i style="background:${PAL[0]}"></i>${esc(dCity(co))} exports (${esc(uLab())})</span><span><i class="ln" style="background:${PAL[1]}"></i>${nm} in DART (KRW bn, right axis)</span>`;
+    const tip = i => [`${dCity(co)} exports ${fmtV(R[i].x)} (YoY ${fmtP(R[i].xy)})`, `${nm} KRW ${koN(R[i].r, dp)} bn (YoY ${fmtP(R[i].ry)})`];
     chart('dvFig', yo ? {labels: R.map(o => o.l), stacks: [], lines: [{color: PAL[0], v: R.map(o => o.xy), w: 2.2}, {color: PAL[1], v: R.map(o => o.ry), w: 2.2}], yUnit: 'YoY %', yFmt: t => t + '%', tipRows: tip}
       : {labels: R.map(o => o.l), stacks: [{color: PAL[0], v: R.map(o => o.x)}], line: {color: PAL[1], v: R.map(o => o.r), unit: 'KRW bn', fmt: t => t.toLocaleString('en-US')}, yUnit: uLab(), yFmt, tipRows: tip});
-    koTable([['Quarter'], ['District exports', uLab()], ['YoY'], [nm, 'KRW bn'], ['YoY']], R.map(o => [o.l, {t: fmtV(o.x)}, tdP(o.xy), tdN(o.r, dp), tdP(o.ry)]).reverse(), 12, 'dv');
-    grids.dv = {src: 'Korea Customs Service, DART (FSS)', file: `Customs_vs_DART_${co.k}${span(R.map(o => o.l))}`, head: ['Quarter', `${co.k} district exports (${uLab()})`, 'YoY %', `${nm}, DART (KRW bn)`, 'YoY %'],
+    koTable([['Quarter'], [esc(`${dCity(co)} exports`), uLab()], ['YoY'], [nm, 'KRW bn'], ['YoY']], R.map(o => [o.l, {t: fmtV(o.x)}, tdP(o.xy), tdN(o.r, dp), tdP(o.ry)]).reverse(), 12, 'dv');
+    grids.dv = {src: 'Korea Customs Service, DART (FSS)', file: `Customs_vs_DART_${co.k}${span(R.map(o => o.l))}`, head: ['Quarter', `${co.k}, ${dName(co)}: exports (${uLab()})`, 'YoY %', `${nm}, DART (KRW bn)`, 'YoY %'],
       rows: R.map(o => [o.l, numCell(o.x), pctCell(o.xy), koC(o.r), pctCell(o.ry)])};
     $('dvNote').textContent = 'Customs counts goods when they leave Korea, in US dollars at the declared price; DART counts sales when they are booked, in won' + (d.key === 'rev' ? '. This company gives no export figure, so total revenue, domestic sales included, is used.' : d.key === 'px' ? '. The export revenue here is the parent company alone, the only split its reports give.' : ', and can include sales made by overseas subsidiaries.') + ' Quarters whose report gives no figure are left out.';
   }
   const f = x => ({t: x[0] === null ? 'n/a' : x[0].toFixed(2)}), weak = all.filter(([, o]) => o.lv[0] !== null && o.yy[0] !== null && o.lv[0] - o.yy[0] > .3).map(x => x[0].k);
-  koTable([['Company'], ['District'], ['DART figure'], ['Amounts'], ['Quarters'], ['YoY growth'], ['Quarters']], all.map(([c, o]) => [c.k, {t: esc(c.items[0].en)}, {t: dvName(o)}, f(o.lv), {t: o.lv[1]}, f(o.yy), {t: o.yy[1]}]), 12, 'ds');
+  koTable([['Company'], ['District'], ['DART figure'], ['Amounts'], ['Quarters'], ['YoY growth'], ['Quarters']], all.map(([c, o]) => [c.k, {t: esc(dName(c))}, {t: dvName(o)}, f(o.lv), {t: o.lv[1]}, f(o.yy), {t: o.yy[1]}]), 12, 'ds');
   $('dsNote').textContent = 'Two series that both grow over the years show a high correlation of amounts anyway, so the YoY column is the stricter test.' + (weak.length ? ` It is much weaker for ${weak.join(' and ')}: the district figure follows the size of the business there, not its quarterly growth rate.` : '');
   grids.ds = all.length ? {src: 'Korea Customs Service, DART (FSS)', file: `Customs_vs_DART_correlation${span(all.flatMap(x => x[1].rows).sort((a, b) => a.i - b.i).map(o => o.l))}`, head: ['Company', 'District', 'DART figure', 'Correlation, amounts', 'Quarters', 'Correlation, YoY growth', 'Quarters'],
-    rows: all.map(([c, o]) => [c.k, c.items[0].en, dvName(o), o.lv[0] === null ? null : {v: o.lv[0], d: 2}, {v: o.lv[1], d: 0}, o.yy[0] === null ? null : {v: o.yy[0], d: 2}, {v: o.yy[1], d: 0}])} : null;
+    rows: all.map(([c, o]) => [c.k, dName(c), dvName(o), o.lv[0] === null ? null : {v: o.lv[0], d: 2}, {v: o.lv[1], d: 0}, o.yy[0] === null ? null : {v: o.yy[0], d: 2}, {v: o.yy[1], d: 0}])} : null;
 }
 $('dcMore').onclick = $('dvMore').onclick = () => { st.more = !st.more; st.tab === 'dv' ? renderDv() : renderDc(); };
 
@@ -3493,33 +3496,49 @@ async function datagoPush(){
   try { await secretPush('ch_key', 'DATAGO_API_KEY', 'data.go.kr'); store.set('dg_pushed', sig); hNoKey = false; } catch(e){ toast(e.message); }
   if (home) hRows.forEach(homeRowView);
 }
-// when each section updates by itself (Korea time); none = only with the Update button
-const H_AUTO = {krx: 'Daily, 14:40', search: {beauty: 'Daily, 06:00', kpop: 'Daily, 06:30', kgame: 'Daily, 07:00', kmed: 'Daily, 07:30'}, steam: 'Every hour', appstore: '4 times a day'};
-const hAuto = r => { const a = H_AUTO[r.sec], t = a && (a[r.I.id] || a);
-  return !t ? '<span class="hst q">–</span>' : r.sec === 'krx' && hNoKey ? `<span class="hst q" title="The daily update needs the data.go.kr key on GitHub. Save the data.go.kr key and the GitHub token below; it is stored there by itself.">${t} · key not on GitHub yet</span>` : esc(t); };
-// result of the latest scheduled run of each section that updates by itself (GitHub's run list; read without a token too, the repository is public)
-const H_WF = {krx: 'krx.yml', search: 'trends.yml', steam: 'games.yml', appstore: 'games.yml'}, HA = {};
+// When each section updates by itself, in UTC as in the workflow files: t = times of day, h = every hour at that minute. None = only with the Update button.
+const H_AUTO = {krx: {n: 'Daily', t: ['05:40']}, search: {beauty: {n: 'Daily', t: ['21:00']}, kpop: {n: 'Daily', t: ['21:30']}, kgame: {n: 'Daily', t: ['22:00']}, kmed: {n: 'Daily', t: ['22:30']}},
+  steam: {n: 'Every hour', h: 17}, appstore: {n: '4 times a day', t: ['00:17', '06:17', '12:17', '18:17']}};
+const H_WF = {krx: 'krx.yml', search: 'trends.yml', steam: 'games.yml', appstore: 'games.yml'}, HA = {}, HA_GOT = {}; // HA_GOT[file]: true = run list read, false = could not read it
+const hSpec = r => { const a = H_AUTO[r.sec]; return a && (a.n ? a : a[r.I.id]); };
+// [the last time a run was due, the next time], in ms
+function hDue(a, now){
+  if (a.h !== undefined){ let d = Math.floor(now / 36e5) * 36e5 + a.h * 6e4; if (d > now) d -= 36e5; return [d, d + 36e5]; }
+  const day = Math.floor(now / 864e5) * 864e5, all = [-1, 0, 1].flatMap(k => a.t.map(x => day + k * 864e5 + (+x.slice(0, 2) * 60 + +x.slice(3)) * 6e4)).sort((x, y) => x - y);
+  return [all.filter(x => x <= now).pop(), all.find(x => x > now)];
+}
+const hClock = (t, now) => { const k = new Date(t + 9 * 36e5), n = new Date(now + 9 * 36e5), hm = `${pad2(k.getUTCHours())}:${pad2(k.getUTCMinutes())}`; // Korea time; the date only when it is not today
+  return k.getUTCDate() === n.getUTCDate() && Math.abs(t - now) < 864e5 ? hm : `${pad2(k.getUTCMonth() + 1)}-${pad2(k.getUTCDate())} ${hm}`; };
+// Automatic column: the last scheduled run (manual runs are not counted), whether GitHub started the run that was due, and when the next one is due
+function hAuto(r){
+  const a = hSpec(r); if (!a) return '<span class="hst q">–</span>';
+  const now = Date.now(), [D, N] = hDue(a, now), run = HA[r.key], got = HA_GOT[H_WF[r.sec]], grace = (a.h !== undefined ? 40 : 90) * 6e4; // GitHub often starts a scheduled run late
+  const fresh = run && +new Date(run.at) >= D - 12e4, wait = !fresh && now - D <= grace;
+  const show = u => u.s === 'run' ? `<span class="hst"><span class="spin"></span>Running</span>`
+    : u.s === 'ok' ? `<span class="hst ok" title="The automatic run finished without an error">✓ ${hClock(+new Date(u.at), now)}</span>`
+    : `<a class="hst fail" href="${esc(u.url)}" target="_blank" rel="noopener" title="The automatic run failed. Click for the details on GitHub.">Failed ${hClock(+new Date(u.at), now)} ↗</a>`;
+  const top = r.sec === 'krx' && hNoKey ? '<span class="hst q" title="The daily update needs the data.go.kr key on GitHub. Save the data.go.kr key and the GitHub token below; it is stored there by itself.">Key not on GitHub yet</span>'
+    : got === undefined ? '<span class="hst q">Checking…</span>' : got === false && !run ? '<span class="hst q" title="GitHub did not answer. Reload the page to try again.">Could not check</span>'
+    : fresh ? show(run) : wait ? (run ? show(run) : '<span class="hst q">No run yet</span>')
+    : `<span class="hst fail" title="GitHub did not start the automatic run that was due at this time. Press Update to fill it in.">Not run ${hClock(D, now)}</span>`;
+  return `${top}<small class="hnx"><span class="hlb">${a.n} · </span>${wait ? 'due' : 'next'} ${hClock(wait ? D : N, now)}</small>`;
+}
 async function hAutoScan(){
   await Promise.all([...new Set(Object.values(H_WF))].map(async file => {
     try {
-      const r = await fetch(`${GH_API}/actions/workflows/${file}/runs?event=schedule&per_page=20`, {cache: 'no-store', headers: {Accept: 'application/vnd.github+json', ...(ghTok() ? {Authorization: `Bearer ${ghTok()}`} : {})}});
-      if (!r.ok) return;
+      const r = await fetch(`${GH_API}/actions/workflows/${file}/runs?event=schedule&per_page=30`, {cache: 'no-store', headers: {Accept: 'application/vnd.github+json', ...(ghTok() ? {Authorization: `Bearer ${ghTok()}`} : {})}});
+      if (!r.ok) throw new Error(r.status);
       const runs = (await r.json()).workflow_runs || [];
       hRows.filter(x => H_WF[x.sec] === file).forEach(x => {
         const run = runs.find(u => file === 'trends.yml' ? runInd(u) === x.I.id : x.sec !== 'appstore' || /\(all\)\s*$/.test(u.display_title || '')); // hourly game runs read Steam players only
-        if (run) HA[x.key] = {s: run.status !== 'completed' ? 'run' : run.conclusion === 'success' ? 'ok' : 'fail', at: run.run_started_at, url: run.html_url};
+        if (run) HA[x.key] = {s: run.status !== 'completed' ? 'run' : run.conclusion === 'success' ? 'ok' : 'fail', at: run.run_started_at, url: run.html_url}; else delete HA[x.key];
       });
-    } catch(e){}
+      HA_GOT[file] = true;
+    } catch(e){ HA_GOT[file] = false; }
   }));
   if (home) hRows.forEach(homeRowView);
 }
-function hAutoStat(r){
-  const a = HA[r.key]; if (!a) return '';
-  const k = new Date(+new Date(a.at) + 9 * 3600e3), t = `${pad2(k.getUTCMonth() + 1)}-${pad2(k.getUTCDate())} ${pad2(k.getUTCHours())}:${pad2(k.getUTCMinutes())}`;
-  return a.s === 'run' ? `<span class="hst"><span class="spin"></span>Automatic run…</span>`
-    : a.s === 'ok' ? `<span class="hst ok" title="The latest automatic run finished without an error">✓ Automatic</span> <small>${t}</small>`
-    : `<span class="hst fail">Automatic run failed</span> <small>${t}</small><a class="link" href="${esc(a.url)}" target="_blank" rel="noopener">Details ↗</a>`;
-}
+setInterval(() => { if (home && !document.hidden) hAutoScan(); }, 6e5); // an open Home page looks again every ten minutes
 async function homeScan(){
   hKeyScan().then(datagoPush); hAutoScan();
   hRows.forEach(r => { // what this browser has, then the files other PCs saved
@@ -3542,7 +3561,7 @@ function homeRowView(r){
   hCell('hs-' + k, j.s === 'q' ? '<span class="hst q">Queued</span>'
     : j.s === 'run' ? `<span class="hst"><span class="spin"></span>${esc(j.msg || 'Updating…')}</span>${a}`
     : j.s === 'ok' ? '<span class="hst ok">✓ Updated</span>' + (j.note ? ` <small>${esc(j.note)}</small>` : '')
-    : j.s === 'fail' ? `<span class="hst fail">${j.need ? 'Not updated' : 'Failed'}: ${esc(j.msg)}</span>${a}` + (j.need ? `<button class="link" type="button" data-need="${j.need}">Add it</button>` : '') : hAutoStat(r));
+    : j.s === 'fail' ? `<span class="hst fail">${j.need ? 'Not updated' : 'Failed'}: ${esc(j.msg)}</span>${a}` + (j.need ? `<button class="link" type="button" data-need="${j.need}">Add it</button>` : '') : '');
   hCell('ha-' + k, hBusy(r.key) ? '' : `<button class="link" type="button" data-run="${r.key}">${j.s === 'fail' ? 'Retry' : 'Update'}</button>`);
 }
 function homeView(){

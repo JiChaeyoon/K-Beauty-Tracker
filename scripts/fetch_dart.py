@@ -267,13 +267,20 @@ def statements(code):
     jobs = [(y, k) for y in range(FIRST_YEAR, datetime.now().year + 1) for k in REPORTS]
     have = {} if RAW_IN else filed(code)
     if have: jobs = [j for j in jobs if j in have]  # the others are not filed yet
+    recent = sorted(have, key=lambda j: (j[0], '123A'.index(j[1])))[-4:]
     def one(j):
-        # a report already read is not asked for again until a corrected version (new receipt number) is filed
+        # A report already read is not asked for again until a corrected version (new receipt number) is filed; the last 4 quarters are always asked for again
         key, no = f'{code}|{j[0]}-{j[1]}', have.get(j, ('', ''))
-        if no[0] and ROWS.get(key, [None])[0] == no[0]: return j, ROWS[key][1], ROWS[key][2]
+        kept = ROWS.get(key) if no[0] and ROWS.get(key, [None])[0] == no[0] else None
+        if kept and j not in recent: return j, kept[1], kept[2]
         res = ask(j)
-        if no[0] and res[1] != 'error' and (res[2] or (datetime.now() - datetime.strptime(no[1], '%Y%m%d')).days > 60):  # no statements soon after filing can still change
-            ROWS[key] = [no[0], res[1], res[2] and [{f: r.get(f) for f in RAW_F} for r in res[2]]]; NEWROWS.append(key)
+        if kept and not res[2]: return j, kept[1], kept[2]  # no answer this time
+        if not no[0] or res[1] == 'error': return res
+        if res[2] and res[2][0].get('rcept_no') != no[0]:  # DART still gives the figures from before the correction: ask again next time
+            print('  not the newest version yet:', key, flush=True); return res
+        if res[2] or (datetime.now() - datetime.strptime(no[1], '%Y%m%d')).days > 60:  # no statements soon after filing can still change
+            new = [no[0], res[1], res[2] and [{f: r.get(f) for f in RAW_F} for r in res[2]]]
+            if new != kept: ROWS[key] = new; NEWROWS.append(key)
         return res
     def ask(j):
         y, k = j
@@ -540,4 +547,26 @@ def main():
     full.update(FULL)
     with open(OUT_FULL, 'w', encoding='utf-8') as f: json.dump({'updated': out['updated'], 'unit': 'KRW bn', 'companies': full}, f, ensure_ascii=False, separators=(',', ':'))
 
-if __name__ == '__main__': main()
+def check():
+    import docs
+    for code, y, k in (('01204056', 2023, '3'), ('00261443', 2017, 'A'), ('00261443', 2019, 'A')):
+        no = filed(code)[(y, k)]; rows = None
+        for fs in ('CFS', 'OFS'):
+            d = get_json('fnlttSinglAcntAll.json', corp_code=code, bsns_year=y, reprt_code=REPORTS[k], fs_div=fs)
+            if d.get('status') == '000': rows = d['list']; break
+        l = get_json('list.json', corp_code=code, bgn_de=f'{y}0101', end_de=f'{y+3}1231', pblntf_ty='A', last_reprt_at='N', page_count=100)
+        tag = f'{y}.12' if k == 'A' else f'{y}.09'
+        print('##', code, y, k, 'list', no, 'api', rows[0]['rcept_no'], [(x['rcept_no'], x['report_nm']) for x in l['list'] if tag in x['report_nm']])
+        T = []
+        for n in (rows[0]['rcept_no'], no[0]):
+            b = urllib.request.urlopen(f'{API}document.xml?crtfc_key={KEY}&rcept_no={n}', timeout=300).read()
+            try: z = zipfile.ZipFile(io.BytesIO(b)); T.append(re.sub(r'<[^>]+>', ' ', ' '.join(z.read(f).decode('utf-8', 'replace') for f in z.namelist())))
+            except Exception as e: T.append(''); print('  doc', n, type(e).__name__, b[:150])
+        for f in T: print('   len', len(f))
+        v = {r['account_nm']+'|'+r['sj_div']: r['thstrm_amount'] for r in rows if r['sj_div'] in ('BS','IS','CIS','CF') and re.fullmatch(r'-?\d{6,}', r.get('thstrm_amount') or '')}
+        def has(t, a):
+            n = int(a.lstrip('-'))
+            return any(f'{n // u:,}' in t for u in (1, 1000, 1000000))
+        print('  figures', len(v), 'in original', sum(has(T[0], a) for a in v.values()), 'in corrected', sum(has(T[1], a) for a in v.values()), [(x, a) for x, a in v.items() if has(T[0], a) and not has(T[1], a)][:15])
+        i = T[1].find('정정사유'); print('  why:', re.sub(r'\s+', ' ', T[1][max(0, i-500):i+1500]))
+check()
