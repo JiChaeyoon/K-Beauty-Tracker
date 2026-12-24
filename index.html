@@ -283,7 +283,7 @@ thead th,#isTable th:first-child,#raTable th:first-child,#mfCoTable th{backgroun
 .card h2.tttl{font-size:17px;margin:18px 0 0}
 .ishead,.kq{margin-top:18px}.ishead .big,.kq .big{font-size:30px;font-weight:600}
 @media(max-width:1000px){.keys{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:600px){h1{font-size:17px}.iconbtn{padding:5px 9px}.inds button{flex:1 1 0}.keys>.kf>.kl{width:100%}.secs button,.secs button.on{font-size:14px;padding:7px 12px 11px}}
+@media(max-width:600px){h1{font-size:17px}.iconbtn{padding:5px 9px}.inds{gap:0}.inds button{flex:1 1 auto;font-size:14px;padding:8px 4px 9px}.inds .wide{display:none}.keys>.kf>.kl{width:100%}.secs button,.secs button.on{font-size:14px;padding:7px 12px 11px}}
 </style>
 </head>
 <body>
@@ -3342,7 +3342,7 @@ $('secs').onclick = e => { const b = e.target.closest('button'); if (!b) return;
   st.tab = secTab(sec); saveView(); render(); };
 function render(){
   const sec = secOf(st.tab);
-  $('inds').innerHTML = segHtml([['home', 'Home'], ...IND.map(x => [x.id, x.name])], home ? 'home' : ind.id);
+  $('inds').innerHTML = segHtml([['home', 'Home'], ...IND.map(x => [x.id, x.name])], home ? 'home' : ind.id).replace(' Aesthetics<', '<span class="wide"> Aesthetics</span><'); // short on a phone
   document.title = home ? 'TMT & Consumer Tracker' : `${ind.name} – TMT & Consumer Tracker`; document.documentElement.dataset.ind = home ? 'home' : ind.hash;
   $('secbar').hidden = $('tabs').hidden = home; $('v-home').hidden = !home; keysPlace();
   if (home){ ['dc','trend','compare','data','gt','sx','is','kx','mf','ko','ct','gm'].forEach(t => $('v-' + t).hidden = true); $('qCard').hidden = true; return homeView(); }
@@ -3383,7 +3383,7 @@ const H_API = [
   {name: 'Google Trends', url: 'https://trends.google.com', box: '', src: [['Google', 'search']]},
   {name: 'GitHub', url: 'https://github.com/settings/personal-access-tokens', box: 'tokBox', src: [['Not a source: runs the updates', '']]}];
 // "Stocks  K-Beauty, K-Pop"
-const hUse = ([, sec, only]) => { const R = hRows.filter(r => r.sec === sec && (!only || only.split(' ').includes(r.I.id))); return R.length ? `${esc(R[0].name)} <small>${R.map(r => esc(r.I.name)).join(', ')}</small>` : 'All sections that update on GitHub'; };
+const hUse = ([, sec, only]) => { const R = hRows.filter(r => r.sec === sec && (!only || only.split(' ').includes(r.I.id))); return R.length ? `${esc(R[0].name)} <small>${R.length === IND.length ? 'all divisions' : R.map(r => esc(r.I.name)).join(', ')}</small>` : 'All sections that update on GitHub'; };
 const H_EST = {dart: 'about 5 min', search: '1–4 min', kosis: '2–5 min', concert: '1–4 min', steam: 'about 1 min', appstore: 'about 1 min'};
 const H_NEED = {key: 'the data.go.kr API key is missing', tok: 'the GitHub token is missing', kosis: 'the KOSIS API key is missing', kopis: 'the KOPIS API key is missing'};
 const H_POLL = window.H_POLL_T || 10000; // ms between looks at a GitHub run
