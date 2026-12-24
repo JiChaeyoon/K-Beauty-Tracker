@@ -267,13 +267,20 @@ def statements(code):
     jobs = [(y, k) for y in range(FIRST_YEAR, datetime.now().year + 1) for k in REPORTS]
     have = {} if RAW_IN else filed(code)
     if have: jobs = [j for j in jobs if j in have]  # the others are not filed yet
+    recent = sorted(have, key=lambda j: (j[0], '123A'.index(j[1])))[-4:]
     def one(j):
-        # a report already read is not asked for again until a corrected version (new receipt number) is filed
+        # A report already read is not asked for again until a corrected version (new receipt number) is filed; the last 4 quarters are always asked for again
         key, no = f'{code}|{j[0]}-{j[1]}', have.get(j, ('', ''))
-        if no[0] and ROWS.get(key, [None])[0] == no[0]: return j, ROWS[key][1], ROWS[key][2]
+        kept = ROWS.get(key) if no[0] and ROWS.get(key, [None])[0] == no[0] else None
+        if kept and j not in recent: return j, kept[1], kept[2]
         res = ask(j)
-        if no[0] and res[1] != 'error' and (res[2] or (datetime.now() - datetime.strptime(no[1], '%Y%m%d')).days > 60):  # no statements soon after filing can still change
-            ROWS[key] = [no[0], res[1], res[2] and [{f: r.get(f) for f in RAW_F} for r in res[2]]]; NEWROWS.append(key)
+        if kept and not res[2]: return j, kept[1], kept[2]  # no answer this time
+        if not no[0] or res[1] == 'error': return res
+        if res[2] and res[2][0].get('rcept_no') != no[0]:  # DART still gives the figures from before the correction: ask again next time
+            print('  not the newest version yet:', key, flush=True); return res
+        if res[2] or (datetime.now() - datetime.strptime(no[1], '%Y%m%d')).days > 60:  # no statements soon after filing can still change
+            new = [no[0], res[1], res[2] and [{f: r.get(f) for f in RAW_F} for r in res[2]]]
+            if new != kept: ROWS[key] = new; NEWROWS.append(key)
         return res
     def ask(j):
         y, k = j
