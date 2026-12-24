@@ -325,20 +325,5 @@ def main():
     print("saved %s (%d panels)" % (OUT, len(out["panels"])))
 
 
-def probe():  # temporary: can a GitHub runner reach data.go.kr?
-    for u in ("https://apis.data.go.kr/1160100/GetStockSecuritiesInfoService_V3/getStockPriceInfo?serviceKey=x&resultType=json&numOfRows=1&likeSrtnCd=259960",
-              "https://apis.data.go.kr/1160100/GetMarketIndexInfoService_V3/getStockMarketIndex?serviceKey=x&resultType=json&numOfRows=1"):
-        for k in range(2):
-            t = time.time()
-            try:
-                r = urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": UA}), timeout=40)
-                print("PROBE", r.status, round(time.time() - t, 1), r.read()[:300], flush=True)
-            except urllib.error.HTTPError as e:
-                print("PROBE HTTP", e.code, round(time.time() - t, 1), e.read()[:300], flush=True)
-            except Exception as e:
-                print("PROBE FAIL", round(time.time() - t, 1), repr(e), flush=True)
-    sys.exit(0)
-
-
 if __name__ == "__main__":
-    probe()
+    main()
