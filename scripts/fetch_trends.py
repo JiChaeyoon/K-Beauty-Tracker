@@ -94,14 +94,16 @@ if INDUSTRY == "kpop":
                      "BTS": ["방탄소년단"], "RIIZE": ["라이즈"], "ENHYPEN": ["엔하이픈"], "aespa": ["에스파"], "BABYMONSTER": ["baby monster", "베이비몬스터"]}
     TOPIC_TYPE = re.compile(r"group|band|music|duo|artist", re.I)  # "Seventeen" is also a magazine
 if INDUSTRY == "kgame":
-    # games of NC, Krafton, Pearl Abyss and Shift Up only (2026-12-25); PUBG has its own panel because it would flatten every other game
+    # games of NC, Krafton, Pearl Abyss and Shift Up only (2026-12-25). The site joins the panels into two groups, PC & console and Mobile
+    # (2026-12-25), so every panel shares a game with another one of its group: Black Desert Online, or the larger games next to PUBG.
     REQUESTS = [
         ("pc", ["Black Desert Online", "Crimson Desert", "AION 2", "Stellar Blade", "inZOI"], []),
         ("pc2", ["Black Desert Online", "Throne and Liberty", "Subnautica 2", "Guild Wars 2"], []),
-        ("pc3", ["Subnautica", "Eternal Return", "Last Epoch", "Dinkum", "MIMESIS"], []),
-        ("pc4", ["Subnautica", "Subnautica: Below Zero"], []),  # Guild Wars Reforged: Google has no topic with data and almost no searches for the name
+        ("pc3", ["Black Desert Online", "Subnautica", "Eternal Return", "Last Epoch", "Dinkum"], []),
+        ("pc4", ["Black Desert Online", "MIMESIS", "Subnautica: Below Zero"], []),  # Guild Wars Reforged: Google has no topic with data and almost no searches for the name
+        ("pc5", ["PUBG: Battlegrounds", "Crimson Desert", "AION 2", "Stellar Blade"], []),  # PUBG would round the small games down to 0, so it sits with the big ones
         ("mobile", ["Goddess of Victory: Nikke", "Lineage M", "Lineage W", "Lineage 2M", "Black Desert Mobile"], []),
-        ("pubg", ["PUBG: Battlegrounds", "PUBG Mobile"], []),
+        ("mobile2", ["PUBG Mobile", "Goddess of Victory: Nikke", "Lineage M"], []),
     ]
     TOPIC_IDS = {  # the game topics Google's lookup found (2026-12-24, run log)
         "Black Desert Online": "/m/0y66zll", "Crimson Desert": "/g/11j4dtvsml", "AION 2": "/g/11ypgd1sdq", "Stellar Blade": "/g/11rxtwsnd7",
