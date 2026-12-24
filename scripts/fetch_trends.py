@@ -130,14 +130,14 @@ if INDUSTRY == "kmed":
     REQUESTS = [
         ("brands", ["Rejuran", "Ultraformer", "Volnewmer", "Botulax", "Letybo"], []),
         ("brands2", ["Rejuran", "Re2O"], []),
-        ("treat", ["Skin booster", "Botulinum toxin", "Dermal filler", "HIFU"], []),
+        ("treat", ["Skin booster", "Botulinum toxin", "Dermal filler", "Focused ultrasound"], []),
     ]
-    # Google has topics for only some of these (2026-12-25, run log): Volnewmer and HIFU have one without data, the others none
-    TOPIC_IDS = {"Rejuran": "/g/11kc81sdfy", "Botulinum toxin": "/g/120zt_4k", **{t: None for t in ("Ultraformer", "Volnewmer", "Botulax", "Letybo", "Re2O", "Skin booster", "Dermal filler", "HIFU")}}
+    # Google has topics with data for only these four (2026-12-25, run log); the ones for Ultraformer, Volnewmer and Botulax are empty, the others have none
+    TOPIC_IDS = {"Rejuran": "/g/11kc81sdfy", "Botulinum toxin": "/g/120zt_4k", "Dermal filler": "/m/0wx_40m", "Focused ultrasound": "/m/09phpf", **{t: None for t in ("Ultraformer", "Volnewmer", "Botulax", "Letybo", "Re2O", "Skin booster")}}
     TOPIC_QUERIES = {}
     # terms without a topic: count the Korean spelling (and the Korean brand name) too; "a + b" = searches for a or b
     SPELLINGS = {"Ultraformer": "ultraformer + shurink + 슈링크", "Volnewmer": "volnewmer + 볼뉴머", "Botulax": "botulax + 보툴렉스", "Letybo": "letybo + 레티보",
-                 "Re2O": "re2o + 리투오", "Skin booster": "skin booster + skin boosters + 스킨부스터", "Dermal filler": "dermal filler + dermal fillers + 필러", "HIFU": "hifu + 하이푸"}
+                 "Re2O": "re2o + 리투오", "Skin booster": "skin booster + skin boosters + 스킨부스터"}
 # interval -> periods to ask for, longest first (a date = from then to today; a number = that many days up to today).
 # If Google answers with a coarser interval than wanted, the next period is tried. Limits checked 2026-12-22: 269 days is still daily (270 weekly), 1889 still weekly (1900 monthly).
 MONTH_FROM = "2015-01-01"  # first month to show; Google has data since 2004
