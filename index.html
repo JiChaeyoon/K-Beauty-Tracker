@@ -1074,8 +1074,8 @@ function renderDv(co, n){
   $('dvSub').textContent = `Quarterly · correlation of levels ${r(d.lv)}, of YoY changes ${r(d.yy)}, all quarters available`;
   $('dvLeg').innerHTML = `<span><i style="background:${PAL[0]}"></i>District exports (${esc(uLab())})</span><span><i class="ln" style="background:${PAL[1]}"></i>${nm} in DART (KRW bn, right axis)</span>`;
   chart('dvFig', {labels: R.map(o => o.l), stacks: [{color: PAL[0], v: R.map(o => o.x)}], line: {color: PAL[1], v: R.map(o => o.r), unit: 'KRW bn', fmt: t => t.toLocaleString('en-US')}, yUnit: uLab(), yFmt,
-    tipRows: i => [`District exports ${fmtV(R[i].x)} (YoY ${fmtP(R[i].xy)})`, `${nm} KRW ${koN(R[i].r, 1)} bn (YoY ${fmtP(R[i].ry)})`]});
-  koTable([['Quarter'], ['District exports', uLab()], ['YoY'], [nm, 'KRW bn'], ['YoY']], R.map(o => [o.l, {t: fmtV(o.x)}, tdP(o.xy), tdN(o.r, 1), tdP(o.ry)]).reverse(), 12, 'dv');
+    tipRows: i => [`District exports ${fmtV(R[i].x)} (YoY ${fmtP(R[i].xy)})`, `${nm} KRW ${koN(R[i].r, d.key === 'px' ? 2 : 1)} bn (YoY ${fmtP(R[i].ry)})`]});
+  koTable([['Quarter'], ['District exports', uLab()], ['YoY'], [nm, 'KRW bn'], ['YoY']], R.map(o => [o.l, {t: fmtV(o.x)}, tdP(o.xy), tdN(o.r, d.key === 'px' ? 2 : 1), tdP(o.ry)]).reverse(), 12, 'dv');
   grids.dv = {src: 'Korea Customs Service, DART (FSS)', file: `Customs_vs_DART_${co.k}${span(R.map(o => o.l))}`, head: ['Quarter', `${co.k} district exports (${uLab()})`, 'YoY %', `${nm}, DART (KRW bn)`, 'YoY %'],
     rows: R.map(o => [o.l, numCell(o.x), pctCell(o.xy), koC(o.r), pctCell(o.ry)])};
   $('dvNote').textContent = 'The two are not the same thing: customs counts goods when they leave Korea, in US dollars at the declared price, while DART counts sales when they are booked, in won' + (d.key === 'rev' ? ', and here includes domestic sales because the reports give no export figure.' : d.key === 'px' ? '. The export revenue here is the parent company alone, the only split its reports give.' : ', including sales of overseas subsidiaries.') + ' Read whether they move together, not the size.';

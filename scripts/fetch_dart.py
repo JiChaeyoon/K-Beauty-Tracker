@@ -272,6 +272,15 @@ def statements(code):
         rep[(y, k)] = e
     return rep, fs_used
 
+def xbrl_saved(rcept_no, reprt_code, name):
+    """xbrl_facts, kept with the report documents: a filed report never changes (a correction gets a new number), so it is read once."""
+    kept = DOCS.setdefault('_xb', {})
+    if rcept_no not in kept:
+        f = xbrl_facts(rcept_no, reprt_code)
+        if f is None: return []
+        kept[rcept_no] = f; DIRTY.append(name)
+    return kept[rcept_no]
+
 def xbrl_facts(rcept_no, reprt_code):
     N = '{http://www.xbrl.org/2003/instance}'
     cache = os.environ.get('DART_CACHE'); cf = cache and os.path.join(cache, f'{rcept_no}.zip')
@@ -284,7 +293,7 @@ def xbrl_facts(rcept_no, reprt_code):
             if cf: open(cf, 'wb').write(b)
             break
         except Exception: time.sleep(4 * (i + 1))
-    if not z: print('  xbrl failed', rcept_no, flush=True); return []
+    if not z: print('  xbrl failed', rcept_no, flush=True); return None
     name = next((n for n in z.namelist() if n.endswith('.xbrl')), None)
     if not name: return []
     t = ET.fromstring(z.read(name)); ctx = {}
@@ -410,7 +419,7 @@ def build(name, code, stock):
     # segments / regions from XBRL, oldest report first so newer reports win
     order = sorted([yk for yk in rep if yk[0] >= XBRL_FROM], key=lambda yk: (yk[0], '4' if yk[1] == 'A' else yk[1]))
     with ThreadPoolExecutor(3) as ex:
-        facts = [] if RAW_IN else list(ex.map(lambda yk: xbrl_facts(rep[yk]['rcept_no'], REPORTS[yk[1]]), order))
+        facts = [] if RAW_IN else list(ex.map(lambda yk: xbrl_saved(rep[yk]['rcept_no'], REPORTS[yk[1]], name), order))
     segs = add_segments(P, facts)
     # SG&A detail and product / domestic-export / channel revenue from the report documents
     if not RAW_IN and docs.ensure(DOCS, [e['rcept_no'] for e in rep.values()], API, KEY): DIRTY.append(name)
