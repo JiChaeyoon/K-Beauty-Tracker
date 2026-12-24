@@ -3,6 +3,7 @@ run-name: Update game data (${{ inputs.source || (github.event.schedule == '17 1
 
 on:
   schedule:            # Steam and Apple give current numbers only. Steam players: every hour, at :17. App Store ranks and Steam reviews: four times a day (03, 09, 15, 21 in Korea).
+    # (schedule registered again on 2026-12-24: GitHub had not started a single scheduled run)
     - cron: "17 0,6,12,18 * * *"                    # everything
     - cron: "17 1-5,7-11,13-17,19-23 * * *"         # Steam players only
   workflow_dispatch:   # Update button on K-Game > Steam / App Store (or "Run workflow" on the Actions tab)

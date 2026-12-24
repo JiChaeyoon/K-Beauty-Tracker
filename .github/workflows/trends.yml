@@ -3,6 +3,7 @@ run-name: Update Google Trends (${{ inputs.industry || (github.event.schedule ==
 
 on:
   schedule:            # once a day, one industry at a time half an hour apart (Google refuses many requests in a row): 06:00, 06:30, 07:00 and 07:30 in Korea
+    # (schedule registered again on 2026-12-24: GitHub had not started a single scheduled run)
     - cron: "0 21 * * *"    # K-Beauty
     - cron: "30 21 * * *"   # K-Pop
     - cron: "0 22 * * *"    # K-Game
