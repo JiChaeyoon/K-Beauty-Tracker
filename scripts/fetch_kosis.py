@@ -33,9 +33,9 @@ def call(path, **p):
     p.update(apiKey=KEY, format='json', jsonVD='Y')
     url = BASE + path + '?' + urllib.parse.urlencode(p)
     last = None
-    for i in range(12):  # kosis.kr often resets connections; retry with a growing pause
+    for i in range(25):  # kosis.kr often resets connections or never answers; give up on a call soon and ask again
         try:
-            body = urllib.request.urlopen(url, timeout=120).read().decode('utf-8', 'replace')
+            body = urllib.request.urlopen(url, timeout=40).read().decode('utf-8', 'replace')
             d = json.loads(body)
             if isinstance(d, dict) and d.get('err'):
                 raise RuntimeError(f"KOSIS error {d.get('err')}: {d.get('errMsg')}")
@@ -44,7 +44,8 @@ def call(path, **p):
             raise
         except Exception as e:  # network / bad JSON
             last = e
-            time.sleep(2 + i * 2)
+            print(f'  try {i + 1}: {type(e).__name__}', flush=True)
+            time.sleep(min(2 + i, 10))
     raise RuntimeError(f'KOSIS did not answer ({p.get("tblId")}): {last}')
 
 
