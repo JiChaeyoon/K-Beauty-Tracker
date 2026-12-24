@@ -322,7 +322,7 @@ thead th,#isTable th:first-child,#raTable th:first-child,#mfCoTable th{backgroun
     <button data-tab="sx" data-sec="search" type="button">Search vs exports</button>
     <button data-tab="is" data-sec="dart" type="button">Income statement</button><button data-tab="bs" data-sec="dart" type="button">Balance sheet</button><button data-tab="cf" data-sec="dart" type="button">Cash flow</button><button data-tab="ra" data-sec="dart" type="button">Ratios</button>
     <button data-tab="mn" data-sec="mfds" type="button">New registrations</button><button data-tab="ml" data-sec="mfds" type="button">Functional launches</button><button data-tab="mc" data-sec="mfds" type="button">By company</button>
-    <button data-tab="km" data-sec="kosis" type="button">Music trade</button><button data-tab="kt" data-sec="kosis" type="button">Mobile game trade</button><button data-tab="ki" data-sec="kosis" type="button">Production index</button><button data-tab="oo" data-sec="kosis" type="button">Online sales</button><button data-tab="ox" data-sec="kosis" type="button">Cross-border online</button><button data-tab="or" data-sec="kosis" type="button">Retail sales</button><button data-tab="oa" data-sec="kosis" type="button">Industry (annual)</button>
+    <button data-tab="km" data-sec="kosis" type="button">Music trade</button><button data-tab="kt" data-sec="kosis" type="button">Trade by platform</button><button data-tab="ki" data-sec="kosis" type="button">Production index</button><button data-tab="oo" data-sec="kosis" type="button">Online sales</button><button data-tab="ox" data-sec="kosis" type="button">Cross-border online</button><button data-tab="or" data-sec="kosis" type="button">Retail sales</button><button data-tab="oa" data-sec="kosis" type="button">Industry (annual)</button>
     <button data-tab="ct" data-sec="concert" type="button">Ticket sales</button><button data-tab="cr" data-sec="concert" type="button">Booking ranking</button><button data-tab="cs" data-sec="concert" type="button">Schedule</button>
     <button data-tab="gs" data-sec="steam" type="button">Concurrent players</button><button data-tab="gr" data-sec="steam" type="button">Reviews</button>
     <button data-tab="ga" data-sec="appstore" type="button">Top grossing rank</button>
@@ -2965,8 +2965,8 @@ function koMusic(){ koTrade(KO.data.bok, `Exports and imports of the ${ind.bok.n
 function koTypes(){
   const D = KO.data.ict || {}, B = {}, nm = KO_TYPES.find(x => x[0] === st.oT)[1];
   Object.keys(D).forEach(q => { if (D[q][st.oT]) B[q] = D[q][st.oT]; });
-  koTrade(B, `Exports and imports: ${nm.toLowerCase()}`, 'software development and publishing, USD mn', 'game_' + st.oT,
-    'Bank of Korea trade in knowledge services, ICT industry view: 게임소프트웨어 개발 및 공급업, split into online (유선 온라인), mobile (모바일) and other games. It counts what Korean companies earn from and pay to other countries, by the industry of the company, so the total differs a little from the Game trade tab (content industry view). ');
+  koTrade(B, `Game exports and imports by platform: ${nm.toLowerCase()}`, 'software development and publishing, USD mn', 'game_' + st.oT,
+    'Bank of Korea trade in knowledge services, ICT industry view: 게임소프트웨어 개발 및 공급업, split into online (유선 온라인), mobile (모바일) and other games. It counts what Korean companies earn from and pay to other countries, by the industry of the company, so "All game software" differs a little from the Game trade tab, which groups companies by content industry instead. ');
 }
 // one industry's exports and imports: amounts as bars, year-on-year change of exports as a line
 function koTrade(B, title, sub, file, note){
