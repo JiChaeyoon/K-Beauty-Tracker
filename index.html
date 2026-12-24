@@ -96,6 +96,7 @@ main{padding-bottom:40px}
 .seg button small{opacity:.7;font-weight:400;margin-left:4px}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;margin:14px 0 2px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.legend.pk{gap:6px 14px}.legend.pk button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}.legend.pk button.off{color:var(--mute);text-decoration:line-through;opacity:.7}.legend.pk button.link{color:var(--acc)}
 .legend .ln{height:3px;width:14px;border-radius:2px;vertical-align:2px}
 .fig{position:relative;height:360px}
 @media(max-width:600px){.fig{height:280px}}
@@ -690,7 +691,10 @@ const IND = [
     cos: [{k: 'NC', code: '036570', mkt: 'KOSPI'}, {k: 'Krafton', code: '259960', mkt: 'KOSPI'}, {k: 'Pearl Abyss', code: '263750', mkt: 'KOSDAQ'}, {k: 'Shift Up', code: '462870', mkt: 'KOSPI'},
       {k: 'Netmarble', code: '251270', mkt: 'KOSPI'}, {k: 'Com2uS', code: '078340', mkt: 'KOSDAQ'}, {k: 'Neowiz', code: '095660', mkt: 'KOSDAQ'}, {k: 'Devsisters', code: '194480', mkt: 'KOSPI'}],
     dartCos: ['NC', 'Krafton', 'Pearl Abyss', 'Shift Up'],
-    gt: [['PC & console games','black desert online'],['More PC games','subnautica'],['Mobile games','goddess of victory: nikke'],['PUBG','pubg: battlegrounds']], mom: ['PC & console games','More PC games','Mobile games','PUBG'], momName: 'game',
+    gt: [['Mobile games','pubg mobile'],['Mobile games','goddess of victory: nikke'],['PC & console games','black desert online'],['PC & console games','pubg: battlegrounds']], mom: ['PC & console games','Mobile games'], momName: 'game',
+    // Google Search: games in company order (NC, Krafton, Pearl Abyss, Shift Up); gtOff = far above the rest, so off until clicked in the legend
+    gtOrder: ['AION 2','Throne and Liberty','Guild Wars 2','Lineage M','Lineage W','Lineage 2M','PUBG: Battlegrounds','PUBG Mobile','inZOI','Subnautica 2','Subnautica','Subnautica: Below Zero','Eternal Return','Last Epoch','Dinkum','MIMESIS','Black Desert Online','Crimson Desert','Black Desert Mobile','Stellar Blade','Goddess of Victory: Nikke'],
+    gtOff: ['PUBG: Battlegrounds','PUBG Mobile'],
     sx: [], sxPanel: '', sxHint: ''}];
 const CN_REST = [['AU','Australia'],['BR','Brazil'],['DE','Germany'],['IN','India'],['ID','Indonesia'],['IT','Italy'],['KZ','Kazakhstan'],['KG','Kyrgyzstan'],['MY','Malaysia'],['MX','Mexico'],['MN','Mongolia'],['NL','Netherlands'],['PH','Philippines'],['SA','Saudi Arabia'],['SG','Singapore'],['ES','Spain'],['TH','Thailand'],['TR','Türkiye']];
 let ind = IND[0], HS_CAT, CN_TOP, CN_OTHER, CN_ALL, KX_COS, GT_PANELS, SX_K;
@@ -1322,7 +1326,7 @@ const GT_GEO = {'':'Worldwide', WW:'Worldwide', WORLDWIDE:'Worldwide', WORLD:'Wo
 const GT_ORDER = ['Worldwide','US','UK','Germany','France','Japan','Korea'];
 const GT_GRAN = {month:'Monthly', week:'Weekly', day:'Daily'};
 const GT_RANGE = {month:[['12','1Y'],['36','3Y'],['60','5Y'],['120','10Y'],['All','All']], week:[['26','6M'],['52','1Y'],['104','2Y'],['156','3Y'],['All','All']], day:[['30','30D'],['90','90D'],['180','180D'],['All','All']]};
-const GT = {json: null, err: '', panels: []};
+const GT = {json: null, err: '', panels: [], on: {}};
 store.del('gt_up');
 
 const pad2 = x => String(x).padStart(2, '0');
@@ -1349,14 +1353,14 @@ function gtBuild(){
     const low = p.series.map(s => s.name.toLowerCase()), r = GT_PANELS.findIndex(x => low.includes(x[1]));
     const title = r >= 0 ? GT_PANELS[r][0] : p.series.slice(0, 3).map(s => s.name).join(' / ') + (p.series.length > 3 ? ' …' : '');
     const k = `${title}|${p.geo}|${p.gran}`;
-    if (!groups.has(k)) groups.set(k, {title, rank: r >= 0 ? r : GT_PANELS.length, geo: p.geo, gran: p.gran, ps: []});
+    if (!groups.has(k)) groups.set(k, {title, rank: r >= 0 ? (ind.mom.indexOf(title) >= 0 && ind.gtOff ? ind.mom.indexOf(title) : r) : GT_PANELS.length, geo: p.geo, gran: p.gran, ps: []});
     groups.get(k).ps.push(p);
   });
   const out = [];
   groups.forEach(g => {
     // a direct monthly panel beats one averaged from weeks (it is only downloaded again when a month ends); then newest first
     g.ps.sort((a, b) => (a.derived ? 1 : 0) - (b.derived ? 1 : 0) || (b.stamp > a.stamp ? 1 : b.stamp < a.stamp ? -1 : 0) || b.series.length - a.series.length);
-    const base = g.ps[0], dates = base.dates.slice(), series = base.series.map(s => ({name: s.name, v: s.v.slice()})), files = [base.file];
+    const base = g.ps[0], dates = base.dates.slice(), series = base.series.map(s => ({name: s.name, v: s.v.slice(), k: 1})), files = [base.file];
     let via = '';
     g.ps.slice(1).forEach(q => {
       const have = new Map(series.map(s => [s.name.toLowerCase(), s])), add = q.series.filter(s => !have.has(s.name.toLowerCase()));
@@ -1370,13 +1374,14 @@ function gtBuild(){
         if (a > 0 && b > 0){ f = a / b; via = via || q.series.find(s => s.name.toLowerCase() === n).name; break; }
       }
       if (f === null) return;
-      add.forEach(s => series.push({name: s.name, v: dates.map(d => { const j = pos.get(d); return j === undefined || s.v[j] === null ? null : s.v[j] * f; })}));
+      add.forEach(s => series.push({name: s.name, k: f, v: dates.map(d => { const j = pos.get(d); return j === undefined || s.v[j] === null ? null : s.v[j] * f; })}));
       files.push(q.file);
     });
     if (files.length > 1){
-      const top = Math.max(0, ...series.flatMap(s => s.v.filter(v => v !== null)));
-      if (top > 0) series.forEach(s => { s.v = s.v.map(v => v === null ? null : Math.round(v * 1000 / top) / 10); });
+      const off = ind.gtOff || [], top = Math.max(0, ...series.filter(s => !off.includes(s.name)).flatMap(s => s.v.filter(v => v !== null)));
+      if (top > 0) series.forEach(s => { if (ind.gtOff) s.k *= 100 / top; else s.k = 1; s.v = s.v.map(v => v === null ? null : ind.gtOff ? Math.round(v * 1e5 / top) / 1e3 : Math.round(v * 1000 / top) / 10); }); // with a picker the screen scales again, so keep more digits
     }
+    if (ind.gtOrder){ const o = n => { const i = ind.gtOrder.indexOf(n); return i < 0 ? 999 : i; }; series.sort((a, b) => o(a.name) - o(b.name)); }
     const kinds = {}; g.ps.forEach(q => q.series.forEach(x => { if (!(x.name in kinds) && x.kind) kinds[x.name] = x.kind; }));
     out.push({kinds, title: g.title, rank: g.rank, geo: g.geo, gran: g.gran, asof: base.asof, partial: base.partial, derived: !!base.derived,
       src: base.src, dates, series, files, note: files.length > 1 ? `${files.length} downloads joined through ${via || 'a shared term'}` : ''});
@@ -1422,23 +1427,39 @@ function renderGt(){
   gtSeg('gtS', st.gtR === 'day' ? [['raw','No smoothing'],['ma','7D average']] : []);
   const p = gtFind(st.gtP, st.gtG, st.gtR), N = p.dates.length, n = gtFull(p), from = st.gtN === 'All' ? 0 : Math.max(0, N - +st.gtN);
   const ma = st.gtR === 'day' && st.gtS === 'ma', sm = v => ma ? v.map((x, i) => { const a = v.slice(Math.max(0, i - 6), i + 1).filter(y => y !== null); return i >= 6 && a.length ? a.reduce((s, y) => s + y, 0) / a.length : null; }) : v;
-  const lab = p.dates.slice(from), cols = p.series.map((s, k) => ({name: s.name, color: BRAND_COLOR[s.name.toLowerCase()] || PAL[k % PAL.length], v: sm(s.v).slice(from)}));
-  const terms = p.series.map(x => x.name).filter(nm => p.kinds[nm] === 'term'), topics = p.series.some(x => p.kinds[x.name] && p.kinds[x.name] !== 'term');
-  $('gtSub').textContent = `${p.geo} · ${GT_GRAN[p.gran]} · ${p.dates[from]} to ${p.dates[N-1]} · index, 100 = peak in this panel and region`
+  // many games in one group (K-Game): the legend switches games on and off, and 100 = the peak of the games shown
+  const pick = !!ind.gtOff && (p.series.length > 8 || p.series.some(s => ind.gtOff.includes(s.name)));
+  let S = p.series;
+  if (pick){
+    const first = () => new Set(p.series.filter(s => !ind.gtOff.includes(s.name)).map(s => [s.name, avgOf(s.v, n - 12, n - 1) || 0]).sort((a, b) => b[1] - a[1]).slice(0, 8).map(x => x[0]));
+    let on = GT.on[p.title]; if (!on || !p.series.some(s => on.has(s.name))) on = GT.on[p.title] = first();
+    S = p.series.filter(s => on.has(s.name));
+    const top = Math.max(0, ...S.flatMap(s => s.v.filter(v => v !== null)));
+    S = S.map(s => ({...s, k: (s.k || 1) * (top ? 100 / top : 1), v: s.v.map(v => v === null || !top ? v : Math.round(v * 1000 / top) / 10)}));
+    $('gtLegend').onclick = e => { const b = e.target.closest('[data-on]'); if (!b) return; const k = b.dataset.on;
+      if (k === '*') GT.on[p.title] = new Set(p.series.map(s => s.name)); else if (k === '') GT.on[p.title] = first(); else if (on.has(k)){ if (on.size > 1) on.delete(k); } else on.add(k);
+      renderGt(); };
+  } else $('gtLegend').onclick = null;
+  const lab = p.dates.slice(from), cols = S.map((s, k) => ({name: s.name, color: BRAND_COLOR[s.name.toLowerCase()] || PAL[k % PAL.length], v: sm(s.v).slice(from)}));
+  const terms = S.map(x => x.name).filter(nm => p.kinds[nm] === 'term'), topics = p.series.some(x => p.kinds[x.name] && p.kinds[x.name] !== 'term');
+  $('gtSub').textContent = `${p.geo} · ${GT_GRAN[p.gran]} · ${p.dates[from]} to ${p.dates[N-1]} · index, 100 = peak ${pick ? 'of the games shown, in this region' : 'in this panel and region'}`
     + (topics ? ' · Google topics' + (terms.length ? ` (search term: ${terms.join(', ')})` : '') : '') + (p.derived ? ' · monthly average of weekly data' : '') + (p.note ? ` · ${p.note}` : '') + (p.partial ? ` · latest point incomplete (data to ${p.asof})` : '');
-  $('gtLegend').innerHTML = cols.map(c => `<span title="${esc(p.kinds[c.name] && p.kinds[c.name] !== 'term' ? 'Google topic: ' + p.kinds[c.name] : 'Search term')}"><i class="ln" style="background:${c.color}"></i>${esc(c.name)}</span>`).join('');
+  $('gtLegend').className = 'legend' + (pick ? ' pk' : '');
+  $('gtLegend').innerHTML = pick ? p.series.map(s => { const c = cols.find(x => x.name === s.name); return `<button type="button" data-on="${esc(s.name)}" class="${c ? '' : 'off'}" title="${c ? 'Click to hide' : 'Click to show'}"><i class="ln" style="background:${c ? c.color : 'var(--mute)'}"></i>${esc(s.name)}</button>`; }).join('')
+    + '<button type="button" class="link" data-on="*">Show all</button><button type="button" class="link" data-on="">Reset</button>'
+    : cols.map(c => `<span title=""${esc(p.kinds[c.name] && p.kinds[c.name] !== 'term' ? 'Google topic: ' + p.kinds[c.name] : 'Search term')}"><i class="ln" style="background:${c.color}"></i>${esc(c.name)}</span>`).join('');
   const dec = cols.some(c => c.v.some(v => v !== null && v % 1)) ? 1 : 0;
   chart('gtFig', {labels: lab, stacks: [], lines: cols, partial: p.partial && !ma, yUnit: 'Index', yFmt: t => String(t),
     tipRows: i => cols.map(c => `${c.name}  ${gtFmt(c.v[i], dec)}`)});
   let head, rows;
   if (p.gran === 'day'){
     head = ['Search term', 'Last 7D average', 'vs prior 7D', 'vs 4W ago'];
-    const ch = (a, b) => b !== null && b < 2 ? 'low' : pctChg(a, b);
-    rows = p.series.map(s => { const a = avgOf(s.v, n - 7, n - 1); return [s.name, a, ch(a, avgOf(s.v, n - 14, n - 8)), ch(a, avgOf(s.v, n - 35, n - 29))]; });
+    const ch = (a, b, k) => b !== null && b < 2 * k ? 'low' : pctChg(a, b);
+    rows = S.map(s => { const a = avgOf(s.v, n - 7, n - 1), k = s.k || 1; return [s.name, a, ch(a, avgOf(s.v, n - 14, n - 8), k), ch(a, avgOf(s.v, n - 35, n - 29), k)]; });
   } else {
     const k = p.gran === 'month' ? [1, 3, 12] : [1, 4, 52];
     head = ['Search term', `Latest (${p.dates[n-1]})`, ...(p.gran === 'month' ? ['MoM', 'vs 3M ago', 'YoY'] : ['WoW', 'vs 4W ago', 'YoY'])];
-    rows = p.series.map(s => [s.name, s.v[n-1], ...k.map(x => n - 1 - x < 0 ? null : s.v[n-1-x] !== null && s.v[n-1-x] < 2 ? 'low' : pctChg(s.v[n-1], s.v[n-1-x]))]);
+    rows = S.map(s => [s.name, s.v[n-1], ...k.map(x => n - 1 - x < 0 ? null : s.v[n-1-x] !== null && s.v[n-1-x] < 2 * (s.k || 1) ? 'low' : pctChg(s.v[n-1], s.v[n-1-x]))]);
   }
   rows.sort((a, b) => (b[1] || 0) - (a[1] || 0));
   const lowBase = '<td style="color:var(--mute)">low base</td>';
@@ -1458,8 +1479,8 @@ function renderGtm(){
   $('gtmTtl').textContent = ind.mom.length > 1 ? `Momentum by region: ${BT.replace(/^[A-Z](?=[a-z])/, c => c.toLowerCase())}` : `Momentum by ${ind.momName} and region`;
   const names = []; gs.forEach(g => gtFind(BT, g, 'month').series.forEach(s => { if (!names.includes(s.name)) names.push(s.name); }));
   const val = (nm, g) => { const p = gtFind(BT, g, 'month'), s = p.series.find(x => x.name === nm); if (!s) return null; const n = gtFull(p);
-    return {a: avgOf(s.v, n - 3, n - 1), b: st.gtM === 'y' ? avgOf(s.v, n - 15, n - 13) : avgOf(s.v, n - 6, n - 4)}; };
-  const cell = x => { if (!x || x.a === null) return null; if (st.gtM === 'l') return {v: x.a, d: 1}; if (x.b === null) return null; if (x.b < 2) return 'low base'; return {v: pctChg(x.a, x.b), d: 1}; };
+    return {k: s.k || 1, a: avgOf(s.v, n - 3, n - 1), b: st.gtM === 'y' ? avgOf(s.v, n - 15, n - 13) : avgOf(s.v, n - 6, n - 4)}; };
+  const cell = x => { if (!x || x.a === null) return null; if (st.gtM === 'l') return {v: x.a, d: 1}; if (x.b === null) return null; if (x.b < 2 * x.k) return 'low base'; return {v: pctChg(x.a, x.b), d: 1}; };
   const key = nm => { const x = val(nm, gs[0]); return x && x.a !== null ? x.a : -1; };
   names.sort((a, b) => key(b) - key(a));
   const p0 = gtFind(BT, gs[0], 'month'), n0 = gtFull(p0), span = `${p0.dates[n0-3]} to ${p0.dates[n0-1]}`;
