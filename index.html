@@ -3436,7 +3436,7 @@ async function datagoPush(){
   if (home) hRows.forEach(homeRowView);
 }
 // when each section updates by itself (Korea time); none = only with the Update button
-const H_AUTO = {krx: 'Daily, 14:40', search: {beauty: 'Daily, 06:07', kpop: 'Daily, 06:37', kgame: 'Daily, 07:07'}, steam: '4 times a day', appstore: '4 times a day'};
+const H_AUTO = {krx: 'Daily, 14:40', search: {beauty: 'Daily, 06:00', kpop: 'Daily, 06:30', kgame: 'Daily, 07:00'}, steam: '4 times a day', appstore: '4 times a day'};
 const hAuto = r => { const a = H_AUTO[r.sec], t = a && (a[r.I.id] || a);
   return !t ? '<span class="hst q">–</span>' : r.sec === 'krx' && !store.get('dg_pushed') ? `<span class="hst q" title="The daily update needs the data.go.kr key on GitHub. Save the data.go.kr key and the GitHub token below; it is stored there by itself.">${t} · key not on GitHub yet</span>` : esc(t); };
 // result of the latest scheduled run of each section that updates by itself (GitHub's run list; read without a token too, the repository is public)
