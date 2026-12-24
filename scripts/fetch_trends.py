@@ -319,5 +319,21 @@ def main():
     print("saved %s (%d panels)" % (OUT, len(out["panels"])))
 
 
+def probe():  # temporary: which of several topics with the same name is the game
+    tr = Trends()
+    for g, keys in [("KR", ["/g/11rfbcgz8g", "/g/11jh8nrcvn", "/g/11kjkkx3rv", "이터널 리턴", "Eternal Return"]), ("", ["/g/11rfbcgz8g", "/g/11jh8nrcvn", "/g/11kjkkx3rv", "이터널 리턴"]),
+                    ("KR", ["/g/11qr5v5gsb", "/g/11fq8qv2zx", "/g/11fn6z4gf2", "리니지2M"]), ("", ["/g/11qr5v5gsb", "/g/11fq8qv2zx", "/g/11fn6z4gf2", "Lineage 2M"]),
+                    ("", ["/m/02q25c_", "/g/11dxd2rft5", "/m/026br6k", "Guild Wars 2", "/g/11z_0r7k72"]), ("US", ["/m/02q25c_", "/g/11fldv0c_7", "/m/026br6k", "Guild Wars 2", "Guild Wars Reforged"])]:
+        dates, vals = tr.series(keys, g, "2010-01-01 2026-12-24")
+        print("PROBE", g or "WW")
+        for k, v in zip(keys, vals):
+            y = {}
+            for d, x in zip(dates, v):
+                y.setdefault(d[:4], []).append(x)
+            print("PROBE  ", k, {a: round(sum(b) / len(b), 1) for a, b in y.items()}, flush=True)
+        time.sleep(4)
+    sys.exit(0)
+
+
 if __name__ == "__main__":
-    main()
+    probe()
