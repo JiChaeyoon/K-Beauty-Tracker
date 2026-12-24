@@ -1,0 +1,37 @@
+name: Update KOPIS data
+
+on:
+  workflow_dispatch:   # Update button on K-Pop > Concerts (or "Run workflow" on the Actions tab)
+
+permissions:
+  contents: write
+
+concurrency:
+  group: kopis
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download from KOPIS
+        env:
+          KOPIS_API_KEY: ${{ secrets.KOPIS_API_KEY }}
+        run: python scripts/fetch_kopis.py
+      - name: Save data/kpop/kopis.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/kpop/kopis.json
+          if git diff --cached --quiet; then echo "No change"; exit 0; fi
+          git commit -m "Update KOPIS data"
+          for i in 1 2 3 4 5; do   # another update may be saving at the same moment
+            git pull --rebase origin "${GITHUB_REF_NAME}" && git push && exit 0
+            sleep $((i * 5))
+          done
+          echo "Could not save the data"; exit 1
