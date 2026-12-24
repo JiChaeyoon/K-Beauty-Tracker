@@ -3169,7 +3169,7 @@ const gmDay = r => { const v = (r || []).filter(x => x !== null); return v.lengt
 // daily players of a game, date -> [average, high, number of readings]: past days from SteamDB files (true average and peak, readings null), then our own readings
 function gmDays(id){
   const out = new Map(), h = GM.sdb[id], t0 = h && Date.parse(h.from);
-  if (h) h.peak.forEach((p, i) => { if (p !== null) out.set(new Date(t0 + i * 864e5).toISOString().slice(0, 10), [h.avg[i], p, null]); });
+  if (h) h.peak.forEach((p, i) => out.set(new Date(t0 + i * 864e5).toISOString().slice(0, 10), [h.avg[i], p, null])); // days without a number stay as gaps
   Object.keys(GM.steam.days).sort().forEach(d => { const x = !out.has(d) && gmDay(GM.steam.days[d][id]); if (x) out.set(d, x); });
   return out;
 }
@@ -3177,13 +3177,13 @@ function gmDays(id){
 function gmMonths(id){
   const D = GM.steam, own = new Map(), last = Object.keys(D.days).sort().pop().slice(0, 7);
   const out = new Map((D.hist[id] || []).map(h => [h[0], {avg: h[1], peak: h[2]}]));
-  gmDays(id).forEach((x, d) => { const m = d.slice(0, 7), o = own.get(m) || {s: 0, n: 0, h: 0, peak: 0}; if (x[0] !== null){ o.s += x[0]; o.n++; if (x[2] === null) o.h++; } o.peak = Math.max(o.peak, x[1]); own.set(m, o); });
+  gmDays(id).forEach((x, d) => { const m = d.slice(0, 7), o = own.get(m) || {s: 0, n: 0, h: 0, days: 0, peak: null}; if (x[1] !== null) o.days++; if (x[0] !== null){ o.s += x[0]; o.n++; if (x[2] === null) o.h++; } if (x[1] !== null) o.peak = Math.max(o.peak ?? 0, x[1]); own.set(m, o); });
   own.forEach((o, m) => { const c = out.get(m);
-    if (!c) out.set(m, {avg: o.n >= 5 ? o.s / o.n : null, peak: o.peak, part: m === last || o.n < 25});
+    if (!c) out.set(m, {avg: o.n >= 5 ? o.s / o.n : null, peak: o.peak, part: m === last || (o.n < 25 && o.peak !== null && !(GM.sdb[id] && o.days >= 25))});
     else if (GM.sdb[id]) out.set(m, {avg: o.h >= 25 ? o.s / o.n : c.avg, peak: Math.max(o.peak, c.peak)}); });
   return new Map([...out].sort((a, b) => a[0] < b[0] ? -1 : 1));
 }
-const gmChg = (M, m, n) => { const a = M.get(m), b = M.get(gmBack(m, n)); return a && b && !a.part && !b.part ? pctChg(a.avg, b.avg) : null; };
+const gmChg = (M, m, n) => { const a = M.get(m), b = M.get(gmBack(m, n)); return a && b && !a.part && !b.part && a.avg !== null && b.avg ? pctChg(a.avg, b.avg) : null; };
 const gmSrcs = () => 'Steam' + (Object.keys(GM.sdb).length ? '; daily history from SteamDB' : '') + (Object.keys(GM.steam.hist || {}).length ? '; monthly history from SteamCharts' : '');
 function gmPlayers(){
   const D = GM.steam, src = gmSrcs(), days = Object.keys(D.days).sort(), today = days[days.length - 1];
@@ -3219,7 +3219,7 @@ function gmPlayers(){
     grids.gm = {src, file: `Steam_players_${G[1].replace(/[^\w]+/g, '_')}_${daily ? 'daily' : 'monthly'}`, head: head.map(c => c[0] + (c[1] ? ` (${c[1]})` : '')), rows: labs.map((l, j) => [l, ...row(j).map(c => c.x ?? null)])};
   }
   $('gmNote').textContent = `Steam gives only the current number of players, so it is read up to four times a day (one reading per quarter of the day, Korea time). The high is the highest of those readings, so the true peak of a day can be higher. The average needs all four readings of a day, and at least five such days for a month. Our own readings start on ${days[0]}.`
-    + (hd ? ` Days to ${hd.to} are from a chart file downloaded from SteamDB: the real average and peak of each day (UTC); it has no daily averages before ${new Date(Date.parse(hd.from) + hd.avg.findIndex(v => v !== null) * 864e5).toISOString().slice(0, 10)}, so earlier monthly averages are from SteamCharts.` : '')
+    + (hd ? ` Days to ${hd.to} are from a chart file downloaded from SteamDB: the real average and peak of each day (UTC); ${hd.avg[0] === null ? `it has no daily averages before ${new Date(Date.parse(hd.from) + hd.avg.findIndex(v => v !== null) * 864e5).toISOString().slice(0, 10)}, so earlier monthly averages are from SteamCharts` : 'monthly numbers are worked out from them'}.${st.gS === '29720' ? ' Before December 2025 this is the original Guild Wars, which had the same Steam page.' : ''}${hd.peak.includes(null) ? ' Gaps: SteamDB has no numbers for those days.' : ''}` : '')
     + (hd ? '' : D.hist && (D.hist[st.gS] || []).length ? ` Months to ${D.hist[st.gS][D.hist[st.gS].length - 1][0]} are the monthly average and peak published by SteamCharts, which reads the same Steam number every hour.` : ' SteamCharts has no earlier months for this game.') + (daily ? '' : ' * = month not complete (no MoM or YoY).');
 }
 function gmReviews(){
