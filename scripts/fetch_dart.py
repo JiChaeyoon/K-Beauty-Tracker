@@ -65,7 +65,7 @@ if os.environ.get('INDUSTRY', '').strip() == 'kgame':
 def get_json(ep, **p):
     p['crtfc_key'] = KEY
     for i in range(5):
-        try: return json.load(urllib.request.urlopen(API + ep + '?' + urllib.parse.urlencode(p), timeout=120))
+        try: return json.load(urllib.request.urlopen(API + ep + '?' + urllib.parse.urlencode(p), timeout=40))
         except Exception as e: err = e; time.sleep(3 * (i + 1))
     raise RuntimeError(f'{ep} failed: {err}')
 
@@ -249,7 +249,7 @@ def full_statements(rep, periods):
     return out
 
 def filed(code):
-    """{(year, report key): (receipt number, filing date)} of the newest version of every periodic report, from one list per company; {} if DART does not give it."""
+    """{(year, report key): (receipt number, filing date, only an attachment corrected)} of the newest version of every periodic report, from one list per company; {} if DART does not give it."""
     out, n, pages = {}, 1, 1
     try:
         while n <= pages:
@@ -258,7 +258,7 @@ def filed(code):
             for x in d['list']:
                 m = re.search(r'(사업|반기|분기)보고서\s*\((\d{4})\.(\d{2})\)', x['report_nm'])
                 k = m and ('A' if m[1] == '사업' else '2' if m[1] == '반기' else {'03': '1', '09': '3'}.get(m[3]))
-                if k and x['rcept_no'] > out.get((int(m[2]), k), ('',))[0]: out[(int(m[2]), k)] = (x['rcept_no'], x['rcept_dt'])
+                if k and x['rcept_no'] > out.get((int(m[2]), k), ('',))[0]: out[(int(m[2]), k)] = (x['rcept_no'], x['rcept_dt'], '[첨부' in x['report_nm'])
             pages = int(d.get('total_page') or 1); n += 1
     except Exception as e: print('  report list failed', type(e).__name__, flush=True); return {}
     return out if len(out) >= 4 else {}
@@ -270,13 +270,13 @@ def statements(code):
     recent = sorted(have, key=lambda j: (j[0], '123A'.index(j[1])))[-4:]
     def one(j):
         # A report already read is not asked for again until a corrected version (new receipt number) is filed; the last 4 quarters are always asked for again
-        key, no = f'{code}|{j[0]}-{j[1]}', have.get(j, ('', ''))
+        key, no = f'{code}|{j[0]}-{j[1]}', have.get(j, ('', '', False))
         kept = ROWS.get(key) if no[0] and ROWS.get(key, [None])[0] == no[0] else None
         if kept and j not in recent: return j, kept[1], kept[2]
         res = ask(j)
         if kept and not res[2]: return j, kept[1], kept[2]  # no answer this time
         if not no[0] or res[1] == 'error': return res
-        if res[2] and res[2][0].get('rcept_no') != no[0]:  # DART still gives the figures from before the correction: ask again next time
+        if res[2] and res[2][0].get('rcept_no') != no[0] and not no[2]:  # DART still gives the figures from before the correction: ask again next time (a corrected attachment has no figures of its own)
             print('  not the newest version yet:', key, flush=True); return res
         if res[2] or (datetime.now() - datetime.strptime(no[1], '%Y%m%d')).days > 60:  # no statements soon after filing can still change
             new = [no[0], res[1], res[2] and [{f: r.get(f) for f in RAW_F} for r in res[2]]]
@@ -403,7 +403,7 @@ def add_segments(P, facts):
                 d[k] = found[k]
                 if k + ':op' in found: d[k + ':op'] = found[k + ':op']
     used = {k for d in P.values() for k in d if ':' in k and not k.endswith(':op')}
-    order = sorted(used, key=lambda k: (['seg', 'geo', 'prod'].index(k.split(':')[0]), -max(abs(d.get(k, 0)) for d in P.values())))
+    order = sorted(used, key=lambda k: (['seg', 'geo', 'prod'].index(k.split(':')[0]), -max(abs(d.get(k, 0)) for d in P.values()), k))
     return [{'key': k, 'label': labels[k], 'group': k.split(':')[0]} for k in order]
 
 def da_fill(P, rep, years):
@@ -525,7 +525,8 @@ def main():
     try: old = {c['name']: c for c in json.load(open(OUT))['companies']}
     except Exception: pass
     ndocs = len(DOCS)
-    codes = corp_codes() if any(c is None for _, c, _ in COMPANIES) else {}
+    codes = {c['stock_code']: c['corp_code'] for c in old.values()}  # DART's own company list is a large, sometimes very slow download: only for a new company
+    if any(c is None and k not in codes for _, c, k in COMPANIES): codes = corp_codes()
     for name, code, stock in COMPANIES:
         try:
             c = build(name, code or codes[stock], stock); print(name, len(c['periods']), 'periods', len(c['segments']), 'segments', flush=True)
@@ -547,26 +548,4 @@ def main():
     full.update(FULL)
     with open(OUT_FULL, 'w', encoding='utf-8') as f: json.dump({'updated': out['updated'], 'unit': 'KRW bn', 'companies': full}, f, ensure_ascii=False, separators=(',', ':'))
 
-def check():
-    for code, y, k in (('01204056', 2023, '3'), ('00261443', 2017, 'A'), ('00261443', 2019, 'A')):
-        no = filed(code)[(y, k)]; rows = None
-        for fs in ('CFS', 'OFS'):
-            d = get_json('fnlttSinglAcntAll.json', corp_code=code, bsns_year=y, reprt_code=REPORTS[k], fs_div=fs)
-            if d.get('status') == '000': rows = d['list']; break
-        l = get_json('list.json', corp_code=code, bgn_de=f'{y}0101', end_de=f'{y+3}1231', pblntf_ty='A', last_reprt_at='N', page_count=100)
-        tag = f'{y}.12' if k == 'A' else f'{y}.09'
-        print('##', code, y, k, 'list', no, 'api', rows[0]['rcept_no'], [(x['rcept_no'], x['report_nm']) for x in l['list'] if tag in x['report_nm']])
-        T = []
-        for n in (rows[0]['rcept_no'], no[0]):
-            b = urllib.request.urlopen(f'{API}document.xml?crtfc_key={KEY}&rcept_no={n}', timeout=300).read()
-            try: z = zipfile.ZipFile(io.BytesIO(b)); T.append(re.sub(r'<[^>]+>', ' ', ' '.join(z.read(f).decode('utf-8', 'replace') for f in z.namelist())))
-            except Exception as e: T.append(''); print('  doc', n, type(e).__name__, b[:150])
-        for f in T: print('   len', len(f))
-        v = {r['account_nm']+'|'+r['sj_div']: r['thstrm_amount'] for r in rows if r['sj_div'] in ('BS','IS','CIS','CF') and re.fullmatch(r'-?\d{6,}', r.get('thstrm_amount') or '')}
-        def has(t, a):
-            n = int(a.lstrip('-'))
-            return any(f'{n // u:,}' in t for u in (1, 1000, 1000000))
-        print('  figures', len(v), 'in original', sum(has(T[0], a) for a in v.values()), 'in corrected', sum(has(T[1], a) for a in v.values()), [(x, a) for x, a in v.items() if has(T[0], a) and not has(T[1], a)][:15])
-        i = T[1].find('정정사유'); print('  why:', re.sub(r'\s+', ' ', T[1][max(0, i-500):i+1500]))
-try: check()
-except Exception as e: print("## stopped", type(e).__name__, e)
+if __name__ == '__main__': main()
