@@ -36,8 +36,15 @@ STEAM = [  # Steam app id, name on the site, company
     (2426960, 'Summoners War', 'Com2uS'), (2569510, 'MLB 9 Innings Rivals', 'Com2uS'),
     (960170, 'DJMAX RESPECT V', 'Neowiz'), (2444750, 'Shape of Dreams', 'Neowiz'), (1627720, 'Lies of P', 'Neowiz')]
 APPS = [  # key, name on the site, company, App Store ids (some games have one id per country or age rating: the best rank counts)
-    ('pubgm', 'PUBG Mobile', 'Krafton', [1366526331, 1330123889]),
-    ('lineagem', 'Lineage M', 'NC', [1474589366, 1128255542]), ('aion2', 'AION 2', 'NC', [1470173983]),
+    # NC, Krafton, Pearl Abyss, Shift Up: every game the developer pages on the App Store list in Korea, Japan or the US (checked 2026-12-25),
+    # Krafton with its studios Unknown Worlds and Dreamotion; PUBG Mobile is Tencent's listing in the US, Nikke is Level Infinite's
+    ('lineagem', 'Lineage M', 'NC', [1474589366, 1128255542]), ('lineage2m', 'Lineage 2M', 'NC', [1478227443, 1452467965, 1538379462, 1575427154]),
+    ('lineagew', 'Lineage W', 'NC', [1444980563]), ('aion2', 'AION 2', 'NC', [1470173983]),
+    ('pubgm', 'PUBG Mobile', 'Krafton', [1366526331, 1330123889]), ('newstate', 'NEW STATE Mobile', 'Krafton', [1542727626]),
+    ('cricket', 'Real Cricket', 'Krafton', [1577721431]), ('astro', 'Astro Arena', 'Krafton', [6473492526]),
+    ('subm', 'Subnautica', 'Krafton', [6478639011]), ('subzm', 'Subnautica: Below Zero', 'Krafton', [6749406060]),
+    ('ronin', 'Ronin: The Last Samurai', 'Krafton', [1534821475]), ('rtv2', 'Road to Valor: World War II', 'Krafton', [1446249141]), ('rtve', 'Road to Valor: Empires', 'Krafton', [1620805174]),
+    ('bdm', 'Black Desert Mobile', 'Pearl Abyss', [1323002999, 1477186880]),
     ('7k', 'Seven Knights Re:Birth', 'Netmarble', [6479595079]), ('sol', 'SOL: enchant', 'Netmarble', [6748004690]), ('vampir', 'Vampir', 'Netmarble', [6738163891]),
     ('7ds', 'The Seven Deadly Sins: Grand Cross', 'Netmarble', [1268959718, 1475440231]), ('mff', 'MARVEL Future Fight', 'Netmarble', [955705796]),
     ('nikke', 'Goddess of Victory: Nikke', 'Shift Up', [1585915174]),
@@ -139,6 +146,12 @@ def appstore():
         names.update({str(i): r['im:name']['label'] for i, r in zip(ids, rows)})
         raw[c] = ids
         day[c] = {k: min(ids.index(a) + 1 for a in apps if a in ids) for k, _, _, apps in APPS if any(a in ids for a in apps)}
+    # a game added to APPS gets its past from the kept top 100 lists
+    for f in sorted(os.listdir(os.path.join(DIR, 'top100'))) if os.path.isdir(os.path.join(DIR, 'top100')) else []:
+        old = top if f == DAY[:7] + '.json' else load('top100/' + f)
+        for dd, cs in old.get('days', {}).items():
+            for c, ids in cs.items():
+                d['days'].setdefault(dd, {})[c] = {k: min(ids.index(a) + 1 for a in apps if a in ids) for k, _, _, apps in APPS if any(a in ids for a in apps)}
     print('\n'.join(bad))
     if len(bad) == len(COUNTRIES):
         sys.exit('Apple gave no ranking; keeping the old data file.')
