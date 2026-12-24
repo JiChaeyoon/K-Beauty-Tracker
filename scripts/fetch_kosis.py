@@ -17,6 +17,8 @@ K-Pop tables:
   101 DT_1KE10081  the same cross-border table, product group albums, videos and musical instruments
 K-Game table:
   301 DT_304Y106   the same Bank of Korea table, game industry
+  101 DT_1KC2020   Index of services production, game software publishing (J5821): current, constant, seasonally adjusted (monthly, 2020=100)
+  301 DT_304Y105   Bank of Korea ICT services trade: game software, online / mobile / other games (quarterly, USD mn)
 """
 import json, os, sys, time, urllib.parse, urllib.request
 from datetime import datetime, timezone
@@ -91,6 +93,18 @@ def trade(item, y):
     return dict(sorted(bok.items()))
 
 
+def kgame(y):
+    """svc {month: [current, constant, seasonally adjusted]}; ict {quarter: {total|online|mobile|other: [exports, imports]}}"""
+    svc, itm = {}, ['T1', 'T2', 'T3']
+    for r in data('101', 'DT_1KC2020', ' '.join(itm), 'M', '200001', f'{y}12', objL1='J5821'):
+        svc.setdefault(f"{r['PRD_DE'][:4]}-{r['PRD_DE'][4:6]}", [None] * 3)[itm.index(r['ITM_ID'])] = num(r['DT'])
+    ict, flow, kind = {}, ['0200', '0300'], {'ISE1220': 'total', 'ISE1221': 'online', 'ISE1222': 'mobile', 'ISE1223': 'other'}
+    for r in data('301', 'DT_304Y105', 'ALL', 'Q', '201001', f'{y}04', objL1='ALL', objL2=' '.join('13102836575ACC_ITEM.' + k for k in kind)):
+        if r['C1'][-4:] in flow:
+            ict.setdefault(qkey(r['PRD_DE']), {}).setdefault(kind[r['C2'][-7:]], [None] * 2)[flow.index(r['C1'][-4:])] = num(r['DT'])
+    return {'bok': trade('ISF0105', y), 'svc': dict(sorted(svc.items())), 'ict': dict(sorted(ict.items()))}
+
+
 def kpop(y):
     cb, allg, names = cross('B06', y)
     return {'bok': trade('ISF0103', y), 'cb': cb, 'cb_all': allg, 'cb_regions': names}
@@ -111,8 +125,8 @@ def main():
     out = {'v': 1, 'updated': now.strftime('%Y-%m-%dT%H:%M:%SZ')}
 
     if INDUSTRY:
-        out.update(kpop(y) if INDUSTRY == 'kpop' else {'bok': trade('ISF0105', y)})
-        if not all(out[k] for k in ('bok', 'cb') if k in out):
+        out.update(kpop(y) if INDUSTRY == 'kpop' else kgame(y))
+        if not all(out[k] for k in ('bok', 'cb', 'svc', 'ict') if k in out):
             sys.exit('A table came back empty; keeping the old data file.')
         return save(out)
 
