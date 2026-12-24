@@ -3133,14 +3133,14 @@ $('ctMore').onclick = () => { st.more = !st.more; renderCt(); };
 // .github/workflows/games.yml runs scripts/fetch_games.py -> data/kgame/steam.json and appstore.json. Steam and Apple give the
 // current numbers only, so the history here is what that job has collected day by day (reviews: Steam's own history).
 // Like KOPIS, Update is the Home page's job (homeRun).
-const GM_TABS = ['gs','gr','ga'], GM = {steam: null, appstore: null, err: {}};
+const GM_TABS = ['gs','gr','ga'], GM = {steam: null, appstore: null, sdb: {}, err: {}};
 const gmSec = () => st.tab === 'ga' ? 'appstore' : 'steam', gmKey = () => gmSec() + ':kgame';
 const GM_CTRY = [['kr', 'Korea'], ['jp', 'Japan'], ['us', 'US']];
 async function gmLoad(){
   await Promise.all(['steam', 'appstore'].map(async s => {
     try { const r = await fetch(`data/kgame/${s}.json`, {cache: 'no-cache'}); if (!r.ok) throw new Error(r.status === 404 ? '' : `HTTP ${r.status}`); GM[s] = await r.json(); GM.err[s] = ''; }
     catch(e){ GM.err[s] = e.message; }
-  }));
+  }).concat((async () => { try { const r = await fetch('data/kgame/steamdb.json', {cache: 'no-cache'}); if (r.ok) GM.sdb = (await r.json()).games; } catch(e){} })())); // past days, only there for some games
   if (GM_TABS.includes(st.tab) && !home && ind.id === 'kgame') renderGm();
 }
 function gmUpd(){ // status line, Update button and progress, from the state of the Home job
@@ -3166,16 +3166,27 @@ const gmN = (v, d = 0) => ({t: koN(v, d), x: koC(v, d)}), gmP = v => ({t: fmtP(v
 const gmBack = (ym, n) => idxYm(ymIdx(ym) - n), gmKeep = a => a.slice(-({'1Y': 12, '3Y': 36}[st.gP] || 1e9));
 // readings of one day -> [average (only with all four: a single evening reading is far above the average), highest, number of readings]
 const gmDay = r => { const v = (r || []).filter(x => x !== null); return v.length ? [v.length === 4 ? v.reduce((a, b) => a + b, 0) / 4 : null, Math.max(...v), v.length] : null; };
-// monthly players of a game: earlier months from the history (hist), later ones from our own daily readings
+// daily players of a game, date -> [average, high, number of readings]: past days from SteamDB files (true average and peak, readings null), then our own readings
+function gmDays(id){
+  const out = new Map(), h = GM.sdb[id], t0 = h && Date.parse(h.from);
+  if (h) h.peak.forEach((p, i) => { if (p !== null) out.set(new Date(t0 + i * 864e5).toISOString().slice(0, 10), [h.avg[i], p, null]); });
+  Object.keys(GM.steam.days).sort().forEach(d => { const x = !out.has(d) && gmDay(GM.steam.days[d][id]); if (x) out.set(d, x); });
+  return out;
+}
+// monthly players: from the days; the average of months without daily averages comes from SteamCharts (hist)
 function gmMonths(id){
-  const D = GM.steam, out = new Map((D.hist[id] || []).map(h => [h[0], {avg: h[1], peak: h[2]}])), own = new Map(), last = Object.keys(D.days).sort().pop().slice(0, 7);
-  Object.keys(D.days).sort().forEach(d => { const x = gmDay(D.days[d][id]); if (!x) return; const m = d.slice(0, 7), o = own.get(m) || {s: 0, n: 0, peak: 0}; if (x[0] !== null){ o.s += x[0]; o.n++; } o.peak = Math.max(o.peak, x[1]); own.set(m, o); });
-  own.forEach((o, m) => { if (!out.has(m)) out.set(m, {avg: o.n >= 5 ? o.s / o.n : null, peak: o.peak, part: m === last || o.n < 25}); });
+  const D = GM.steam, own = new Map(), last = Object.keys(D.days).sort().pop().slice(0, 7);
+  const out = new Map((D.hist[id] || []).map(h => [h[0], {avg: h[1], peak: h[2]}]));
+  gmDays(id).forEach((x, d) => { const m = d.slice(0, 7), o = own.get(m) || {s: 0, n: 0, h: 0, peak: 0}; if (x[0] !== null){ o.s += x[0]; o.n++; if (x[2] === null) o.h++; } o.peak = Math.max(o.peak, x[1]); own.set(m, o); });
+  own.forEach((o, m) => { const c = out.get(m);
+    if (!c) out.set(m, {avg: o.n >= 5 ? o.s / o.n : null, peak: o.peak, part: m === last || o.n < 25});
+    else if (GM.sdb[id]) out.set(m, {avg: o.h >= 25 ? o.s / o.n : c.avg, peak: Math.max(o.peak, c.peak)}); });
   return new Map([...out].sort((a, b) => a[0] < b[0] ? -1 : 1));
 }
 const gmChg = (M, m, n) => { const a = M.get(m), b = M.get(gmBack(m, n)); return a && b && !a.part && !b.part ? pctChg(a.avg, b.avg) : null; };
+const gmSrcs = () => 'Steam' + (Object.keys(GM.sdb).length ? '; daily history from SteamDB' : '') + (Object.keys(GM.steam.hist || {}).length ? '; monthly history from SteamCharts' : '');
 function gmPlayers(){
-  const D = GM.steam, src = D.hist && Object.keys(D.hist).length ? 'Steam, SteamCharts (monthly history)' : 'Steam', days = Object.keys(D.days).sort(), today = days[days.length - 1];
+  const D = GM.steam, src = gmSrcs(), days = Object.keys(D.days).sort(), today = days[days.length - 1];
   const all = new Map(D.games.map(g => [g[0], gmMonths(g[0])]));
   const full = id => [...all.get(id)].filter(x => !x[1].part).map(x => x[0]).pop();
   const lm = D.games.map(g => full(g[0])).filter(Boolean).sort().pop();
@@ -3186,28 +3197,30 @@ function gmPlayers(){
   gmPick([['Game'], ['Company'], ['Latest', 'players'], ['High of the day', today.slice(5)], ...(lm ? [['Average', lm], ['MoM', 'average'], ['YoY', 'average'], ['Highest peak', 'players'], ['Peak month']] : [])], rows, 'gS', `Steam_players_${today}`, src);
   $('gmListNote').textContent = 'Click a game to see its chart. Players in the game on Steam at the same time; players on consoles, mobile, the company\'s own launcher and other stores are not counted.';
   const G = D.games.find(g => g[0] === st.gS), M = all.get(st.gS);
-  koSeg('gF', [['M', 'Monthly'], ['D', 'Daily']]); koSeg('gP', st.gF === 'D' ? [['1Y', '1Y'], ['All', 'All']] : [['1Y', '1Y'], ['3Y', '3Y'], ['All', 'All']]);
+  koSeg('gF', [['M', 'Monthly'], ['D', 'Daily']]); koSeg('gP', [['1Y', '1Y'], ['3Y', '3Y'], ['All', 'All']]);
   const daily = st.gF === 'D';
   let labs, avg, peak, yoy = [], mom = [], extra = [];
   if (daily){
-    const ds = days.filter(d => gmDay(D.days[d][st.gS])).slice(st.gP === '1Y' ? -365 : 0), x = ds.map(d => gmDay(D.days[d][st.gS]));
-    labs = ds; avg = x.map(v => v[0]); peak = x.map(v => v[1]); extra = x.map(v => v[2]);
+    const ds = [...gmDays(st.gS)].slice(-({'1Y': 365, '3Y': 1095}[st.gP] || 1e9)), x = ds.map(d => d[1]);
+    labs = ds.map(d => d[0]); avg = x.map(v => v[0]); peak = x.map(v => v[1]); extra = x.map(v => v[2]);
   } else {
     const ks = gmKeep([...M.keys()]); labs = ks.map(k => k + (M.get(k).part ? '*' : '')); avg = ks.map(k => M.get(k).avg); peak = ks.map(k => M.get(k).peak); mom = ks.map(k => gmChg(M, k, 1)); yoy = ks.map(k => gmChg(M, k, 12));
   }
+  const thin = labs.length > 200, hd = GM.sdb[st.gS]; // too many days for bars: two lines
   $('gmTtl').innerHTML = `<h2>${esc(G[1])}: players on Steam per ${daily ? 'day' : 'month'}</h2><span class="sub" style="margin:0">${esc(G[2])} · concurrent players</span>`;
-  $('gmLeg').innerHTML = `<span><i style="background:var(--c1)"></i>Average</span><span><i class="ln" style="background:var(--c2)"></i>${daily ? 'High' : 'Peak'}</span>`;
+  $('gmLeg').innerHTML = `<span><i${thin ? ' class="ln"' : ''} style="background:var(--c1)"></i>Average</span><span><i class="ln" style="background:var(--c2)"></i>${daily ? 'High' : 'Peak'}</span>`;
   if (!labs.length) koNone('No readings of this game yet.', 'gm');
   else {
-    chart('gmFig', {labels: labs, stacks: [{color: 'var(--c1)', v: avg}], lines: [{color: 'var(--c2)', v: peak, w: 2}], yUnit: 'players', yFmt: t => t >= 1e4 ? `${(t / 1e3).toLocaleString('en-US')}k` : t.toLocaleString('en-US'),
-      tipRows: j => [`${daily ? 'High' : 'Peak'}: ${koN(peak[j])}`, `Average: ${koN(avg[j])}`, ...(daily ? [`Readings: ${extra[j]} of 4`] : [`MoM ${fmtP(mom[j])} · YoY ${fmtP(yoy[j])}`])]});
+    chart('gmFig', {labels: labs, stacks: thin ? [] : [{color: 'var(--c1)', v: avg}], lines: [...(thin ? [{color: 'var(--c1)', v: avg, w: 1.4}] : []), {color: 'var(--c2)', v: peak, w: thin ? 1.4 : 2}], yUnit: 'players', yFmt: t => t >= 1e4 ? `${(t / 1e3).toLocaleString('en-US')}k` : t.toLocaleString('en-US'),
+      tipRows: j => [`${daily ? 'High' : 'Peak'}: ${koN(peak[j])}`, `Average: ${koN(avg[j])}`, ...(daily ? extra[j] === null ? [] : [`Readings: ${extra[j]} of 4`] : [`MoM ${fmtP(mom[j])} · YoY ${fmtP(yoy[j])}`])]});
     const head = daily ? [['Date'], ['Average', 'players'], ['High', 'players'], ['Readings', 'of 4 a day']] : [['Month'], ['Average', 'players'], ['MoM', 'average'], ['YoY', 'average'], ['Peak', 'players']];
     const row = j => daily ? [gmN(avg[j]), gmN(peak[j]), gmN(extra[j])] : [gmN(avg[j]), gmP(mom[j]), gmP(yoy[j]), gmN(peak[j])];
     koTable(head, labs.map((l, j) => [l, ...row(j)]).reverse(), 12, 'gm');
     grids.gm = {src, file: `Steam_players_${G[1].replace(/[^\w]+/g, '_')}_${daily ? 'daily' : 'monthly'}`, head: head.map(c => c[0] + (c[1] ? ` (${c[1]})` : '')), rows: labs.map((l, j) => [l, ...row(j).map(c => c.x ?? null)])};
   }
-  $('gmNote').textContent = `Steam gives only the current number of players, so it is read up to four times a day (one reading per quarter of the day, Korea time). The high is the highest of those readings, so the true peak of a day can be higher. The average needs all four readings of a day, and at least five such days for a month. Daily data starts on ${days[0]}.`
-    + (D.hist && (D.hist[st.gS] || []).length ? ` Months to ${D.hist[st.gS][D.hist[st.gS].length - 1][0]} are the monthly average and peak published by SteamCharts, which reads the same Steam number every hour.` : ' SteamCharts has no earlier months for this game.') + (daily ? '' : ' * = month not complete (no MoM or YoY).');
+  $('gmNote').textContent = `Steam gives only the current number of players, so it is read up to four times a day (one reading per quarter of the day, Korea time). The high is the highest of those readings, so the true peak of a day can be higher. The average needs all four readings of a day, and at least five such days for a month. Our own readings start on ${days[0]}.`
+    + (hd ? ` Days to ${hd.to} are from a chart file downloaded from SteamDB: the real average and peak of each day (UTC); it has no daily averages before ${new Date(Date.parse(hd.from) + hd.avg.findIndex(v => v !== null) * 864e5).toISOString().slice(0, 10)}, so earlier monthly averages are from SteamCharts.` : '')
+    + (hd ? '' : D.hist && (D.hist[st.gS] || []).length ? ` Months to ${D.hist[st.gS][D.hist[st.gS].length - 1][0]} are the monthly average and peak published by SteamCharts, which reads the same Steam number every hour.` : ' SteamCharts has no earlier months for this game.') + (daily ? '' : ' * = month not complete (no MoM or YoY).');
 }
 function gmReviews(){
   const D = GM.steam, sum = (id, f) => (D.rev[id] || []).reduce((a, x) => a + f(x), 0), pos = (u, d) => u + d ? u / (u + d) * 100 : null;
@@ -3261,7 +3274,7 @@ function renderGm(){
   gmUpd();
   const t = st.tab, D = GM[gmSec()];
   $('gmBarC').hidden = t !== 'ga'; $('gmBarF').hidden = t === 'ga'; document.querySelector('.seg[data-s="gF"]').hidden = t !== 'gs';
-  $('gmSrc').textContent = 'Source: ' + (t === 'ga' ? 'Apple App Store (top grossing games)' : t === 'gs' && D && Object.keys(D.hist || {}).length ? 'Steam; monthly history from SteamCharts' : 'Steam');
+  $('gmSrc').textContent = 'Source: ' + (t === 'ga' ? 'Apple App Store (top grossing games)' : t === 'gs' && D ? gmSrcs() : 'Steam');
   if (!D){ $('gmList').innerHTML = $('gmTtl').innerHTML = $('gmListNote').textContent = $('gmNote').textContent = ''; grids.gml = null; return koNone(GM.err[gmSec()] ? 'Could not read the data file.' : 'No data yet. Press Update.', 'gm'); }
   (t === 'gs' ? gmPlayers : t === 'gr' ? gmReviews : gmRank)();
 }
