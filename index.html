@@ -322,7 +322,7 @@ thead th,#isTable th:first-child,#raTable th:first-child,#mfCoTable th{backgroun
     <button data-tab="sx" data-sec="search" type="button">Search vs exports</button>
     <button data-tab="is" data-sec="dart" type="button">Income statement</button><button data-tab="bs" data-sec="dart" type="button">Balance sheet</button><button data-tab="cf" data-sec="dart" type="button">Cash flow</button><button data-tab="ra" data-sec="dart" type="button">Ratios</button>
     <button data-tab="mn" data-sec="mfds" type="button">New registrations</button><button data-tab="ml" data-sec="mfds" type="button">Functional launches</button><button data-tab="mc" data-sec="mfds" type="button">By company</button>
-    <button data-tab="km" data-sec="kosis" type="button">Music trade</button><button data-tab="oo" data-sec="kosis" type="button">Online sales</button><button data-tab="ox" data-sec="kosis" type="button">Cross-border online</button><button data-tab="or" data-sec="kosis" type="button">Retail sales</button><button data-tab="oa" data-sec="kosis" type="button">Industry (annual)</button>
+    <button data-tab="km" data-sec="kosis" type="button">Music trade</button><button data-tab="kt" data-sec="kosis" type="button">Mobile game trade</button><button data-tab="ki" data-sec="kosis" type="button">Production index</button><button data-tab="oo" data-sec="kosis" type="button">Online sales</button><button data-tab="ox" data-sec="kosis" type="button">Cross-border online</button><button data-tab="or" data-sec="kosis" type="button">Retail sales</button><button data-tab="oa" data-sec="kosis" type="button">Industry (annual)</button>
     <button data-tab="ct" data-sec="concert" type="button">Ticket sales</button><button data-tab="cr" data-sec="concert" type="button">Booking ranking</button><button data-tab="cs" data-sec="concert" type="button">Schedule</button>
     <button data-tab="gs" data-sec="steam" type="button">Concurrent players</button><button data-tab="gr" data-sec="steam" type="button">Reviews</button>
     <button data-tab="ga" data-sec="appstore" type="button">Top grossing rank</button>
@@ -588,7 +588,7 @@ thead th,#isTable th:first-child,#raTable th:first-child,#mfCoTable th{backgroun
       <div class="run" id="koRun" hidden></div>
       <div class="gthead"><span class="stat" id="koStat">Loading KOSIS data…</span><span id="koUpd" class="upd"></span></div>
       <div class="bar" id="koBarA"><div class="seg" data-s="oA"></div></div>
-      <div class="bar" id="koBarC"><div class="seg" data-s="oC"></div><div class="seg" data-s="oI"></div></div>
+      <div class="bar" id="koBarC"><div class="seg" data-s="oC"></div><div class="seg" data-s="oI"></div><div class="seg" data-s="oT"></div></div>
       <div class="bar" id="koBarF"><div class="seg" data-s="oF"></div><div class="seg" data-s="oP"></div><div class="seg" data-s="oS"></div></div>
       <div class="kq" id="koTtl"></div>
       <div class="legend" id="koLeg"></div>
@@ -697,7 +697,7 @@ const IND = [
     bok: {tab: 'Music trade', name: 'music', kr: '음악산업', file: 'music', note: 'Physical albums cleared by customs are in Exports / Imports. '},
     sx: [['kp','K-pop search']], sxPanel: 'K-pop', sxHint: 'Albums 8523491040'},
   // no customs data (games are not shipped as goods), so no Exports / Imports and no Search vs exports
-  {id: 'kgame', hash: 'kgame', name: 'K-Game', file: 'KGame_', dir: 'data/kgame/', secs: ['krx','dart','steam','appstore','search','kosis'], ko: ['km'],
+  {id: 'kgame', hash: 'kgame', name: 'K-Game', file: 'KGame_', dir: 'data/kgame/', secs: ['krx','dart','steam','appstore','search','kosis'], ko: ['km','kt','ki'],
     bok: {tab: 'Game trade', name: 'game', kr: '게임산업', file: 'game', note: 'It counts what Korean game companies earn from and pay to other countries (licences, royalties, services). '},
     hs: [], cnTop: [], cnTopName: '', sel: {hs: [], cn: []}, view: {isC: 'Krafton', kC: '259960', gtP: 'PC & console games', gtG: 'Worldwide'},
     cos: [{k: 'NC', code: '036570', mkt: 'KOSPI'}, {k: 'Krafton', code: '259960', mkt: 'KOSPI'}, {k: 'Pearl Abyss', code: '263750', mkt: 'KOSDAQ'}, {k: 'Shift Up', code: '462870', mkt: 'KOSPI'},
@@ -736,7 +736,7 @@ let M = [];
 const ST_DEF = Object.assign({tab:'kp', flow:'exp', cn:'ALL', hs:'3304', per:'3Y', freq:'M', unit:'mn', cby:'cn', cmode:'amt', cpickHs:'3304', cpickCn:'ALL', metric:'exp', dby:'hs', dpickCn:'ALL', dpickHs:'3304', order:'desc', isC:'Amorepacific', isF:'Q', isP:'All', isK:'rev', bsK:'b_assets', cfK:'c_cfo', isV:'S', isN:'en', raC:'cmp', raK:'roe', raF:'Q', raP:'All'},
   {gtP:'K-beauty brands', gtG:'US', gtR:'month', gtN:'All', gtS:'raw', gtM:'y', sxC:'US', sxK:'kb', sxH:'3304', sxP:'All'},
   {kC: '090430', kV: 'P', kI: 'D', kR: '1Y', kU: 'kr', kFR: '1Y', kSort: ''},
-  {mV: 'claim', mF: 'Q', mP: '10Y', mS: 'n'}, {oF: 'M', oG: 'Q', oP: '5Y', oS: 'n', oC: 'all', oI: 'T1', oA: 'prod'}, {pM: 'a', pF: 'M', pP: 'All', pR: 'd30', pRm: '', pS: '1000'}, {gS: '578080', gA: '', gC: 'kr', gF: 'M', gP: '3Y', gV: 'g'});
+  {mV: 'claim', mF: 'Q', mP: '10Y', mS: 'n'}, {oF: 'M', oG: 'Q', oP: '5Y', oS: 'n', oC: 'all', oI: 'T1', oA: 'prod', oT: 'mobile'}, {pM: 'a', pF: 'M', pP: 'All', pR: 'd30', pRm: '', pS: '1000'}, {gS: '578080', gA: '', gC: 'kr', gF: 'M', gP: '3Y', gV: 'g'});
 const st = {};
 // what this browser remembers for the industry set by indSet(): view, selection and loaded customs data
 function stLoad(){
@@ -890,20 +890,21 @@ function drawChart(id){
   const W = host.clientWidth, H = host.clientHeight; if (!W) return;
   const L = cfg.labels, n = L.length, hasLine = !!cfg.line, lines = cfg.lines || [];
   const ml = 54, mr = hasLine ? 50 : 12, mt = 22, mb = 26, iw = W - ml - mr, ih = H - mt - mb;
-  const sums = L.map((_,i) => cfg.stacks.reduce((a,s) => a + Math.max(0, s.v[i] || 0), 0));
+  const sums = L.map((_,i) => cfg.group ? Math.max(0, ...cfg.stacks.map(s => s.v[i] || 0)) : cfg.stacks.reduce((a,s) => a + Math.max(0, s.v[i] || 0), 0)); // group: bars side by side instead of stacked
   const negs = L.map((_,i) => cfg.stacks.reduce((a,s) => a + Math.min(0, s.v[i] || 0), 0));
   const lvals = lines.flatMap(l => l.v.filter(v => v !== null && isFinite(v)));
   const lo = cfg.noZero && lvals.length ? Math.min(...lvals) : Math.min(0, ...negs, ...lvals), hi = cfg.noZero && lvals.length ? Math.max(...lvals) : Math.max(0, ...sums, ...lvals); // noZero: index lines, axis need not start at 0
   // fixed top (Share % charts: 100%) unless something goes past it, e.g. a negative Rest of world
   const yt = cfg.yMax && lo >= 0 && hi <= cfg.yMax * 1.005 ? [0, .2, .4, .6, .8, 1].map(f => f * cfg.yMax) : niceTicks(lo, hi, H < 300 ? 4 : 5);
   const y0 = yt[0], y1 = yt[yt.length-1], Y = v => mt + ih - (v - y0) / (y1 - y0) * ih;
-  const bw = iw / n, X = i => ml + bw * i + bw / 2, barW = Math.max(1, Math.min(28, bw * .72));
+  const bw = iw / n, X = i => ml + bw * i + bw / 2, barW = Math.max(1, Math.min(cfg.group ? 40 : 28, bw * (cfg.group ? .8 : .72)));
   let s = '';
   yt.forEach(t => { s += `<line x1="${ml}" x2="${W-mr}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--line)" stroke-width="${t === 0 ? 1.2 : .6}"/><text x="${ml-8}" y="${Y(t)+4}" text-anchor="end">${esc(cfg.yFmt(t))}</text>`; });
   s += `<text x="${ml-8}" y="${mt-9}" text-anchor="end">${esc(cfg.yUnit)}</text>`;
   L.forEach((_,i) => {
     let up = 0, dn = 0;
-    cfg.stacks.forEach(sk => { const v = sk.v[i] || 0; if (!v) return;
+    cfg.stacks.forEach((sk, k) => { const v = sk.v[i] || 0; if (!v) return;
+      if (cfg.group){ const w = barW / cfg.stacks.length; s += `<rect x="${X(i)-barW/2+k*w}" y="${Math.min(Y(0),Y(v))}" width="${Math.max(.5,w-(w > 4 ? 1 : 0))}" height="${Math.max(.5,Math.abs(Y(0)-Y(v)))}" fill="${sk.color}"/>`; return; }
       const a = v >= 0 ? up : dn, b = a + v; if (v >= 0) up = b; else dn = b;
       s += `<rect x="${X(i)-barW/2}" y="${Math.min(Y(a),Y(b))}" width="${barW}" height="${Math.max(.5,Math.abs(Y(a)-Y(b)))}" fill="${sk.color}"/>`; });
   });
@@ -2773,7 +2774,7 @@ $('mfCoTable').addEventListener('keydown', e => { const tr = e.target.closest('t
 // kosis.kr blocks calls from web pages, so (like DART) the Update button runs .github/workflows/kosis.yml, which reads the
 // repository secret KOSIS_API_KEY, fetches the tables (scripts/fetch_kosis.py) and commits kosis.json of the industry.
 // Which of the tabs an industry has is in IND (ko).
-const KO_TABS = ['km','oo','ox','or','oa'], koPath = I => I.dir + 'kosis.json';
+const KO_TABS = ['km','kt','ki','oo','ox','or','oa'], koPath = I => I.dir + 'kosis.json';
 const KO_SRC = 'Statistics Korea (KOSIS)', KO_SRC_BK = 'Bank of Korea (Trade in knowledge services, via KOSIS)', KO_SRC_MF = 'Ministry of Food and Drug Safety (Cosmetics industry statistics, via KOSIS)';
 let KO = {data: null, err: ''};
 const OKEY = {box: 'okeyBox', k: 'kosis_key', ph: 'KOSIS Open API key', empty: 'Paste your KOSIS key first', done: 'KOSIS key saved in this browser',
@@ -2870,7 +2871,7 @@ const koQk = q => `${q.slice(-1)}Q${q.slice(2, 4)}`;                            
 const koYm = ym => `${ym.slice(0, 4)}-${ym.slice(4, 6)}`;
 const koN = (v, d = 0) => v === null || v === undefined || !isFinite(v) ? '–' : v.toLocaleString('en-US', {minimumFractionDigits: d, maximumFractionDigits: d});
 const koC = (v, d = 1) => v === null || v === undefined || !isFinite(v) ? null : {v, d};
-const koF = () => st.tab === 'ct' ? st.pF : ['ox','km'].includes(st.tab) ? st.oG : st.oF; // KOPIS uses these helpers too
+const koF = () => st.tab === 'ct' ? st.pF : ['ox','km','kt'].includes(st.tab) ? st.oG : st.oF; // KOPIS uses these helpers too
 const koPer = () => ({M: 'month', Q: 'quarter', Y: 'year'})[koF()];
 // group monthly (or quarterly) rows into the chosen frequency; how = 'sum' | 'avg'; returns [{lab, v[], n, part}] for the whole series
 function koGroup(keys, get, width, how, perYear){
@@ -2899,8 +2900,8 @@ function koTable(head, rows, lim, id = 'ko'){ // rows newest first
 const tdN = (v, d = 0) => ({t: koN(v, d)}), tdP = p => ({t: fmtP(p), c: cls(p)});
 const koNone = (msg, id = 'ko') => { noData(id + 'Fig', msg); $(id + 'Table').innerHTML = ''; $(id + 'More').hidden = true; $(id + 'Leg').innerHTML = ''; grids[id] = null; };
 function koHead(){
-  const D = KO.data, on = D && Object.keys(D.online || {}).pop(), cb = D && Object.keys(D.cb || {}).pop(), rs = D && Object.keys(D.retail || {}).pop(), mf = D && Object.keys((D.mfds || {}).prod || {}).pop(), bk = D && Object.keys(D.bok || {}).pop();
-  $('koStat').innerHTML = D ? `<span>Last updated ${kstUtc(D.updated)}</span><span>Data to <b>${st.tab === 'km' ? koQk(bk) : st.tab === 'ox' ? koQk(cb) : st.tab === 'oa' ? mf : koYm(st.tab === 'or' ? rs : on)}</b></span>`
+  const D = KO.data, on = D && Object.keys(D.online || {}).pop(), cb = D && Object.keys(D.cb || {}).pop(), rs = D && Object.keys(D.retail || {}).pop(), mf = D && Object.keys((D.mfds || {}).prod || {}).pop(), bk = D && Object.keys(D.bok || {}).pop(), ic = D && Object.keys(D.ict || {}).pop(), sv = D && Object.keys(D.svc || {}).pop();
+  $('koStat').innerHTML = D ? `<span>Last updated ${kstUtc(D.updated)}</span><span>Data to <b>${st.tab === 'km' ? koQk(bk) : st.tab === 'kt' ? (ic ? koQk(ic) : '–') : st.tab === 'ki' ? (sv ? koYm(sv) : '–') : st.tab === 'ox' ? koQk(cb) : st.tab === 'oa' ? mf : koYm(st.tab === 'or' ? rs : on)}</b></span>`
     : KO.err ? `<span style="color:var(--yoy)">Could not read KOSIS data (${esc(KO.err)}).</span>` : '<span>No KOSIS data yet. Add the KOSIS API key (API keys button), then press Update (takes 2–5 minutes).</span>';
   oupdView();
 }
@@ -2958,20 +2959,46 @@ function koCross(){
 }
 
 /* Trade of the industry's own content (music, games; Bank of Korea), quarterly */
-function koMusic(){
-  const B = KO.data.bok;
+const KO_TYPES = [['mobile', 'Mobile games'], ['online', 'Online (PC) games'], ['other', 'Other games'], ['total', 'All game software']];
+function koMusic(){ koTrade(KO.data.bok, `Exports and imports of the ${ind.bok.name} industry`, 'royalties and services, USD mn', ind.bok.file,
+  `Bank of Korea trade in knowledge services, content industry view: ${ind.bok.kr} (${ind.bok.name} industry). ${ind.bok.note}`); }
+function koTypes(){
+  const D = KO.data.ict || {}, B = {}, nm = KO_TYPES.find(x => x[0] === st.oT)[1];
+  Object.keys(D).forEach(q => { if (D[q][st.oT]) B[q] = D[q][st.oT]; });
+  koTrade(B, `Exports and imports: ${nm.toLowerCase()}`, 'software development and publishing, USD mn', 'game_' + st.oT,
+    'Bank of Korea trade in knowledge services, ICT industry view: 게임소프트웨어 개발 및 공급업, split into online (유선 온라인), mobile (모바일) and other games. It counts what Korean companies earn from and pay to other countries, by the industry of the company, so the total differs a little from the Game trade tab (content industry view). ');
+}
+// one industry's exports and imports: amounts as bars, year-on-year change of exports as a line
+function koTrade(B, title, sub, file, note){
+  if (!Object.keys(B).length){ $('koTtl').innerHTML = ''; $('koNote').textContent = ''; return koNone('No data yet. Press Update.'); }
   const all = koGroup(Object.keys(B), k => B[k], 2, 'sum', 4), S = all.slice(-koKeep()), labs = koLab(S);
   const ye = koYoY(all, p => p.v[0]), yi = koYoY(all, p => p.v[1]), bal = s => s.v[0] === null || s.v[1] === null ? null : s.v[0] - s.v[1];
-  $('koTtl').innerHTML = `<h2>Exports and imports of the ${ind.bok.name} industry per ${koPer()}</h2><span class="sub" style="margin:0">royalties and services, USD mn</span>`;
-  $('koLeg').innerHTML = '<span><i class="ln" style="background:var(--c1)"></i>Exports</span><span><i class="ln" style="background:var(--c2)"></i>Imports</span>';
-  chart('koFig', {labels: labs, stacks: [], lines: [{color: 'var(--c1)', v: S.map(s => s.v[0]), w: 2.2}, {color: 'var(--c2)', v: S.map(s => s.v[1])}], yUnit: 'USD mn', yFmt: t => t.toLocaleString('en-US', {maximumFractionDigits: 1}),
+  $('koTtl').innerHTML = `<h2>${esc(title)} per ${koPer()}</h2><span class="sub" style="margin:0">${esc(sub)}</span>`;
+  $('koLeg').innerHTML = '<span><i style="background:var(--c1)"></i>Exports</span><span><i style="background:var(--c2)"></i>Imports</span><span><i class="ln" style="background:var(--yoy)"></i>Exports YoY</span>';
+  chart('koFig', {labels: labs, group: true, stacks: [{color: 'var(--c1)', v: S.map(s => s.v[0])}, {color: 'var(--c2)', v: S.map(s => s.v[1])}], line: {color: 'var(--yoy)', v: S.map(s => ye.get(s.lab) ?? null), unit: 'YoY'},
+    yUnit: 'USD mn', yFmt: t => t.toLocaleString('en-US', {maximumFractionDigits: 1}),
     tipRows: j => [`Exports: ${koN(S[j].v[0], 1)} (YoY ${fmtP(ye.get(S[j].lab))})`, `Imports: ${koN(S[j].v[1], 1)} (YoY ${fmtP(yi.get(S[j].lab))})`, `Balance: ${koN(bal(S[j]), 1)}`]});
   koTable([[{Q: 'Quarter', Y: 'Year'}[koF()]], ['Exports', 'USD mn'], ['YoY', 'exports'], ['Imports', 'USD mn'], ['YoY', 'imports'], ['Balance', 'USD mn']],
     S.map((s, j) => [labs[j], tdN(s.v[0], 1), tdP(ye.get(s.lab)), tdN(s.v[1], 1), tdP(yi.get(s.lab)), tdN(bal(s), 1)]).reverse());
-  grids.ko = {src: KO_SRC_BK, file: `KOSIS_${ind.bok.file}_trade_${koF() === 'Y' ? 'annual' : 'quarterly'}`, head: [koF() === 'Y' ? 'Year' : 'Quarter', 'Exports (USD mn)', 'YoY % (exports)', 'Imports (USD mn)', 'YoY % (imports)', 'Balance (USD mn)'],
+  grids.ko = {src: KO_SRC_BK, file: `KOSIS_${file}_trade_${koF() === 'Y' ? 'annual' : 'quarterly'}`, head: [koF() === 'Y' ? 'Year' : 'Quarter', 'Exports (USD mn)', 'YoY % (exports)', 'Imports (USD mn)', 'YoY % (imports)', 'Balance (USD mn)'],
     rows: S.map((s, j) => [labs[j], koC(s.v[0]), pctCell(ye.get(s.lab) ?? null), koC(s.v[1]), pctCell(yi.get(s.lab) ?? null), koC(bal(s))])};
-  $('koNote').textContent = `Bank of Korea trade in knowledge services, content industry view: ${ind.bok.kr} (${ind.bok.name} industry). ${ind.bok.note}`
-    + 'Quarterly values from 2010, published twice a year (first half in September, full year in March); the last two years are provisional. * = period to date.';
+  $('koNote').textContent = note + 'Quarterly values from 2010, published twice a year (first half in September, full year in March); the last two years are provisional. * = period to date.';
+}
+/* Index of services production: game software publishing (2020 = 100) */
+function koGameIdx(){
+  const R = KO.data.svc || {}, it = {T1: 0, T2: 1, T3: 2}[st.oI], keys = Object.keys(R).filter(k => R[k][it] !== null);
+  if (!keys.length){ $('koTtl').innerHTML = ''; $('koNote').textContent = ''; return koNone('No data yet. Press Update.'); }
+  const all = koGroup(keys, k => [R[k][it]], 1, 'avg', 12), S = all.slice(-koKeep()), yy = koYoY(all, p => p.v[0]), labs = koLab(S);
+  const nm = {T1: 'value (current prices)', T2: 'volume (constant prices)', T3: 'volume, seasonally adjusted'}[st.oI];
+  $('koTtl').innerHTML = `<h2>Game software production index</h2><span class="sub" style="margin:0">2020 = 100 · ${nm}${koF() === 'M' ? '' : ` · average per ${koPer()}`}</span>`;
+  $('koLeg').innerHTML = '<span><i style="background:var(--c1)"></i>Index</span><span><i class="ln" style="background:var(--yoy)"></i>YoY</span>';
+  chart('koFig', {labels: labs, stacks: [{color: 'var(--c1)', v: S.map(s => s.v[0])}], line: {color: 'var(--yoy)', v: S.map(s => yy.get(s.lab) ?? null), unit: 'YoY'}, yUnit: '2020=100', yFmt: t => t.toFixed(0),
+    tipRows: j => [`Index: ${koN(S[j].v[0], 1)}`, `YoY ${fmtP(yy.get(S[j].lab))}`]});
+  const head = [[{M: 'Month', Q: 'Quarter', Y: 'Year'}[koF()]], ['Index', '2020=100'], ['YoY']];
+  koTable(head, S.map((s, j) => [labs[j], tdN(s.v[0], 1), tdP(yy.get(s.lab))]).reverse());
+  grids.ko = {src: KO_SRC, file: `KOSIS_game_software_index_${st.oI === 'T1' ? 'value' : st.oI === 'T2' ? 'volume' : 'volume_sa'}_${{M: 'monthly', Q: 'quarterly', Y: 'annual'}[koF()]}`,
+    head: [head[0][0], 'Index (2020=100)', 'YoY %'], rows: S.map(s => [s.lab + (s.part ? '*' : ''), koC(s.v[0]), pctCell(yy.get(s.lab) ?? null)])};
+  $('koNote').textContent = 'Index of services production (서비스업생산지수, 2020 = 100) for game software development and publishing (게임 소프트웨어 개발 및 공급업), from Statistics Korea\'s monthly survey of the sales of Korean game companies, published about a month later. Value = current prices; volume = after removing price changes. It covers the whole industry, not single companies. * = period to date.';
 }
 
 /* Retail sales index (2020 = 100): cosmetics vs all retail */
@@ -3043,19 +3070,19 @@ function koAnnual(){
 function renderKo(){
   koHead();
   const t = st.tab;
-  $('koBarA').hidden = t !== 'oa'; $('koBarC').hidden = !(t === 'or' || (t === 'ox' && ind.ox.df));
-  document.querySelector('.seg[data-s="oC"]').hidden = t !== 'ox'; document.querySelector('.seg[data-s="oI"]').hidden = t !== 'or';
-  document.querySelector('#koBarF .seg').hidden = t === 'oa'; document.querySelector('.seg[data-s="oP"]').hidden = t === 'oa'; document.querySelector('.seg[data-s="oS"]').hidden = t === 'or' || t === 'km';
+  $('koBarA').hidden = t !== 'oa'; $('koBarC').hidden = !(t === 'or' || t === 'ki' || t === 'kt' || (t === 'ox' && ind.ox.df));
+  document.querySelector('.seg[data-s="oC"]').hidden = t !== 'ox'; document.querySelector('.seg[data-s="oI"]').hidden = t !== 'or' && t !== 'ki'; document.querySelector('.seg[data-s="oT"]').hidden = t !== 'kt';
+  document.querySelector('#koBarF .seg').hidden = t === 'oa'; document.querySelector('.seg[data-s="oP"]').hidden = t === 'oa'; document.querySelector('.seg[data-s="oS"]').hidden = ['or','km','kt','ki'].includes(t);
   koSeg('oA', [['prod', 'Production by type'], ['top', 'Top 10 companies'], ['firms', 'Registered firms']]);
   koSeg('oC', [['all', 'All channels'], ['df', 'Duty-free shops'], ['ex', 'Excluding duty-free']]);
-  koSeg('oI', [['T1', 'Value'], ['T2', 'Volume'], ['T3', 'Volume, seasonally adj.']]);
-  const fs = document.querySelector('#koBarF .seg'); const qt = t === 'ox' || t === 'km'; fs.dataset.s = qt ? 'oG' : 'oF'; // quarterly sources keep their own setting
+  koSeg('oI', [['T1', 'Value'], ['T2', 'Volume'], ['T3', 'Volume, seasonally adj.']]); koSeg('oT', KO_TYPES);
+  const fs = document.querySelector('#koBarF .seg'); const qt = t === 'ox' || t === 'km' || t === 'kt'; fs.dataset.s = qt ? 'oG' : 'oF'; // quarterly sources keep their own setting
   koSeg(fs.dataset.s, qt ? [['Q', 'Quarterly'], ['Y', 'Annual']] : [['M', 'Monthly'], ['Q', 'Quarterly'], ['Y', 'Annual']]);
   koSeg('oP', [['3Y', '3Y'], ['5Y', '5Y'], ['10Y', '10Y'], ['All', 'All']]);
   koSeg('oS', [['n', 'Value'], ['p', 'Share %']]);
-  $('koSrc').textContent = 'Source: ' + (t === 'oa' ? KO_SRC_MF : t === 'km' ? KO_SRC_BK : KO_SRC);
+  $('koSrc').textContent = 'Source: ' + (t === 'oa' ? KO_SRC_MF : t === 'km' || t === 'kt' ? KO_SRC_BK : KO_SRC);
   if (!KO.data){ $('koTtl').innerHTML = ''; $('koNote').textContent = ''; return koNone(KO.err ? 'Could not read the KOSIS data file.' : 'No data yet — press Update.'); }
-  if (t === 'km') koMusic(); else if (t === 'oo') koOnline(); else if (t === 'ox') koCross(); else if (t === 'or') koRetail(); else koAnnual();
+  if (t === 'km') koMusic(); else if (t === 'kt') koTypes(); else if (t === 'ki') koGameIdx(); else if (t === 'oo') koOnline(); else if (t === 'ox') koCross(); else if (t === 'or') koRetail(); else koAnnual();
   const g = grids.ko; if (g && g.rows.length) g.file += `_${String(g.rows[0][0]).replace('*', '')}_to_${String(g.rows[g.rows.length - 1][0]).replace('*', '')}`; // file name says the period in it
 }
 $('koMore').onclick = () => { st.more = !st.more; renderKo(); };

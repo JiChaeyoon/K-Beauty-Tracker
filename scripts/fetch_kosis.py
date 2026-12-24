@@ -97,7 +97,7 @@ def kgame(y):
     """svc {month: [current, constant, seasonally adjusted]}; ict {quarter: {total|online|mobile|other: [exports, imports]}}"""
     svc, itm = {}, ['T1', 'T2', 'T3']
     for r in data('101', 'DT_1KC2020', ' '.join(itm), 'M', '200001', f'{y}12', objL1='J5821'):
-        svc.setdefault(f"{r['PRD_DE'][:4]}-{r['PRD_DE'][4:6]}", [None] * 3)[itm.index(r['ITM_ID'])] = num(r['DT'])
+        svc.setdefault(r['PRD_DE'][:6], [None] * 3)[itm.index(r['ITM_ID'])] = num(r['DT'])
     ict, flow, kind = {}, ['0200', '0300'], {'ISE1220': 'total', 'ISE1221': 'online', 'ISE1222': 'mobile', 'ISE1223': 'other'}
     for r in data('301', 'DT_304Y105', 'ALL', 'Q', '201001', f'{y}04', objL1='ALL', objL2=' '.join('13102836575ACC_ITEM.' + k for k in kind)):
         if r['C1'][-4:] in flow:
