@@ -404,7 +404,7 @@ def build(name, code, stock):
     segs = add_segments(P, facts)
     # SG&A detail and product / domestic-export / channel revenue from the report documents
     if not RAW_IN and docs.ensure(DOCS, [e['rcept_no'] for e in rep.values()], API, KEY): DIRTY.append(name)
-    segs += docs.add(P, rep, DOCS)
+    segs += docs.add(P, rep, DOCS, segs)
     # balance sheet: balance at each period end. cash flow: reports are cumulative, so a quarter = this report minus the previous one
     for y in years:
         cum = {k: rep[(y, k)]['cf'] for k in '123A' if (y, k) in rep}

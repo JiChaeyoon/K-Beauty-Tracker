@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>K-Tracker</title>
-<script>try{var t=localStorage.getItem('ch_theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<title>K-Beauty Tracker</title>
+<script>try{var t=localStorage.getItem('ch_theme');if(t)document.documentElement.dataset.theme=t;document.documentElement.dataset.ind=location.hash==='#kpop'||location.hash==='#kbeauty'?location.hash.slice(1):localStorage.getItem('ch_ind')==='kpop'?'kpop':'kbeauty';}catch(e){}</script>
 <style>
 :root{--bg:#0d1117;--card:#0d1117;--card2:#151b23;--ink:#f0f6fc;--mute:#9198a1;--line:#3d444d;--acc:#86a8e7;--navy:#2c4c8f;--yoy:#d29922;--pos:#3fb950;--neg:#f85149;--tipbg:#010409;--hl:rgba(84,120,198,.2);--pop:#151b23;--track:#262c36;--knob:#656c76;--tab:#5478c6;--errbg:#2a1414;--errline:#5b2620;--warnbg:#2a2112;--warnline:#5a4520;--c1:#0576ff;--c2:#f0883e;--c3:#3fb950;--c4:#975bf1;--c5:#2aa5a9;--c6:#eb3342;--c7:#d29922;--c8:#6e7a88;color-scheme:dark}
 :root[data-theme=light]{--bg:#fff;--card:#fff;--card2:#f6f8fa;--ink:#1f2328;--mute:#59636e;--line:#d1d9e0;--acc:#1f3a6e;--navy:#1f3a6e;--yoy:#9a6700;--pos:#1a7f37;--neg:#d1242f;--tipbg:#1f2328;--hl:rgba(31,58,110,.08);--pop:#fff;--track:#e6eaef;--knob:#818b98;--tab:#1f3a6e;--errbg:#fef3f2;--errline:#fecdca;--warnbg:#fffaeb;--warnline:#fedf89;--c1:#006edb;--c2:#eb670f;--c3:#30a147;--c4:#894ceb;--c5:#179b9b;--c6:#df0c24;--c7:#b88700;--c8:#808fa3;color-scheme:light}
@@ -188,15 +188,25 @@ tbody tr:hover td{background:var(--hl)}
 @font-face{font-family:"Mona Sans";src:url(fonts/mona-sans.woff2) format("woff2");font-weight:200 900;font-display:swap}
 body{font-family:"Mona Sans","Segoe UI","Malgun Gothic",sans-serif}
 table,.big,.kch,.kstat,.ishead,svg text,.tip,.stat{font-variant-numeric:tabular-nums;font-kerning:none} /* Mona Sans kerning hides the decimal point in e.g. 1.7 */
-header{background:var(--card2);border-bottom:1px solid var(--line)}
-header .wrap{flex-wrap:wrap;gap:0 12px;padding-top:0;padding-bottom:0}
-h1{font-size:18px;font-weight:600;padding:16px 0 8px;white-space:nowrap}
-.inds{margin:8px auto 0 8px}.inds button{padding:5px 14px}.secs.none{padding-bottom:10px}
+/* each industry has its own colour: K-Beauty navy (the values in :root), K-Pop magenta. The top bar is a solid field of it. */
+:root{--bar:#1f3a6e}
+:root[data-ind=kpop]{--bar:#99286e;--navy:#99286e;--tab:#db61a2;--acc:#f08bc0;--hl:rgba(219,97,162,.18)}
+:root[data-theme=light][data-ind=kpop]{--tab:#99286e;--acc:#99286e;--hl:rgba(153,40,110,.08)}
+.top{background:var(--bar);color:#fff;position:sticky;top:0;z-index:25}
+.top .wrap{gap:0 20px;padding-top:0;padding-bottom:0;min-height:52px}
+h1{font-size:20px;font-weight:700;margin:0;white-space:nowrap}
+.inds{display:flex;gap:2px;padding:3px;margin-right:auto;border-radius:8px;background:rgba(0,0,0,.28)}
+.inds button{border:0;border-radius:6px;background:none;color:#fff;font:inherit;padding:4px 14px;cursor:pointer;white-space:nowrap}
+.inds button:hover{background:rgba(255,255,255,.14)}
+.inds button.on{background:#fff;color:var(--bar);font-weight:700}
 .htools{display:flex;gap:8px}
-.iconbtn{margin:0;font-size:13px;padding:6px 11px;border-radius:6px;background:var(--card);color:var(--ink)}
-.iconbtn:hover,.iconbtn[aria-expanded=true]{border-color:var(--acc)}
-.secs{flex:1 0 100%;margin:0 0 -1px;gap:4px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
-.secs button,.secs button.on{flex:none;white-space:nowrap;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--ink);font-size:14px;font-weight:400;padding:7px 12px 12px}
+.iconbtn{margin:0;font-size:13px;padding:5px 11px;border-radius:6px;background:none;color:#fff;border-color:rgba(255,255,255,.45)}
+.iconbtn:hover,.iconbtn[aria-expanded=true]{border-color:#fff;background:rgba(255,255,255,.14)}
+.keys,.sugg{scroll-margin-top:64px}
+.top button:focus-visible{outline:2px solid #fff;outline-offset:1px}
+.secbar{background:var(--card2);border-bottom:1px solid var(--line)}
+.secs{margin:0 0 -1px;gap:4px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.secs button,.secs button.on{flex:none;white-space:nowrap;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:var(--ink);font-size:14px;font-weight:400;padding:11px 12px 10px}
 .secs button.on{font-weight:600;border-bottom-color:var(--tab)}
 main{padding-top:14px}
 nav{border:0;gap:4px;margin:0 0 14px}
@@ -225,16 +235,18 @@ thead th,#isTable th:first-child,#raTable th:first-child,#mfCoTable th{backgroun
 .card h2.tttl{font-size:17px;margin:18px 0 0}
 .ishead,.kq{margin-top:18px}.ishead .big,.kq .big{font-size:30px;font-weight:600}
 @media(max-width:1000px){.keys{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:600px){h1{font-size:18px;flex:1 1 auto}.inds{order:1;flex:1 0 100%;margin:4px 0 6px;flex-wrap:nowrap}.secs{order:2}.inds button{flex:1 1 0}.keys>.kf>.kl{width:100%}.secs button,.secs button.on{font-size:14px;padding:7px 12px 11px}}
+@media(max-width:600px){h1{font-size:18px;flex:1 1 auto}.top .wrap{flex-wrap:wrap;padding-top:8px;padding-bottom:8px;gap:8px}.inds{order:1;flex:1 0 100%}.inds button{flex:1 1 0}.keys>.kf>.kl{width:100%}.secs button,.secs button.on{font-size:14px;padding:7px 12px 11px}}
 </style>
 </head>
 <body>
-<header><div class="wrap">
-  <h1>K-Tracker</h1>
-  <div class="seg inds" id="inds" role="group" aria-label="Industry"></div>
+<header class="top"><div class="wrap">
+  <h1 id="indTtl">K-Beauty Tracker</h1>
+  <div class="inds" id="inds" role="group" aria-label="Industry"></div>
   <div class="htools"><button class="iconbtn" id="keysBtn" type="button" aria-expanded="false" aria-controls="keysCard">API keys</button><button class="iconbtn" id="themeBtn" type="button">Light</button></div>
-  <div class="secs" id="secs"><button type="button" data-sec="trade">Exports / Imports</button><button type="button" data-sec="search">Google Search</button><button type="button" data-sec="dart">DART</button><button type="button" data-sec="krx">Stocks</button><button type="button" data-sec="mfds">MFDS</button><button type="button" data-sec="kosis">KOSIS</button></div>
 </div></header>
+<div class="secbar"><div class="wrap">
+  <div class="secs" id="secs"><button type="button" data-sec="krx">Stocks</button><button type="button" data-sec="dart">DART</button><button type="button" data-sec="trade">Exports / Imports</button><button type="button" data-sec="search">Google Search</button><button type="button" data-sec="mfds">MFDS</button><button type="button" data-sec="kosis">KOSIS</button></div>
+</div></div>
 
 <main class="wrap">
   <section class="card keys" id="keysCard" hidden>
@@ -246,13 +258,13 @@ thead th,#isTable th:first-child,#raTable th:first-child,#mfCoTable th{backgroun
     <div class="khelp" id="tokHelp" hidden>The GitHub token lets this page update Google Trends, DART and KOSIS (the DART and KOSIS keys are saved, encrypted, as GitHub secrets) and share loaded customs data with other PCs. <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Create a token</a>: Repository access → Only select repositories → this repository; Permissions → Actions: Read and write, Contents: Read and write, and Secrets: Read and write (for the DART and KOSIS keys). Then paste it above. GitHub shows the token only once; if you lost it, open the token on GitHub and press Regenerate token.</div>
   </section>
   <nav id="tabs">
-    <button data-tab="trend" data-sec="trade" class="on" type="button">Trend</button>
+    <button data-tab="kp" data-sec="krx" class="on" type="button">Price</button><button data-tab="kf" data-sec="krx" type="button">Performance</button><button data-tab="ks" data-sec="krx" type="button">Snapshot</button>
+    <button data-tab="trend" data-sec="trade" type="button">Trend</button>
     <button data-tab="compare" data-sec="trade" type="button">Compare</button>
     <button data-tab="data" data-sec="trade" type="button">Table</button>
     <button data-tab="gt" data-sec="search" type="button">Search interest</button>
     <button data-tab="sx" data-sec="search" type="button">Search vs exports</button>
     <button data-tab="is" data-sec="dart" type="button">Income statement</button><button data-tab="bs" data-sec="dart" type="button">Balance sheet</button><button data-tab="cf" data-sec="dart" type="button">Cash flow</button><button data-tab="ra" data-sec="dart" type="button">Ratios</button>
-    <button data-tab="kp" data-sec="krx" type="button">Price</button><button data-tab="kf" data-sec="krx" type="button">Performance</button><button data-tab="ks" data-sec="krx" type="button">Snapshot</button>
     <button data-tab="mn" data-sec="mfds" type="button">New registrations</button><button data-tab="ml" data-sec="mfds" type="button">Functional launches</button><button data-tab="mc" data-sec="mfds" type="button">By company</button>
     <button data-tab="oo" data-sec="kosis" type="button">Online sales</button><button data-tab="ox" data-sec="kosis" type="button">Cross-border online</button><button data-tab="or" data-sec="kosis" type="button">Retail sales</button><button data-tab="oa" data-sec="kosis" type="button">Industry (annual)</button>
   </nav>
@@ -512,11 +524,6 @@ thead th,#isTable th:first-child,#raTable th:first-child,#mfCoTable th{backgroun
       </div>
     </div>
   </section>
-  <section id="v-soon" class="card" hidden>
-    <h2 id="soonTtl"></h2>
-    <div class="sub" id="soonSub"></div>
-    <div class="scroll"><table id="soonTable"></table></div>
-  </section>
   <section id="v-ko" hidden>
     <div class="card">
       <div class="run" id="koRun" hidden></div>
@@ -548,9 +555,9 @@ const EP_WORLD   = 'https://apis.data.go.kr/1220000/Itemtrade/getItemtradeList';
 const CONCURRENCY = 4;
 /* ---------- industries ---------- */
 // One entry per industry in the switch at the top. Everything that differs between industries is here; the tabs
-// themselves are shared. Data files are in `dir`, and what the browser remembers is kept apart by K() below.
+// themselves are shared. `hash` is the industry's own address (…/#kpop) and `file` starts its Excel file names. Data files are in `dir`, and what the browser remembers is kept apart by K() below.
 const IND = [
-  {id: 'beauty', name: 'K-Beauty', dir: 'data/', secs: ['trade','search','dart','krx','mfds','kosis'],
+  {id: 'beauty', hash: 'kbeauty', name: 'K-Beauty', file: '', dir: 'data/', secs: ['trade','search','dart','krx','mfds','kosis'],
     hs: [
   {g:'Cosmetics & perfume (3303–3304)', items:[
     ['3304','Cosmetics (total)'],['330410','Lip makeup',1],['330420','Eye makeup',1],['330430','Nail',1],['330491','Powder',1],['330499','Skincare & other',1],
@@ -566,7 +573,7 @@ const IND = [
   {k: 'Cosmax', code: '192820', mkt: 'KOSPI'}, {k: 'Kolmar Korea', code: '161890', mkt: 'KOSPI'}, {k: 'Cosmecca Korea', code: '241710', mkt: 'KOSDAQ'}],
     gt: [['K-beauty brands','medicube'],['K-beauty','k-beauty'],['K-culture','korean drama']], mom: ['K-beauty brands'], momName: 'brand',
     sx: [['kb','K-beauty search'],['kc','K-culture index']], sxPanel: 'K-beauty', sxHint: 'Cosmetics 3304'},
-  {id: 'kpop', name: 'K-Pop', dir: 'data/kpop/', secs: ['trade','search','dart','krx'],
+  {id: 'kpop', hash: 'kpop', name: 'K-Pop', file: 'KPop_', dir: 'data/kpop/', secs: ['trade','search','dart','krx'],
     hs: [{g: 'Albums (8523)', items: [['8523491040','Albums (CD)'],['8523491030','Music video discs (DVD, Blu-ray)'],['8523802030','Vinyl & other audio']]}],
     // Korean album export markets, first half of 2026 rank (Korea Customs Service / press)
     cnTop: [['US','United States',1],['CN','China',2],['JP','Japan',3],['DE','Germany',4],['TW','Taiwan',5],['HK','Hong Kong',6],['NL','Netherlands',7],['GB','United Kingdom',8],['FR','France',9],['PL','Poland',10]],
@@ -574,10 +581,7 @@ const IND = [
     view: {hs: '8523491040', cpickHs: '8523491040', dpickHs: '8523491040', isC: 'HYBE', kC: '352820', gtP: 'Boy groups', gtG: 'Worldwide', sxC: 'ALL', sxK: 'kp', sxH: '8523491040'},
     cos: [{k: 'HYBE', code: '352820', mkt: 'KOSPI'}, {k: 'SM Entertainment', code: '041510', mkt: 'KOSDAQ'}, {k: 'JYP Entertainment', code: '035900', mkt: 'KOSDAQ'}, {k: 'YG Entertainment', code: '122870', mkt: 'KOSDAQ'}],
     gt: [['Boy groups','bts'],['Girl groups','blackpink'],['K-pop','k-pop']], mom: ['Boy groups','Girl groups'], momName: 'group',
-    sx: [['kp','K-pop search']], sxPanel: 'K-pop', sxHint: 'Albums 8523491040'},
-  {id: 'kgame', name: 'K-Game', dir: 'data/kgame/', secs: [], hs: [], cnTop: [], cnTopName: '', sel: {hs: [], cn: []}, view: {tab: 'soon'}, cos: [], gt: [], mom: [], momName: '', sx: [], sxPanel: '', sxHint: '',
-    soon: [['DART', 'Income statement, balance sheet, cash flow and ratios: Krafton, Netmarble, NCSoft and others', 'DART (FSS)'], ['Stocks', 'Share price, performance and valuation of the same companies', 'Financial Services Commission (data.go.kr)'],
-      ['App Store rank', 'Top-grossing game rank by country, collected daily (Apple gives today\'s rank only, no revenue)', 'Apple'], ['Steam players', 'Players online now for Korean games, collected daily (Steam gives the current number only)', 'Steam']]}];
+    sx: [['kp','K-pop search']], sxPanel: 'K-pop', sxHint: 'Albums 8523491040'}];
 const CN_REST = [['AU','Australia'],['BR','Brazil'],['DE','Germany'],['IN','India'],['ID','Indonesia'],['IT','Italy'],['KZ','Kazakhstan'],['KG','Kyrgyzstan'],['MY','Malaysia'],['MX','Mexico'],['MN','Mongolia'],['NL','Netherlands'],['PH','Philippines'],['SA','Saudi Arabia'],['SG','Singapore'],['ES','Spain'],['TH','Thailand'],['TR','Türkiye']];
 let ind = IND[0], HS_CAT, CN_TOP, CN_OTHER, CN_ALL, KX_COS, GT_PANELS, SX_K;
 const K = k => ind.id === 'beauty' ? k : `${k}_${ind.id}`; // localStorage key of this industry (K-Beauty keeps the original names)
@@ -603,7 +607,7 @@ const store = {
 /* ---------- state ---------- */
 let sel, custom, cache; // cache: {from, to, months:[...], s:{'hs|cn':[[exp k$],[imp k$]]}, names:{hs:name}, at}
 let M = [];
-const ST_DEF = Object.assign({tab:'trend', flow:'exp', cn:'ALL', hs:'3304', per:'3Y', freq:'M', unit:'mn', cby:'cn', cmode:'amt', cpickHs:'3304', cpickCn:'ALL', metric:'exp', dby:'hs', dpickCn:'ALL', dpickHs:'3304', order:'desc', isC:'Amorepacific', isF:'Q', isP:'All', isK:'rev', bsK:'b_assets', cfK:'c_cfo', isV:'S', isN:'en', raC:'cmp', raK:'roe', raF:'Q', raP:'All'},
+const ST_DEF = Object.assign({tab:'kp', flow:'exp', cn:'ALL', hs:'3304', per:'3Y', freq:'M', unit:'mn', cby:'cn', cmode:'amt', cpickHs:'3304', cpickCn:'ALL', metric:'exp', dby:'hs', dpickCn:'ALL', dpickHs:'3304', order:'desc', isC:'Amorepacific', isF:'Q', isP:'All', isK:'rev', bsK:'b_assets', cfK:'c_cfo', isV:'S', isN:'en', raC:'cmp', raK:'roe', raF:'Q', raP:'All'},
   {gtP:'K-beauty brands', gtG:'US', gtR:'month', gtN:'All', gtS:'raw', gtM:'y', sxC:'US', sxK:'kb', sxH:'3304', sxP:'All'},
   {kC: '090430', kV: 'P', kI: 'D', kR: '1Y', kU: 'kr', kFR: '1Y', kSort: ''},
   {mV: 'claim', mF: 'Q', mP: '10Y', mS: 'n'}, {oF: 'M', oG: 'Q', oP: '5Y', oS: 'n', oC: 'all', oI: 'T1', oA: 'prod'});
@@ -622,7 +626,8 @@ function stLoad(){
   cache = store.json(K('ch2_cache'), null);
   if (!cache || !cache.s) cache = {from: '', to: '', months: [], s: {}, names: {}, at: 0};
 }
-indSet(store.get('ch_ind')); stLoad();
+const hashInd = () => IND.find(x => '#' + x.hash === location.hash);
+indSet((hashInd() || {}).id || store.get('ch_ind')); stLoad();
 const saveSel = () => { store.set(K('ch2_sel'), JSON.stringify(sel)); store.set(K('ch2_custom'), JSON.stringify(custom)); };
 const saveView = () => { const {more, ...v} = st; store.set(K('ch2_view'), JSON.stringify(v)); };
 
@@ -917,7 +922,7 @@ document.querySelectorAll('[data-xlsx]').forEach(b => b.onclick = () => {
   const g = grids[b.dataset.xlsx]; if (!g) return toast('Nothing to download yet');
   const blob = buildXlsx(exportRows(g), [12]);
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-  a.download = (g.file ? `${g.file}.xlsx` : `Customs_${g.name}_${(g.span || [M[0], M[M.length-1]]).join('_')}.xlsx`).replace(/[^\w.-]+/g, '_');
+  a.download = ind.file + (g.file ? `${g.file}.xlsx` : `Customs_${g.name}_${(g.span || [M[0], M[M.length-1]]).join('_')}.xlsx`).replace(/[^\w.-]+/g, '_');
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 });
 
@@ -1818,7 +1823,7 @@ function renderIs(){
   $('isNote').textContent = fullV ? `${co.name}: every line as the company filed it with DART, in the order of its latest report; lines only older reports have are slotted in where they were. Signs are as filed (some companies show outflows as positive numbers). ${st.tab === 'cf' ? 'Quarters = this report minus the previous one (reports are cumulative). ' : st.tab === 'is' ? 'Q4 = full year minus 9-month cumulative. ' : ''}${common} English names come from the standard account codes; lines without a standard code keep the Korean name. Hover a name to see the other language.`
     : st.tab === 'bs' ? `${co.name}: balances at each period end. ${common} Totals come from DART's standard accounts; receivables, payables, financial assets and borrowings are grouped by account name because companies label them differently (borrowings = loans and bonds, or "financial liabilities" where a company reports only that; leases shown separately). Negative net debt means net cash.`
     : st.tab === 'cf' ? `${co.name}: quarterly reports give cash flows from the start of the year, so a quarter = this report minus the previous one. Outflows (capex, dividends) are negative. ${common} Depreciation & amortisation is shown only where the company lists it on the cash flow statement.`
-    : `${co.name}: statements from ${isLab(all[0])}${firstSeg ? `; segment / region lines from ${isLab(firstSeg)}` : ''}. Q4 = full year minus 9-month cumulative. ${common} Segment and region lines come from the XBRL notes, which DART has in machine-readable form only for recent reports; they are shown only for periods where the parts add up to total revenue (some companies report them before intercompany eliminations, so they are left out). Product, domestic / export, channel and SG&A detail lines are read from the tables in each report's text (business section and notes) and are used only when the table's total equals revenue / SG&A in the same report; quarters there = year-to-date minus the previous report. SG&A lines are grouped into the same items for every company.`;
+    : `${co.name}: statements from ${isLab(all[0])}${firstSeg ? `; segment / region lines from ${isLab(firstSeg)}` : ''}. Q4 = full year minus 9-month cumulative. ${common} Segment and region lines come from the XBRL notes for recent reports and from the segment note tables in each report's text for older ones; they are shown only for periods where the parts add up to total revenue (where a company reports segments before intercompany eliminations, the elimination is its own line, Consolidation adjustment). Segment operating profit is shown only when it adds up to operating profit. Product, domestic / export, channel and SG&A detail lines are read from the tables in each report's text (business section and notes) and are used only when the table's total equals revenue / SG&A in the same report; quarters there = year-to-date minus the previous report. SG&A lines are grouped into the same items for every company.`;
 }
 $('isTable').addEventListener('click', e => { const tr = e.target.closest('tr.it'); if (!tr) return; st[stmt().sk + (st.isV === 'F' ? 'F' : '')] = tr.dataset.k; saveView(); renderIs(); });
 $('isTable').addEventListener('keydown', e => { const tr = e.target.closest('tr.it'); if (tr && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); tr.click(); } });
@@ -2879,19 +2884,18 @@ function qOpen(on){ $('qCard').classList.toggle('open', on); $('qEdit').textCont
 $('qEdit').onclick = () => qOpen(!$('qCard').classList.contains('open'));
 function applyTheme(){ $('themeBtn').textContent = document.documentElement.dataset.theme === 'light' ? 'Dark' : 'Light'; }
 $('themeBtn').onclick = () => { const r = document.documentElement; r.dataset.theme = r.dataset.theme === 'light' ? 'dark' : 'light'; store.set('ch_theme', r.dataset.theme); applyTheme(); Object.keys(charts).forEach(drawChart); if (KX_TABS.includes(st.tab)) renderKx(); };
-const secOf = t => ['gt','sx'].includes(t) ? 'search' : DTABS.includes(t) ? 'dart' : KX_TABS.includes(t) ? 'krx' : MF_TABS.includes(t) ? 'mfds' : KO_TABS.includes(t) ? 'kosis' : t === 'soon' ? 'soon' : 'trade';
+const secOf = t => ['gt','sx'].includes(t) ? 'search' : DTABS.includes(t) ? 'dart' : KX_TABS.includes(t) ? 'krx' : MF_TABS.includes(t) ? 'mfds' : KO_TABS.includes(t) ? 'kosis' : 'trade';
 $('tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; st.tab = b.dataset.tab; st['last_' + secOf(st.tab)] = st.tab; saveView(); render(); };
 $('secs').onclick = e => { const b = e.target.closest('button'); if (!b) return; const sec = b.dataset.sec; if (secOf(st.tab) === sec) return;
   st.tab = st['last_' + sec] || (sec === 'search' ? 'gt' : sec === 'dart' ? 'is' : sec === 'krx' ? 'kp' : sec === 'mfds' ? 'mn' : sec === 'kosis' ? 'oo' : 'trend'); saveView(); render(); };
 function render(){
   const sec = secOf(st.tab);
-  $('secs').classList.toggle('none', !ind.secs.length);
   $('inds').innerHTML = segHtml(IND.map(x => [x.id, x.name]), ind.id);
+  document.title = $('indTtl').textContent = `${ind.name} Tracker`; document.documentElement.dataset.ind = ind.hash;
   document.querySelectorAll('#secs button').forEach(b => { b.classList.toggle('on', b.dataset.sec === sec); b.hidden = !ind.secs.includes(b.dataset.sec); });
   document.querySelectorAll('#tabs button').forEach(b => { b.classList.toggle('on', b.dataset.tab === st.tab); b.hidden = b.dataset.sec !== sec; });
   ['trend','compare','data','gt','sx'].forEach(t => $('v-' + t).hidden = t !== st.tab); $('v-is').hidden = !DTABS.includes(st.tab); $('v-kx').hidden = !KX_TABS.includes(st.tab); $('v-mf').hidden = !MF_TABS.includes(st.tab); $('v-ko').hidden = !KO_TABS.includes(st.tab);
-  $('qCard').hidden = sec !== 'trade'; $('v-soon').hidden = sec !== 'soon'; $('tabs').hidden = sec === 'soon';
-  if (sec === 'soon') return renderSoon();
+  $('qCard').hidden = sec !== 'trade';
   syncSegs();
   if (st.tab === 'trend') renderTrend();
   if (st.tab === 'compare') renderCompare();
@@ -2906,32 +2910,30 @@ function render(){
 }
 
 /* ---------- init ---------- */
-function renderSoon(){
-  $('soonTtl').textContent = `${ind.name}: planned sections`; $('soonSub').textContent = 'Not built yet. No data is collected for this industry so far.';
-  $('soonTable').innerHTML = `<thead><tr><th>Section</th><th style="text-align:left">What it would show</th><th style="text-align:left">Source</th></tr></thead><tbody>`
-    + ind.soon.map(r => `<tr><td>${esc(r[0])}</td><td style="text-align:left;white-space:normal">${esc(r[1])}</td><td style="text-align:left;white-space:normal">${esc(r[2])}</td></tr>`).join('') + '</tbody>';
-}
 let beautyLoaded = false;
 function indEnter(){ // show the industry set by indSet(): remembered state first, then the newest data files
   const per = store.json(K('ch2_period'), null), d = new Date(), last = idxYm(d.getFullYear() * 12 + d.getMonth() - 1);
   $('pFrom').value = per && per.from || cache.from || idxYm(ymIdx(last) - 119); // default: last 10 years
   $('pTo').value = per && per.to || cache.to || last;
   trimMonths(); hsChips(); cnChips(); footer(); render();
-  if (!ind.secs.length) return;
   gtLoad(); shareLoad(); dartLoad(); kxShareLoad();
   if (ind.id === 'beauty' && !beautyLoaded){ beautyLoaded = true; mfShareLoad(); koLoad(); }
 }
-$('inds').onclick = e => {
-  const b = e.target.closest('button'); if (!b || b.dataset.v === ind.id) return;
-  if (busy || kx.busy) return toast('Wait for the update to finish first');
+function indGo(id){ // switch industry; false while a download into the current one is still running
+  if (id === ind.id) return true;
+  if (busy || kx.busy){ toast('Wait for the update to finish first'); return false; }
   const tab = st.tab, sec = secOf(tab);
-  saveView(); store.set('ch_ind', b.dataset.v); indSet(b.dataset.v); stLoad(); kxCacheLoad();
+  saveView(); store.set('ch_ind', id); indSet(id); stLoad(); kxCacheLoad();
   if (ind.secs.includes(sec)) st.tab = tab; // stay on the same screen where the other industry has it
   GT.json = null; GT.err = ''; GT.panels = []; DART.data = null; DART.err = ''; FULL.data = null; FULL.err = ''; FULL.busy = false;
   Object.assign(kx, {err: '', share: '', view: null, sig: ''}); share.state = share.msg = '';
   [charts, grids].forEach(o => Object.keys(o).forEach(k => delete o[k]));
   hsSugg.hidden = cnSugg.hidden = true; showAlert(null); qOpen(false); indEnter();
-};
+  return true;
+}
+const indHash = () => { if (location.hash !== '#' + ind.hash) location.hash = ind.hash; };
+$('inds').onclick = e => { const b = e.target.closest('button'); if (b && indGo(b.dataset.v)) indHash(); };
+window.addEventListener('hashchange', () => { const x = hashInd(); if (x && !indGo(x.id)) indHash(); });
 keyView(); keyBox(DKEY); keyBox(OKEY); keyBox(TOK); applyTheme(); indEnter();
 updView(); dupdResume(); oupdResume();
 

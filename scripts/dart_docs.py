@@ -47,7 +47,10 @@ def pick(ts):
         sga = re.search(r'급여', flat) and re.search(r'지급수수료|광고선전비|감가상각비', flat) and len(g) >= 8
         biz = re.search(r'사업의 내용|주요 제품|매출 및 수주|매출실적', t['s'])
         da = len(g) <= 120 and any(re.search(r'상각', c) and '대손' not in c for r in g for c in r[:3] if val(c) is None)  # depreciation / amortisation lines (notes)
-        if sga or biz or da: keep.append({'s': t['s'], 'c': t['c'], 'g': g, 'k': ('g' if sga else '') + ('b' if biz else '') + ('d' if da else '')})
+        # segment / region notes: a note table that names segments or regions and carries revenue
+        seg = (len(g) <= 40 and re.search(r'주석|부문', t['s']) and re.search(r'매출|영업수익|수익\(', flat)
+               and re.search(r'부문|지역|국내|한국|대한민국|중국|아시아|북미|미국|본사 소재지', t['c'] + ' ' + flat))
+        if sga or biz or da or seg: keep.append({'s': t['s'], 'c': t['c'], 'g': g, 'k': ('g' if sga else '') + ('b' if biz else '') + ('d' if da else '') + ('s' if seg else '')})
     return keep
 
 def load_cache():
@@ -73,14 +76,15 @@ def download(rcept, api, key):
 def ensure(cache, rcepts, api, key):
     """Download the documents that are not cached yet. Returns how many were added."""
     seen = set(cache.setdefault('_d2', []))  # reports already read with the depreciation tables kept (older cache entries lack them)
+    seen &= set(cache.setdefault('_s1', []))  # ... and with the segment / region note tables kept
     todo = [r for r in rcepts if r not in cache or r not in seen]
     def one(r):
         x = download(r, api, key)
         return r, (pick(tables(x)) if x is not None else None)
     with ThreadPoolExecutor(3) as ex:
         for r, t in ex.map(one, todo):
-            if t is not None: cache[r] = t; cache['_d2'].append(r)
-    cache.pop('_d', None); cache['_d2'] = sorted(set(cache['_d2']))
+            if t is not None: cache[r] = t; cache['_d2'].append(r); cache['_s1'].append(r)
+    cache.pop('_d', None); cache['_d2'] = sorted(set(cache['_d2'])); cache['_s1'] = sorted(set(cache['_s1']))
     return len(todo)
 
 # ---------- reading the tables ----------
@@ -298,10 +302,92 @@ def da(rep, cache):
         if v: out[(y, k)] = v
     return out
 
+TOTW = re.compile(r'^(총?합계|총계|계|소계|누계|연결(후)?(금액|합계)?|연결재무제표|합계\(.*\)|부문합계|부문계|단순합계|조정전(합계)?|조정후(금액|합계)?|보고부문(합계|계)|총부문.*|전체)$')
+ADJW = re.compile(r'조정|제거|내부거래|내부매출')
+REVW = re.compile(r'^(총?매출액?|영업수익|수익\(매출액\)|외부고객(으로부터의|에대한)?(매출|수익)(액)?|순매출액?|매출액\(외부\)|외부매출액?|총부문수익|부문수익)')
+OPW = re.compile(r'^(영업이익|영업손익|영업손실|부문영업|보고부문영업)')
+GEOW = re.compile(r'^(한국|국내|대한민국|본사소재지국가|국외|해외|외국|아시아|중국|미국|북미|미주|유럽|일본|기타(국가|지역|아시아)?|프랑스|캐나다|러시아|베트남|인도네시아|태국|동남아|호주|홍콩|대만|싱가포르|말레이시아)')
+near = lambda v, T, u=1: abs(v - T) <= max(abs(T) * 0.0005, 1.5 * u)
+def n_lab(x): return re.sub(r'(사업)?부문$|매출액?$|\(주\d*\)|\(\*\d*\)', '', nz(x)) or nz(x)
+def notes(ts, T, OP):
+    """Segment / region note tables whose parts add up to revenue T: [(kind, {label: KRW}, {label: op KRW} or None)]"""
+    out = []
+    if not T: return out
+    for t in ts:
+        if 's' not in t['k'] or '연결' not in t['s']: continue
+        g = t['g']; res = None
+        for u in (1, 1000, 1000000):
+            V = [[(val(x) * u if val(x) is not None and re.search(r'\d', x) or val(x) == 0 and x.strip() in '-–—' else None) if val(x) is not None else None for x in r] for r in g]
+            cells = [(i, c) for i, r in enumerate(V) for c, v in enumerate(r) if v is not None and v != 0 and near(v, T, u)]
+            for i, c in cells:
+                # A: segments across the columns of row i
+                head = lambda cc: [nz(g[h][cc]) for h in range(i) if cc < len(g[h]) and val(g[h][cc]) is None and nz(g[h][cc])]
+                rowlab = nz(g[i][0])
+                if REVW.match(rowlab) or '매출' in rowlab or '수익' in rowlab:
+                    for lo in range(c - 1, 0, -1):
+                        cols = [cc for cc in range(lo, c) if V[i][cc] is not None and head(cc) and not TOTW.match(head(cc)[-1])]
+                        if len(cols) >= 2 and near(sum(V[i][cc] for cc in cols), T, 2 * u):
+                            d = collections.OrderedDict((n_lab(head(cc)[-1]), V[i][cc]) for cc in cols)
+                            op = None
+                            for j in range(i + 1, len(g)):
+                                if OPW.match(nz(g[j][0])) and all(cc < len(V[j]) and V[j][cc] is not None for cc in cols):
+                                    op = collections.OrderedDict((n_lab(head(cc)[-1]), V[j][cc]) for cc in cols); break
+                            if len(d) == len(cols): res = (d, op)
+                            break
+                # B: segments down the rows of column c
+                if res is None and TOTW.match(nz(g[i][0])):
+                    rows = [j for j in range(i) if c < len(V[j]) and V[j][c] is not None and nz(g[j][0]) and val(g[j][0]) is None and not TOTW.match(nz(g[j][0]))]
+                    # keep only the rows after the last header row
+                    if len(rows) >= 2 and near(sum(V[j][c] for j in rows), T, 2 * u):
+                        d = collections.OrderedDict((n_lab(g[j][0]), V[j][c]) for j in rows); op = None
+                        hd = ' '.join(nz(g[h][c + 1]) for h in range(rows[0]) if c + 1 < len(g[h])) if c + 1 < len(g[i]) else ''
+                        if '영업' in hd and all(c + 1 < len(V[j]) and V[j][c + 1] is not None for j in rows):
+                            op = collections.OrderedDict((n_lab(g[j][0]), V[j][c + 1]) for j in rows)
+                        if len(d) == len(rows): res = (d, op)
+                if res: break
+            if res: break
+        if not res: continue
+        d, op = res
+        if op is not None and (not OP or abs(sum(op.values()) - OP) > max(abs(OP) * 0.01, 2e6)): op = None
+        real = [k for k in d if not ADJW.search(k)]
+        kind = 'geo' if '지역' in t['c'] or sum(bool(GEOW.match(k)) for k in real) >= max(2, len(real) - 1) else 'seg'
+        out.append((kind, d, op))
+    return out
+
+# note labels -> keys shared with the XBRL segments (so old and new periods land on the same row) and English names
+N_KEYS = {'seg': [(r'조정|제거|내부거래|합계$', ['Adjustment']), (r'^화장품', ['Cosmetics', 'Cosmetic']), (r'DailyBeauty|MassCosmetic|데일리뷰티|헤어', ['HairAndBeauty']),
+                  (r'^(의약품|제약|전문의약품)', ['MedicalItem']), (r'^(식품|H&B)', ['FoodService']), (r'^패키징', ['Packaging']), (r'^(의류)?패션', ['Fashion']),
+                  (r'^육아', ['BabyCare']), (r'^포토', ['PhotoBooth']), (r'^기타', ['Other'])],
+          'geo': [(r'조정|제거|내부거래|합계$', ['Adjustment']), (r'^(한국|국내|대한민국|본사소재지)', ['CountryOfDomicile']), (r'^(국외|해외|외국|수출)', ['ForeignCountries']), (r'^아시아', ['Asia']),
+                  (r'^북미', ['NorthAmerica']), (r'^중국', ['CN']), (r'^(미국|미주)', ['US']), (r'^유럽', ['Europe']), (r'^일본', ['JP']), (r'^러시아', ['RU']), (r'^홍콩', ['HK']),
+                  (r'^싱가', ['SG']), (r'^대만', ['TW']), (r'^캐나다', ['Canada']), (r'^프랑스', ['France']), (r'^기타', ['AllOtherGeographicalAreas'])]}
+N_EN = {'Adjustment': 'Consolidation adjustment', 'Cosmetics': 'Cosmetics', 'Cosmetic': 'Cosmetic', 'HairAndBeauty': 'Hair & Beauty', 'MedicalItem': 'Medical Item', 'FoodService': 'Food Service',
+        'Packaging': 'Packaging', 'Fashion': 'Fashion', 'BabyCare': 'Baby care', 'PhotoBooth': 'Photo booths', 'Other': 'Other', 'CountryOfDomicile': 'Korea', 'ForeignCountries': 'Foreign Countries',
+        'Asia': 'Asia', 'NorthAmerica': 'North America', 'CN': 'China', 'US': 'US', 'Europe': 'Europe', 'JP': 'Japan', 'RU': 'Russia', 'HK': 'Hong Kong', 'SG': 'Singapore', 'TW': 'Taiwan',
+        'Canada': 'Canada', 'France': 'France', 'AllOtherGeographicalAreas': 'Other'}
+def n_key(grp, label, have):
+    for g in (grp, 'geo'):  # a company whose segments are its regional units gets the region keys
+        for rx, ks in N_KEYS[g]:
+            if re.search(rx, label): return next((k for k in ks if f'{grp}:{k}' in have), ks[0])
+    return label
+
+def note_groups(ts, T, OP, have):
+    """{'seg' | 'geo': ({key: KRW}, {key: op KRW} or None)} from the notes; the table with the most parts wins."""
+    res = {}
+    for kind, d, op in notes(ts, T, OP):
+        if op and kind == 'geo': kind = 'seg'   # operating segments that happen to be regions (they carry operating profit)
+        nd, no = collections.OrderedDict(), (collections.OrderedDict() if op else None)
+        for l, v in d.items():
+            k = n_key(kind, l, have); nd[k] = nd.get(k, 0) + v
+            if op: no[k] = no.get(k, 0) + op[l]
+        if kind not in res or (len(nd), bool(no)) > (len(res[kind][0]), bool(res[kind][1])): res[kind] = (nd, no)
+    return res
+
 GROUPS = [('prod', 'prod'), ('dx', 'dx'), ('ch', 'ch')]
-def add(P, rep, cache):
+def add(P, rep, cache, have=()):
     """Add sga:* and prod:/dx:/ch: values (KRW) to the periods P. Returns the segment entries for the site."""
-    labels, years = {}, sorted({y for y, _ in rep})
+    labels, years, ndone, nper = {}, sorted({y for y, _ in rep}), set(), []
+    have = {e['key'] for e in have}
     def put(p, grp, d, total, tol):
         if p not in P or not d or total is None or abs(sum(d.values()) - total) > tol * abs(total) + 2e6: return
         for k, v in d.items(): P[p][f'{grp}:{k}'] = v
@@ -344,12 +430,38 @@ def add(P, rep, cache):
                 if d:
                     for key in d: labels[f'{grp}:{"/".join(key)}'] = en(key)
                     put(p, grp, {'/'.join(key): v for key, v in d.items()}, P.get(p, {}).get('rev'), 0.015)
+        # segments (revenue + operating profit) and regions from the notes, for the periods XBRL does not cover
+        N = {}
+        for k, ts in T.items():
+            if not ts or 'rev' not in rep[(y, k)]: continue
+            (v3, vc), (o3, oc) = rep[(y, k)]['rev'], rep[(y, k)].get('op', (None, None))
+            N[k] = note_groups(ts, v3 if k in 'A1' else vc, o3 if k in 'A1' else oc, have)
+        for grp in ('seg', 'geo'):
+            for k, prev, p in (('1', None, f'{y}Q1'), ('2', '1', f'{y}Q2'), ('3', '2', f'{y}Q3'), ('A', '3', f'{y}Q4'), ('A', None, f'{y}FY')):
+                cur, pv = N.get(k, {}).get(grp), N.get(prev, {}).get(grp) if prev else None
+                if not cur or (prev and not pv) or p not in P or any(x.startswith(grp + ':') for x in P[p]): continue
+                d = cur[0] if not prev else diff(cur[0], pv[0]); rev = P[p].get('rev')
+                if rev is None or abs(sum(d.values()) - rev) > 0.015 * abs(rev) + 2e6: continue
+                for key, v in d.items(): P[p][f'{grp}:{key}'] = v
+                nper.append((p, grp))
+                o = cur[1] if not prev else diff(cur[1], pv[1]); op = P[p].get('op')
+                if o and op is not None and abs(sum(o.values()) - op) <= 0.02 * abs(op) + 2e6:
+                    for key, v in o.items(): P[p][f'{grp}:{key}:op'] = v
     # a line seen in fewer than 4 periods is a one-off layout: drop that breakdown for those periods so the rows stay comparable
     for grp, _ in GROUPS:
         n = collections.Counter(k for d in P.values() for k in d if k.startswith(grp + ':'))
         for d in P.values():
             if any(n[k] < 4 for k in d if k.startswith(grp + ':')):
                 for k in [k for k in d if k.startswith(grp + ':')]: del d[k]
+    for grp in ('seg', 'geo'):  # same for the note tables (XBRL periods are left alone)
+        base = lambda k: k[:-3] if k.endswith(':op') else k
+        n = collections.Counter(k for d in P.values() for k in d if k.startswith(grp + ':') and not k.endswith(':op'))
+        for p, g in nper:
+            if g != grp: continue
+            ks = [k for k in P[p] if k.startswith(grp + ':')]
+            if any(n[base(k)] < 3 for k in ks):
+                for k in ks: del P[p][k]
+            else: ndone.update(base(k) for k in ks)
     used = {k for d in P.values() for k in d if k.split(':')[0] in ('sga', 'prod', 'dx', 'ch')}
     size = lambda k: -max(abs(d.get(k, 0)) for d in P.values())
     out = []
@@ -357,4 +469,6 @@ def add(P, rep, cache):
         ks = sorted((k for k in used if k.startswith(grp + ':')), key=lambda k: (bool(re.search(r'기타$|연결조정', k)), size(k)))
         out += [{'key': k, 'label': labels.get(k, k.split(':', 1)[1]), 'group': grp} for k in ks]
     out += [{'key': f'sga:{k}', 'label': n, 'group': 'sga'} for k, n, _ in SGA_CATS[2:] + SGA_CATS[:2] + [('other', 'Other SG&A', '')] if f'sga:{k}' in used]
+    last = lambda k: (k.endswith(':Adjustment'), bool(re.search(r'Other', k)))
+    out += [{'key': k, 'label': N_EN.get(k.split(':', 1)[1], k.split(':', 1)[1]), 'group': k.split(':')[0]} for k in sorted(ndone - have, key=lambda k: (k.split(':')[0] != 'seg', last(k)))]
     return out
