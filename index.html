@@ -193,7 +193,9 @@ table,.big,.kch,.kstat,.ishead,svg text,.tip,.stat{font-variant-numeric:tabular-
 :root{--bar:#1f3a6e}
 :root[data-ind=kpop],.ik-kpop{--bar:#99286e;--navy:#99286e;--tab:#db61a2;--acc:#f08bc0;--hl:rgba(219,97,162,.18)}
 :root[data-theme=light][data-ind=kpop],:root[data-theme=light] .ik-kpop{--tab:#99286e;--acc:#99286e;--hl:rgba(153,40,110,.08)}
-:root[data-ind=home]{--bar:#3d444d}:root[data-theme=light][data-ind=home]{--bar:#59636e}.ik-beauty{--bar:#1f3a6e}
+:root[data-ind=home]{--bar:#0f6e6a;--navy:#0f6e6a;--tab:#3aa8a1;--acc:#5ec4bd;--hl:rgba(58,168,161,.18)}
+:root[data-theme=light][data-ind=home]{--tab:#0b615d;--acc:#0b615d;--hl:rgba(15,110,106,.08)}
+.ik-beauty{--bar:#1f3a6e;--acc:#86a8e7}:root[data-theme=light] .ik-beauty{--acc:#1f3a6e} /* K-Beauty keeps its own colour on Home */
 /* Home: one table per industry with every section's update state */
 h1 a{color:inherit;text-decoration:none}
 .hhead{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between;margin:4px 0 14px}
@@ -216,7 +218,7 @@ h1 a{color:inherit;text-decoration:none}
 .htab td.hc{white-space:normal;min-width:240px}
 .hst{display:inline-flex;align-items:center;gap:8px}.hst.ok{color:var(--pos)}.hst.fail{color:var(--neg)}.hst.q{color:var(--mute)}
 .htab .link{margin:0 0 0 8px;font-size:13px}.htab td:last-child .link{margin:0}
-.hapi .htab th:nth-child(1){width:17%}.hapi .htab th:nth-child(2){width:38%}.hapi .htab td{text-align:left;width:auto;vertical-align:middle}.hapi .htab .link{margin:0}.hapi .htab td .kf{flex-wrap:nowrap}
+.hapi .htab th:nth-child(1){width:14%}.hapi .htab th:nth-child(2){width:23%}.hapi .htab th:nth-child(3){width:25%}.hapi .htab td{white-space:nowrap;text-align:left;width:auto;vertical-align:middle}.hapi .htab .link{margin:0}.hapi .htab td .kf{flex-wrap:nowrap}
 .hapi .khelp{padding:0 18px 14px}.hapi .hct{flex-wrap:wrap}.hapi{scroll-margin-top:64px}
 #ctTable.txt td,#ctTable.txt th{text-align:left}#ctTable.txt .n{text-align:right}#ctTable.txt .w{white-space:normal;min-width:240px}#ctTable.txt .w2{white-space:normal;min-width:150px}
 #hCards .htab th:nth-child(1){width:17%}.htab th:nth-child(2){width:27%}.htab th:nth-child(3){width:11%}
@@ -298,7 +300,7 @@ thead th,#isTable th:first-child,#raTable th:first-child,#mfCoTable th{backgroun
     <div id="hCards"></div>
     <section class="card hcard hapi" id="hApi">
       <div class="hct"><h3>Data sources</h3><span class="hnote">Keys are saved in this browser. DART, KOSIS and KOPIS keys are also stored encrypted on GitHub.</span></div>
-      <div class="hscroll"><table class="htab"><thead><tr><th>API</th><th>Source</th><th>Key</th></tr></thead><tbody id="hApiRows"></tbody></table></div>
+      <div class="hscroll"><table class="htab"><thead><tr><th>API</th><th>Source</th><th>Used in</th><th>Key</th></tr></thead><tbody id="hApiRows"></tbody></table></div>
       <div id="hApiHelp"></div>
     </section>
   </section>
@@ -3099,7 +3101,7 @@ function keysPlace(){
   if (!KEY_HOLD.keyBox){
     [...KEY_BOX, 'tokHelp'].forEach(b => { KEY_HOLD[b] = $(b).parentNode; });
     $('hApiRows').innerHTML = H_API.map(a => `<tr><td><a class="link" href="${a.url}" target="_blank" rel="noopener">${a.name}</a></td>`
-      + `<td>${a.src.map(x => esc(x[0]) + (x[1] ? ` <small>(${esc(x[1])})</small>` : '')).join('<br>')}</td>`
+      + `<td>${a.src.map(x => esc(x[0])).join('<br>')}</td><td>${a.src.map(hUse).join('<br>')}</td>`
       + `<td${a.box ? ` data-slot="${a.box}"` : ''}>${a.box ? '' : 'No key needed'}</td></tr>`).join('');
   }
   const move = (el, to) => { if (el.parentNode !== to) to.appendChild(el); };
@@ -3151,14 +3153,16 @@ function render(){
 // browser) run one after another; sections that run on GitHub ('gh') all start at once. Each row shows its own result as soon as it has one.
 let home = !hashInd();
 const H_SECS = [['krx','Stocks','br'],['dart','DART','gh'],['trade','Exports / Imports','br'],['search','Google Search','gh'],['mfds','MFDS','br'],['kosis','KOSIS','gh'],['concert','KOPIS','gh']];
-// every API the site uses: where its data comes from (with the section, when the API serves several) and the field its key is typed into (none = no key)
+// every API the site uses: src = [source, section it feeds, industry when only one has it], one line each; box = the field its key is typed into (none = no key)
 const H_API = [
-  {name: 'data.go.kr', url: 'https://www.data.go.kr', box: 'keyBox', src: [['Financial Services Commission', 'Stocks'], ['Korea Customs Service', 'Exports / Imports'], ['Ministry of Food and Drug Safety', 'MFDS']]},
-  {name: 'OpenDART', url: 'https://opendart.fss.or.kr', box: 'dkeyBox', src: [['Financial Supervisory Service']]},
-  {name: 'KOSIS', url: 'https://kosis.kr/openapi/', box: 'okeyBox', src: [['Statistics Korea'], ['Bank of Korea'], ['Ministry of Food and Drug Safety']]},
-  {name: 'KOPIS', url: 'https://www.kopis.or.kr', box: 'pkeyBox', src: [['Korea Arts Management Service']]},
-  {name: 'Google Trends', url: 'https://trends.google.com', box: '', src: [['Google']]},
-  {name: 'GitHub', url: 'https://github.com/settings/personal-access-tokens', box: 'tokBox', src: [['Not a source', 'runs the updates']]}];
+  {name: 'data.go.kr', url: 'https://www.data.go.kr', box: 'keyBox', src: [['Financial Services Commission', 'krx'], ['Korea Customs Service', 'trade'], ['Ministry of Food and Drug Safety', 'mfds']]},
+  {name: 'OpenDART', url: 'https://opendart.fss.or.kr', box: 'dkeyBox', src: [['Financial Supervisory Service', 'dart']]},
+  {name: 'KOSIS', url: 'https://kosis.kr/openapi/', box: 'okeyBox', src: [['Statistics Korea', 'kosis'], ['Bank of Korea', 'kosis', 'kpop'], ['Ministry of Food and Drug Safety', 'kosis', 'beauty']]},
+  {name: 'KOPIS', url: 'https://www.kopis.or.kr', box: 'pkeyBox', src: [['Korea Arts Management Service', 'concert']]},
+  {name: 'Google Trends', url: 'https://trends.google.com', box: '', src: [['Google', 'search']]},
+  {name: 'GitHub', url: 'https://github.com/settings/personal-access-tokens', box: 'tokBox', src: [['Not a source: runs the updates', '']]}];
+// "Stocks  K-Beauty, K-Pop"
+const hUse = ([, sec, only]) => { const R = hRows.filter(r => r.sec === sec && (!only || r.I.id === only)); return R.length ? `${esc(R[0].name)} <small>${R.map(r => esc(r.I.name)).join(', ')}</small>` : 'DART, Google Search, KOSIS, KOPIS'; };
 const H_EST = {dart: 'about 5 min', search: '1–4 min', kosis: '2–5 min', concert: '1–4 min'};
 const H_NEED = {key: 'the data.go.kr API key is missing', tok: 'the GitHub token is missing', kosis: 'the KOSIS API key is missing', kopis: 'the KOPIS API key is missing'};
 const H_POLL = window.H_POLL_T || 10000; // ms between looks at a GitHub run
