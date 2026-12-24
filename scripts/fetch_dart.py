@@ -403,7 +403,7 @@ def add_segments(P, facts):
                 d[k] = found[k]
                 if k + ':op' in found: d[k + ':op'] = found[k + ':op']
     used = {k for d in P.values() for k in d if ':' in k and not k.endswith(':op')}
-    order = sorted(used, key=lambda k: (['seg', 'geo', 'prod'].index(k.split(':')[0]), -max(abs(d.get(k, 0)) for d in P.values())))
+    order = sorted(used, key=lambda k: (['seg', 'geo', 'prod'].index(k.split(':')[0]), -max(abs(d.get(k, 0)) for d in P.values()), k))
     return [{'key': k, 'label': labels[k], 'group': k.split(':')[0]} for k in order]
 
 def da_fill(P, rep, years):
