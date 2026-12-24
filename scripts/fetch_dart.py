@@ -65,7 +65,7 @@ if os.environ.get('INDUSTRY', '').strip() == 'kgame':
 def get_json(ep, **p):
     p['crtfc_key'] = KEY
     for i in range(5):
-        try: return json.load(urllib.request.urlopen(API + ep + '?' + urllib.parse.urlencode(p), timeout=120))
+        try: return json.load(urllib.request.urlopen(API + ep + '?' + urllib.parse.urlencode(p), timeout=40))
         except Exception as e: err = e; time.sleep(3 * (i + 1))
     raise RuntimeError(f'{ep} failed: {err}')
 
