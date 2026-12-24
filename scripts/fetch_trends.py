@@ -102,7 +102,13 @@ if INDUSTRY == "kgame":
         ("mobile2", ["Goddess of Victory: Nikke", "Solo Leveling: ARISE", "The Seven Deadly Sins: Grand Cross", "Cookie Run: OvenBreak"], []),
         ("pubg", ["PUBG: Battlegrounds", "PUBG Mobile"], []),
     ]
-    TOPIC_IDS = {}
+    TOPIC_IDS = {  # the game topics Google's lookup found (2026-12-24, run log)
+        "Black Desert Online": "/m/0y66zll", "Crimson Desert": "/g/11j4dtvsml", "AION 2": "/g/11ypgd1sdq", "Stellar Blade": "/g/11rxtwsnd7", "Lies of P": "/g/11nmn2vl57",
+        "inZOI": "/g/11vqk_cdyp", "Throne and Liberty": "/m/02qymt2", "Subnautica 2": "/g/11lvvpb915",
+        "Goddess of Victory: Nikke": "/g/11tfg54zxj", "Lineage M": "/g/11hcz1rd_y", "Seven Knights Re:Birth": "/g/11lnp43ynb", "Cookie Run: Kingdom": "/g/11h7z0vt0n",
+        "Summoners War": "/g/11ckvs09kk",  # listed as "Summoners War: Sky Arena"
+        "Solo Leveling: ARISE": "/g/11vzgmkc8k", "The Seven Deadly Sins: Grand Cross": "/g/11h0b_mtww", "Cookie Run: OvenBreak": "/g/11f_p2tvt2",
+        "PUBG: Battlegrounds": "/g/11dxbkyrq3", "PUBG Mobile": "/g/11h75tcpjl"}
     TOPIC_QUERIES = {"Black Desert Online": ["Black Desert", "검은사막"], "Crimson Desert": ["붉은사막"], "AION 2": ["Aion 2", "아이온2", "아이온 2"],
                      "Stellar Blade": ["스텔라 블레이드"], "Lies of P": ["P의 거짓"], "inZOI": ["인조이"], "Throne and Liberty": ["쓰론 앤 리버티"], "Subnautica 2": ["서브노티카 2"],
                      "Goddess of Victory: Nikke": ["Nikke", "승리의 여신: 니케", "勝利の女神 NIKKE"], "Lineage M": ["리니지M"], "Seven Knights Re:Birth": ["세븐나이츠 리버스", "Seven Knights"],
