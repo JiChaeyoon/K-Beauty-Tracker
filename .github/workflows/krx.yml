@@ -34,6 +34,10 @@ jobs:
           INDUSTRY: ${{ inputs.industry || 'all' }}
         run: |
           if [ "$INDUSTRY" = all ]; then python scripts/fetch_krx.py; else python scripts/fetch_krx.py "$INDUSTRY"; fi
+      - name: Look for bonus share issues in DART (the ex-rights price fall is adjusted for)
+        env:
+          DART_API_KEY: ${{ secrets.DART_API_KEY }}
+        run: python scripts/fetch_bonus.py
       - name: Save data/krx.json
         run: |
           git config user.name "github-actions[bot]"

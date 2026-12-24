@@ -321,6 +321,7 @@ thead th,#isTable th:first-child,#raTable th:first-child,#mfCoTable th{backgroun
   <nav id="tabs">
     <button data-tab="kp" data-sec="krx" class="on" type="button">Price</button><button data-tab="kf" data-sec="krx" type="button">Performance</button><button data-tab="ks" data-sec="krx" type="button">Snapshot</button>
     <button data-tab="dc" data-sec="trade" type="button">By company</button>
+    <button data-tab="dv" data-sec="trade" type="button">District vs DART</button>
     <button data-tab="trend" data-sec="trade" type="button">Trend</button>
     <button data-tab="compare" data-sec="trade" type="button">Compare</button>
     <button data-tab="data" data-sec="trade" type="button">Table</button>
@@ -377,8 +378,13 @@ thead th,#isTable th:first-child,#raTable th:first-child,#mfCoTable th{backgroun
         <span class="src">Source: Korea Customs Service</span>
       </div>
     </div>
-    <div class="card" id="dvCard">
-      <h2 id="dvTtl"></h2>
+  </section>
+
+  <section id="v-dv" hidden>
+    <div class="card">
+      <div class="bar"><div class="seg" data-s="dC2"></div></div>
+      <div class="bar"><div class="seg" data-s="dM"></div><div class="seg" data-k="per"></div><div class="seg" data-k="unit"></div></div>
+      <h2 class="tttl" id="dvTtl"></h2>
       <div class="sub" id="dvSub"></div>
       <div class="legend" id="dvLeg"></div>
       <div class="fig" id="dvFig"><div class="tip"></div></div>
@@ -388,6 +394,18 @@ thead th,#isTable th:first-child,#raTable th:first-child,#mfCoTable th{backgroun
       <div class="tools">
         <button class="btn sm" data-copy="dv" type="button">Copy table</button>
         <button class="btn sm" data-xlsx="dv" type="button">Download Excel</button>
+        <span class="src">Source: Korea Customs Service, DART (FSS)</span>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Correlation by company</h2>
+      <div class="sub">Quarterly, every quarter that has both figures · 1.00 = move exactly together, 0 = no relation</div>
+      <div class="scroll"><table id="dsTable"></table></div>
+      <button class="btn sm morebtn" id="dsMore" type="button" hidden></button>
+      <div class="note" id="dsNote"></div>
+      <div class="tools">
+        <button class="btn sm" data-copy="ds" type="button">Copy table</button>
+        <button class="btn sm" data-xlsx="ds" type="button">Download Excel</button>
         <span class="src">Source: Korea Customs Service, DART (FSS)</span>
       </div>
     </div>
@@ -577,7 +595,7 @@ thead th,#isTable th:first-child,#raTable th:first-child,#mfCoTable th{backgroun
         <div class="kq" id="kQuote"></div>
         <div class="kstat" id="kStat"></div>
         <div class="fig kfig" id="kFig"><svg></svg><div class="nodata" hidden></div><div class="tip"></div></div>
-        <div class="note" id="kPNote">Scroll to zoom, drag to move, double-click to reset. Prices adjusted for share splits.</div>
+        <div class="note" id="kPNote">Scroll to zoom, drag to move, double-click to reset. Prices adjusted for share splits and bonus issues (무상증자, from DART filings), not for rights offerings.</div>
         <div id="kBW" hidden>
           <div class="legend" id="kBLeg"></div>
           <div class="fig kfig" id="kBFig"><div class="tip"></div></div>
@@ -796,7 +814,7 @@ let M = [];
 const ST_DEF = Object.assign({tab:'kp', flow:'exp', cn:'ALL', hs:'3304', per:'3Y', freq:'M', unit:'mn', cby:'cn', cmode:'amt', cpickHs:'3304', cpickCn:'ALL', metric:'exp', dby:'hs', dpickCn:'ALL', dpickHs:'3304', order:'desc', isC:'', isF:'Q', isP:'All', isK:'rev', bsK:'b_assets', cfK:'c_cfo', isV:'S', isN:'en', raC:'cmp', raK:'roe', raF:'Q', raP:'All'},
   {gtP:'K-beauty brands', gtG:'Worldwide', gtR:'month', gtN:'All', gtS:'raw', gtM:'y', sxC:'ALL', sxK:'kb', sxH:'3304', sxP:'All'},
   {kC: '', kV: 'P', kI: 'D', kR: '1Y', kFR: '1Y', kSort: ''},
-  {mV: 'claim', mF: 'Q', mP: '10Y', mS: 'n'}, {oF: 'M', oG: 'Q', oP: '5Y', oS: 'n', oC: 'all', oI: 'T1', oA: 'prod', oT: 'mobile'}, {dC: '', dH: '', oR: '계', oX: '0'}, {pM: 'a', pF: 'M', pP: 'All', pR: 'd30', pRm: '', pS: '1000'}, {gS: '578080', gA: '', gC: 'kr', gF: 'M', gP: '3Y', gV: 'g'});
+  {mV: 'claim', mF: 'Q', mP: '10Y', mS: 'n'}, {oF: 'M', oG: 'Q', oP: '5Y', oS: 'n', oC: 'all', oI: 'T1', oA: 'prod', oT: 'mobile'}, {dC: '', dH: '', dC2: '', dM: 'l', oR: '계', oX: '0'}, {pM: 'a', pF: 'M', pP: 'All', pR: 'd30', pRm: '', pS: '1000'}, {gS: '578080', gA: '', gC: 'kr', gF: 'M', gP: '3Y', gV: 'g'});
 const st = {};
 // what this browser remembers for the industry set by indSet(): view, selection and loaded customs data
 function stLoad(){
@@ -1043,7 +1061,7 @@ function renderDc(){
   $('dcSub').textContent = `Exports from ${[...new Set(co.items.map(x => x.en))].join(', ')} · ` + items.map(x => `${x.k} (HS ${x.hs})`).join(' + ');
   $('dcNote').textContent = co.note + ' Customs counts exports by the postal code of the factory and gives them by district and 6-digit HS code, not by company, so other companies in the district are included. Published around the 15th for the month before; there is no split by destination country at district level (see Trend and Compare for countries, national totals).';
   const none = m => { noData('dcFig', m); $('dcTable').innerHTML = $('dcLeg').innerHTML = ''; $('dcMore').hidden = true; grids.dc = null; };
-  if (!n){ none('No district data yet. Press Update.'); $('dvCard').hidden = true; grids.dv = null; return; }
+  if (!n){ none('No district data yet. Press Update.'); return; }
   const ser = v => agg(v, st.freq, M.slice(0, n)), parts = items.map(x => ser(dcVals([x], n))), tot = ser(dcVals(items, n)), s0 = startIdx(tot.labels.length, st.freq);
   const yoy = tot.v.map((x, i) => i >= lag ? pctChg(x, tot.v[i-lag]) : null), pop = tot.v.map((x, i) => i ? pctChg(x, tot.v[i-1]) : null), lab = tot.labels.slice(s0), cut = a => a.slice(s0);
   $('dcLeg').innerHTML = items.map((x, j) => `<span><i style="background:${PAL[j]}"></i>${esc(stack ? x.k : 'Exports')} (${esc(uLab())})</span>`).join('') + '<span><i class="ln" style="background:var(--yoy)"></i>YoY %</span>';
@@ -1056,7 +1074,6 @@ function renderDc(){
   grids.dc = {file: `Customs_${co.k}_${where.split(',')[0]}${stack || !many ? '' : '_' + items[0].hs}${span(lab)}`,
     head: [perName(), ...(stack ? items.map(x => `${co.k}, ${where}: ${x.k} HS ${x.hs} exports (${uLab()})`) : []), `${co.k}, ${where}: ${stack ? 'total' : `${items[0].k} HS ${items[0].hs}`} exports (${uLab()})`, 'YoY %', ...(showPop ? [`${popName()} %`] : [])],
     rows: lab.map((l, i) => [l, ...(stack ? ps.map(p => numCell(p[i])) : []), numCell(V[i]), pctCell(Y[i]), ...(showPop ? [pctCell(P[i])] : [])])};
-  renderDv(co, n);
 }
 // Does the estimate move with the company's own figures? Quarterly: district exports (all products) next to export revenue in DART
 function dvData(co, n){
@@ -1067,20 +1084,32 @@ function dvData(co, n){
   rows.forEach(o => { const b = back(o.l); o.xy = b ? pctChg(o.x, b.x) : null; o.ry = b && b.r > 0 ? pctChg(o.r, b.r) : null; });
   return {key, rows, lv: corLag(rows.map(o => o.x), rows.map(o => o.r), 0), yy: corLag(rows.map(o => o.xy), rows.map(o => o.ry), 0)};
 }
-function renderDv(co, n){
-  const d = dvData(co, n); $('dvCard').hidden = !d || d.rows.length < 4; if ($('dvCard').hidden){ grids.dv = null; charts.dvFig = null; return; }
-  const nm = d.key === 'rev' ? 'Total revenue' : 'Export revenue', keep = {'1Y': 4, '3Y': 12, '5Y': 20, '10Y': 40}[st.per] || 999, R = d.rows.slice(-keep), r = x => x[0] === null ? 'n/a' : `${x[0].toFixed(2)} (${x[1]} quarters)`;
-  $('dvTtl').textContent = `Check: district exports vs ${co.k}'s ${nm.toLowerCase()}`;
-  $('dvSub').textContent = `Quarterly · correlation of levels ${r(d.lv)}, of YoY changes ${r(d.yy)}, all quarters available`;
-  $('dvLeg').innerHTML = `<span><i style="background:${PAL[0]}"></i>District exports (${esc(uLab())})</span><span><i class="ln" style="background:${PAL[1]}"></i>${nm} in DART (KRW bn, right axis)</span>`;
-  chart('dvFig', {labels: R.map(o => o.l), stacks: [{color: PAL[0], v: R.map(o => o.x)}], line: {color: PAL[1], v: R.map(o => o.r), unit: 'KRW bn', fmt: t => t.toLocaleString('en-US')}, yUnit: uLab(), yFmt,
-    tipRows: i => [`District exports ${fmtV(R[i].x)} (YoY ${fmtP(R[i].xy)})`, `${nm} KRW ${koN(R[i].r, d.key === 'px' ? 2 : 1)} bn (YoY ${fmtP(R[i].ry)})`]});
-  koTable([['Quarter'], ['District exports', uLab()], ['YoY'], [nm, 'KRW bn'], ['YoY']], R.map(o => [o.l, {t: fmtV(o.x)}, tdP(o.xy), tdN(o.r, d.key === 'px' ? 2 : 1), tdP(o.ry)]).reverse(), 12, 'dv');
-  grids.dv = {src: 'Korea Customs Service, DART (FSS)', file: `Customs_vs_DART_${co.k}${span(R.map(o => o.l))}`, head: ['Quarter', `${co.k} district exports (${uLab()})`, 'YoY %', `${nm}, DART (KRW bn)`, 'YoY %'],
-    rows: R.map(o => [o.l, numCell(o.x), pctCell(o.xy), koC(o.r), pctCell(o.ry)])};
-  $('dvNote').textContent = 'The two are not the same thing: customs counts goods when they leave Korea, in US dollars at the declared price, while DART counts sales when they are booked, in won' + (d.key === 'rev' ? ', and here includes domestic sales because the reports give no export figure.' : d.key === 'px' ? '. The export revenue here is the parent company alone, the only split its reports give.' : ', including sales of overseas subsidiaries.') + ' Read whether they move together, not the size.';
+const dvName = d => d.key === 'rev' ? 'Total revenue' : d.key === 'px' ? 'Export revenue (parent)' : 'Export revenue';
+function renderDv(){
+  const cos = ind.dist || [], n = cache.d ? dcMonths() : 0; koSeg('dC2', cos.map(c => [c.k, c.k])); koSeg('dM', [['l', 'Amount'], ['y', 'YoY growth']]);
+  const all = n && DART.data ? cos.map(c => [c, dvData(c, n)]).filter(x => x[1] && x[1].rows.length >= 4) : [], co = cos.find(c => c.k === st.dC2) || cos[0], d = (all.find(x => x[0] === co) || [])[1];
+  $('dvTtl').textContent = `${co.k}: district exports and ${d ? dvName(d).toLowerCase() : 'export revenue'}`;
+  if (!d){ koNone(!n ? 'No district data yet. Press Update.' : !DART.data ? 'Loading DART data…' : 'Not enough quarters in DART.', 'dv'); $('dvSub').textContent = $('dvNote').textContent = ''; }
+  else {
+    const nm = dvName(d), dp = d.key === 'px' ? 2 : 1, keep = {'1Y': 4, '3Y': 12, '5Y': 20, '10Y': 40}[st.per] || 999, R = d.rows.slice(-keep), f2 = x => x[0] === null ? 'n/a' : x[0].toFixed(2), yo = st.dM === 'y';
+    $('dvSub').textContent = `Exports from ${co.items[0].en} against DART, quarterly · correlation of amounts ${f2(d.lv)} (${d.lv[1]} quarters), of YoY growth ${f2(d.yy)} (${d.yy[1]} quarters)`;
+    $('dvLeg').innerHTML = yo ? `<span><i class="ln" style="background:${PAL[0]}"></i>District exports, YoY %</span><span><i class="ln" style="background:${PAL[1]}"></i>${nm}, YoY %</span>`
+      : `<span><i style="background:${PAL[0]}"></i>District exports (${esc(uLab())})</span><span><i class="ln" style="background:${PAL[1]}"></i>${nm} in DART (KRW bn, right axis)</span>`;
+    const tip = i => [`District exports ${fmtV(R[i].x)} (YoY ${fmtP(R[i].xy)})`, `${nm} KRW ${koN(R[i].r, dp)} bn (YoY ${fmtP(R[i].ry)})`];
+    chart('dvFig', yo ? {labels: R.map(o => o.l), stacks: [], lines: [{color: PAL[0], v: R.map(o => o.xy), w: 2.2}, {color: PAL[1], v: R.map(o => o.ry), w: 2.2}], yUnit: 'YoY %', yFmt: t => t + '%', tipRows: tip}
+      : {labels: R.map(o => o.l), stacks: [{color: PAL[0], v: R.map(o => o.x)}], line: {color: PAL[1], v: R.map(o => o.r), unit: 'KRW bn', fmt: t => t.toLocaleString('en-US')}, yUnit: uLab(), yFmt, tipRows: tip});
+    koTable([['Quarter'], ['District exports', uLab()], ['YoY'], [nm, 'KRW bn'], ['YoY']], R.map(o => [o.l, {t: fmtV(o.x)}, tdP(o.xy), tdN(o.r, dp), tdP(o.ry)]).reverse(), 12, 'dv');
+    grids.dv = {src: 'Korea Customs Service, DART (FSS)', file: `Customs_vs_DART_${co.k}${span(R.map(o => o.l))}`, head: ['Quarter', `${co.k} district exports (${uLab()})`, 'YoY %', `${nm}, DART (KRW bn)`, 'YoY %'],
+      rows: R.map(o => [o.l, numCell(o.x), pctCell(o.xy), koC(o.r), pctCell(o.ry)])};
+    $('dvNote').textContent = 'Customs counts goods when they leave Korea, in US dollars at the declared price; DART counts sales when they are booked, in won' + (d.key === 'rev' ? '. This company gives no export figure, so total revenue, domestic sales included, is used.' : d.key === 'px' ? '. The export revenue here is the parent company alone, the only split its reports give.' : ', and can include sales made by overseas subsidiaries.') + ' Quarters whose report gives no figure are left out.';
+  }
+  const f = x => ({t: x[0] === null ? 'n/a' : x[0].toFixed(2)}), weak = all.filter(([, o]) => o.lv[0] !== null && o.yy[0] !== null && o.lv[0] - o.yy[0] > .3).map(x => x[0].k);
+  koTable([['Company'], ['District'], ['DART figure'], ['Amounts'], ['Quarters'], ['YoY growth'], ['Quarters']], all.map(([c, o]) => [c.k, {t: esc(c.items[0].en)}, {t: dvName(o)}, f(o.lv), {t: o.lv[1]}, f(o.yy), {t: o.yy[1]}]), 12, 'ds');
+  $('dsNote').textContent = 'Two series that both grow over the years show a high correlation of amounts anyway, so the YoY column is the stricter test.' + (weak.length ? ` It is much weaker for ${weak.join(' and ')}: the district figure follows the size of the business there, not its quarterly growth rate.` : '');
+  grids.ds = all.length ? {src: 'Korea Customs Service, DART (FSS)', file: `Customs_vs_DART_correlation${span(all.flatMap(x => x[1].rows).sort((a, b) => a.i - b.i).map(o => o.l))}`, head: ['Company', 'District', 'DART figure', 'Correlation, amounts', 'Quarters', 'Correlation, YoY growth', 'Quarters'],
+    rows: all.map(([c, o]) => [c.k, c.items[0].en, dvName(o), o.lv[0] === null ? null : {v: o.lv[0], d: 2}, {v: o.lv[1], d: 0}, o.yy[0] === null ? null : {v: o.yy[0], d: 2}, {v: o.yy[1], d: 0}])} : null;
 }
-$('dcMore').onclick = $('dvMore').onclick = () => { st.more = !st.more; renderDc(); };
+$('dcMore').onclick = $('dvMore').onclick = () => { st.more = !st.more; st.tab === 'dv' ? renderDv() : renderDc(); };
 
 /* ---------- trend ---------- */
 const span = a => a.length ? `_${String(a[0]).replace('*', '')}_to_${String(a[a.length - 1]).replace('*', '')}` : ''; // the period in a file name: _first_to_last
@@ -1880,7 +1909,7 @@ async function dartLoad(){
   catch(e){ err = 'Could not load ' + at.dir + 'dart.json (' + e.message + ').'; }
   if (ind !== at) return;
   DART.data = d; DART.err = err;
-  if (DTABS.includes(st.tab) || st.tab.startsWith('k')) render(); // KRX valuation uses DART results too
+  if (DTABS.includes(st.tab) || st.tab.startsWith('k') || st.tab === 'dv') render(); // KRX valuation uses DART results too
 }
 const IS_ROWS = [['rev','Revenue','b'],['@seg','Revenue by segment'],['@prod','Revenue by product'],['@dx','Revenue by domestic / export'],['@ch','Revenue by channel'],['@geo','Revenue by region'],
   ['opex','Operating expenses'],['cogs','Cost of sales'],['gp','Gross profit','b'],['gpm','Gross margin','s','%'],['sga','SG&A'],['sgar','SG&A % of revenue','s','%'],['@sga','SG&A detail'],
@@ -2295,16 +2324,30 @@ async function kxShareLoad(){
 }
 
 /* series */
-function kxAdj(rows){ // daily bars [d,o,h,l,c,v,val,cap,sh] adjusted for splits / consolidations
-  const out = rows.map(r => r.slice()); let f = 1;
+// Bonus issues (무상증자) from DART filings, data/bonus.json: code -> [[record date, new shares per share, filing], ...]. The price falls on
+// the ex-rights day, the last trading day before the record date, but the new shares are listed weeks later.
+let KX_BONUS = {};
+async function kxBonusLoad(){
+  try { const r = await fetch('data/bonus.json', {cache: 'no-cache'}); if (!r.ok) return; KX_BONUS = await r.json(); Object.values(KX.s).forEach(x => { delete x._adj; }); if (secOf(st.tab) === 'krx') render(); } catch(e){}
+}
+function kxAdj(rows, bonus = []){ // daily bars [d,o,h,l,c,v,val,cap,sh] adjusted for splits / consolidations / bonus issues
+  const out = rows.map(r => r.slice()), ex = {}; let f = 1;
+  bonus.forEach(([rec, n]) => {
+    let i = rows.length - 1; if (i < 0 || rows[i][0] < rec) return; // not there yet
+    while (i > 0 && rows[i][0] >= rec) i--;
+    if (i < 1 || !rows[i - 1][4] || Math.abs((rows[i][1] || rows[i][4]) / rows[i - 1][4] * (1 + n) - 1) > .35) return; // the price did not move: the issue was called off
+    ex[i] = 1 + n;
+    for (let j = i; j < rows.length && !(rows[j][8] / rows[j - 1][8] > 1 + n * .6); j++) if (out[j][7]) out[j][7] *= 1 + n; // market cap: the new shares count from the ex-rights day
+  });
   for (let i = out.length - 1; i > 0; i--){
     const a = rows[i - 1], b = rows[i];
     if (a[8] && b[8] && a[4] && b[4]){ const s = b[8] / a[8], p = b[4] / a[4]; if ((s >= 1.4 || s <= 0.7) && Math.abs(p * s - 1) < 0.35) f /= s; }
+    if (ex[i]) f /= ex[i];
     if (f !== 1){ const r = out[i - 1]; for (const j of [1,2,3,4]) if (r[j] !== null) r[j] *= f; if (r[5] !== null) r[5] /= f; }
   }
   return out;
 }
-const kxDaily = code => { const r = KX.s[code]; if (!r || !r.length) return []; return r._adj || (Object.defineProperty(r, '_adj', {value: kxAdj(r), enumerable: false}), r._adj); };
+const kxDaily = code => { const r = KX.s[code]; if (!r || !r.length) return []; return r._adj || (Object.defineProperty(r, '_adj', {value: kxAdj(r, KX_BONUS[code]), enumerable: false, configurable: true}), r._adj); };
 function kxAgg(rows, iv){
   if (iv === 'D') return rows.map(r => ({d: r[0], o: r[1] ?? r[4], h: r[2] ?? r[4], l: r[3] ?? r[4], c: r[4], v: r[5] || 0}));
   const out = []; let cur = null, key = '';
@@ -2373,8 +2416,8 @@ function kxPrice(){
 }
 /* Price: PER / PBR band (price vs what it would be at constant multiples of trailing results) */
 function kxBand(co, r){
-  const kind = st.kV, days = (KX_RG.find(x => x[0] === st.kR) || KX_RG[3])[1], rows = r.slice(-Math.min(r.length, days)), raw = KX.s[co.code], off = raw.length - r.length;
-  const mult = rows.map((x, i) => { const m = raMult(co.code, x[0], raw[off + r.length - rows.length + i][7]); return kind === 'PER' ? m.per : m.pbr; });
+  const kind = st.kV, days = (KX_RG.find(x => x[0] === st.kR) || KX_RG[3])[1], rows = r.slice(-Math.min(r.length, days));
+  const mult = rows.map((x, i) => { const m = raMult(co.code, x[0], x[7]); return kind === 'PER' ? m.per : m.pbr; });
   const ok = mult.filter(v => v !== null && isFinite(v) && v > 0).sort((a, b) => a - b);
   const lab = kind === 'PER' ? 'PER' : 'PBR', dp = kind === 'PER' ? 1 : 2;
   if (ok.length < 20){ noData('kBFig', DART.data ? `Not enough ${lab} history for ${co.k} (needs DART results; ${lab} is blank when ${kind === 'PER' ? 'trailing profit is negative' : 'equity is not available'}).` : 'Loading DART data…'); $('kBLeg').innerHTML = ''; $('kBNote').textContent = ''; grids.kx = null; return; }
@@ -3352,7 +3395,7 @@ $('qEdit').onclick = () => qOpen(!$('qCard').classList.contains('open'));
 function applyTheme(){ $('themeBtn').textContent = document.documentElement.dataset.theme === 'light' ? 'Dark' : 'Light'; }
 $('themeBtn').onclick = () => { const r = document.documentElement; r.dataset.theme = r.dataset.theme === 'light' ? 'dark' : 'light'; store.set('ch_theme', r.dataset.theme); applyTheme(); Object.keys(charts).forEach(drawChart); if (!home && KX_TABS.includes(st.tab)) renderKx(); };
 const secOf = t => ['gt','sx'].includes(t) ? 'search' : DTABS.includes(t) ? 'dart' : KX_TABS.includes(t) ? 'krx' : MF_TABS.includes(t) ? 'mfds' : KO_TABS.includes(t) ? 'kosis' : CT_TABS.includes(t) ? 'concert' : GM_TABS.includes(t) ? (t === 'ga' ? 'appstore' : 'steam') : 'trade';
-const tabOk = t => ind.secs.includes(secOf(t)) && (secOf(t) !== 'kosis' || ind.ko.includes(t)) && (t !== 'sx' || ind.sx.length > 0) && (t !== 'dc' || !!ind.dist); // does this industry have the tab?
+const tabOk = t => ind.secs.includes(secOf(t)) && (secOf(t) !== 'kosis' || ind.ko.includes(t)) && (t !== 'sx' || ind.sx.length > 0) && (!['dc','dv'].includes(t) || !!ind.dist); // does this industry have the tab?
 $('tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; st.tab = b.dataset.tab; st['last_' + secOf(st.tab)] = st.tab; saveView(); render(); };
 const secTab = sec => st['last_' + sec] && tabOk(st['last_' + sec]) && st['last_' + sec] || (sec === 'search' ? 'gt' : sec === 'dart' ? 'is' : sec === 'krx' ? 'kp' : sec === 'mfds' ? 'mn' : sec === 'kosis' ? ind.ko[0] : sec === 'concert' ? 'ct' : sec === 'steam' ? 'gs' : sec === 'appstore' ? 'ga' : ind.dist ? 'dc' : 'trend');
 $('secs').onclick = e => { const b = e.target.closest('button'); if (!b) return; const sec = b.dataset.sec; if (secOf(st.tab) === sec) return;
@@ -3362,13 +3405,13 @@ function render(){
   $('inds').innerHTML = segHtml([['home', 'Home'], ...IND.map(x => [x.id, x.name])], home ? 'home' : ind.id).replace(' Aesthetics<', '<span class="wide"> Aesthetics</span><'); // short on a phone
   document.title = home ? 'TMT & Consumer Tracker' : `${ind.name} – TMT & Consumer Tracker`; document.documentElement.dataset.ind = home ? 'home' : ind.hash;
   $('secbar').hidden = $('tabs').hidden = home; $('v-home').hidden = !home; keysPlace();
-  if (home){ ['dc','trend','compare','data','gt','sx','is','kx','mf','ko','ct','gm'].forEach(t => $('v-' + t).hidden = true); $('qCard').hidden = true; return homeView(); }
+  if (home){ ['dc','dv','trend','compare','data','gt','sx','is','kx','mf','ko','ct','gm'].forEach(t => $('v-' + t).hidden = true); $('qCard').hidden = true; return homeView(); }
   document.querySelectorAll('#secs button').forEach(b => { b.classList.toggle('on', b.dataset.sec === sec); b.hidden = !ind.secs.includes(b.dataset.sec); });
   document.querySelectorAll('#tabs button').forEach(b => { b.classList.toggle('on', b.dataset.tab === st.tab); b.hidden = b.dataset.sec !== sec || !tabOk(b.dataset.tab); if (b.dataset.tab === 'km' && ind.bok) b.textContent = ind.bok.tab; });
-  ['dc','trend','compare','data','gt','sx'].forEach(t => $('v-' + t).hidden = t !== st.tab); $('v-ct').hidden = !CT_TABS.includes(st.tab); $('v-gm').hidden = !GM_TABS.includes(st.tab); $('v-is').hidden = !DTABS.includes(st.tab); $('v-kx').hidden = !KX_TABS.includes(st.tab); $('v-mf').hidden = !MF_TABS.includes(st.tab); $('v-ko').hidden = !KO_TABS.includes(st.tab);
+  ['dc','dv','trend','compare','data','gt','sx'].forEach(t => $('v-' + t).hidden = t !== st.tab); $('v-ct').hidden = !CT_TABS.includes(st.tab); $('v-gm').hidden = !GM_TABS.includes(st.tab); $('v-is').hidden = !DTABS.includes(st.tab); $('v-kx').hidden = !KX_TABS.includes(st.tab); $('v-mf').hidden = !MF_TABS.includes(st.tab); $('v-ko').hidden = !KO_TABS.includes(st.tab);
   $('qCard').hidden = sec !== 'trade';
   syncSegs();
-  if (st.tab === 'dc') renderDc();
+  if (st.tab === 'dc') renderDc(); if (st.tab === 'dv') renderDv();
   if (st.tab === 'trend') renderTrend();
   if (st.tab === 'compare') renderCompare();
   if (st.tab === 'data') renderData();
@@ -3686,7 +3729,7 @@ function indEnter(){ // show the industry set by indSet(): remembered state firs
   $('pFrom').value = per && per.from || cache.from || idxYm(ymIdx(last) - 119); // default: last 10 years
   $('pTo').value = per && per.to || cache.to || last;
   trimMonths(); hsChips(); cnChips(); footer(); render();
-  gtLoad(); shareLoad(); dartLoad(); kxShareLoad(); koLoad(); homeResume();
+  gtLoad(); shareLoad(); dartLoad(); kxBonusLoad(); kxShareLoad(); koLoad(); homeResume();
   if (ind.id === 'beauty' && !beautyLoaded){ beautyLoaded = true; mfShareLoad(); }
   if (ind.id === 'kpop' && !popLoaded){ popLoaded = true; ctLoad(); }
   if (ind.id === 'kgame' && !gameLoaded){ gameLoaded = true; gmLoad(); }
