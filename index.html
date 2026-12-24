@@ -782,10 +782,10 @@ const IND = [
     cos: [{k: 'PharmaResearch', code: '214450', mkt: 'KOSDAQ'}, {k: 'Classys', code: '214150', mkt: 'KOSDAQ'}, {k: 'Hugel', code: '145020', mkt: 'KOSDAQ'}, {k: 'L&C Bio', code: '290650', mkt: 'KOSDAQ'}],
     // district exports used as an estimate of each company (as broker reports do): the district of its factory and the HS code of its product
     dist: [
-      {k: 'PharmaResearch', note: 'PharmaResearch is based in Gangneung.', items: [{k: 'Skin boosters & cosmetics', hs: '330499', sido: '51', place: '강원특별자치도 강릉시', en: 'Gangneung, Gangwon'}]},
-      {k: 'Classys', note: 'Classys is based in Gangnam-gu, Seoul.', items: [{k: 'Medical & aesthetic devices', hs: '901890', sido: '11', place: '서울특별시 강남구', en: 'Gangnam-gu, Seoul'}]},
-      {k: 'Hugel', note: 'Hugel makes its toxin and fillers in Chuncheon.', items: [{k: 'Botulinum toxin', hs: '300249', old: '300290', sido: '51', place: '강원특별자치도 춘천시', en: 'Chuncheon, Gangwon'}, {k: 'Dermal fillers & cosmetics', hs: '330499', sido: '51', place: '강원특별자치도 춘천시', en: 'Chuncheon, Gangwon'}]},
-      {k: 'L&C Bio', note: 'L&C Bio processes human tissue in Seongnam.', items: [{k: 'Human tissue grafts', hs: '300190', sido: '41', place: '경기도 성남시', en: 'Seongnam, Gyeonggi'}]}],
+      {k: 'PharmaResearch', note: 'PharmaResearch is based in Gangneung.', items: [{k: 'Skin boosters & cosmetics', hs: '330499', sido: '51', place: '강원특별자치도 강릉시', en: 'Gangneung, Gangwon', ko: '강원 강릉시'}]},
+      {k: 'Classys', note: 'Classys is based in Gangnam-gu, Seoul.', items: [{k: 'Medical & aesthetic devices', hs: '901890', sido: '11', place: '서울특별시 강남구', en: 'Gangnam-gu, Seoul', ko: '서울 강남구'}]},
+      {k: 'Hugel', note: 'Hugel makes its toxin and fillers in Chuncheon.', items: [{k: 'Botulinum toxin', hs: '300249', old: '300290', sido: '51', place: '강원특별자치도 춘천시', en: 'Chuncheon, Gangwon', ko: '강원 춘천시'}, {k: 'Dermal fillers & cosmetics', hs: '330499', sido: '51', place: '강원특별자치도 춘천시', en: 'Chuncheon, Gangwon', ko: '강원 춘천시'}]},
+      {k: 'L&C Bio', note: 'L&C Bio processes human tissue in Seongnam.', items: [{k: 'Human tissue grafts', hs: '300190', sido: '41', place: '경기도 성남시', en: 'Seongnam, Gyeonggi', ko: '경기 성남시'}]}],
     gt: [['Brands','rejuran'],['Treatments','dermal filler']], mom: ['Brands'], momName: 'brand',
     sx: [], sxPanel: '', sxHint: ''}];
 const CN_REST = [['AU','Australia'],['BR','Brazil'],['DE','Germany'],['IN','India'],['ID','Indonesia'],['IT','Italy'],['KZ','Kazakhstan'],['KG','Kyrgyzstan'],['MY','Malaysia'],['MX','Mexico'],['MN','Mongolia'],['NL','Netherlands'],['PH','Philippines'],['SA','Saudi Arabia'],['SG','Singapore'],['ES','Spain'],['TH','Thailand'],['TR','Türkiye']];
@@ -1052,28 +1052,30 @@ function dcVals(items, n){ // monthly exports of the items added up
   return out;
 }
 const DC_ALL = 'all';
+const dName = c => `${c.items[0].en} (${c.items[0].ko})`; // the company's district: Chuncheon, Gangwon (강원 춘천시)
+const dCity = c => `${c.items[0].en.split(',')[0]} ${c.items[0].ko.split(' ')[1]}`; // short: Chuncheon 춘천시
 function renderDc(){
   const cos = ind.dist || [], lag = lagOf(st.freq);
-  koSeg('dC', cos.map(c => [c.k, c.k]));
+  koSeg('dC', cos.map(c => [c.k, c.k, dCity(c)]));
   const co = cos.find(c => c.k === st.dC); if (!co) return;
   const many = co.items.length > 1;
   $('dcBarH').hidden = !many; koSeg('dH', many ? [[DC_ALL, 'Total'], ...co.items.map(x => [x.hs, x.k, x.hs])] : [[DC_ALL, 'Total']]);
   const items = st.dH === DC_ALL ? co.items : co.items.filter(x => x.hs === st.dH), n = cache.d ? dcMonths() : 0, stack = items.length > 1;
-  $('dcTtl').textContent = `${co.k}: estimated exports` + (many && !stack ? `, ${items[0].k.toLowerCase()}` : '');
-  $('dcSub').textContent = `Exports from ${[...new Set(co.items.map(x => x.en))].join(', ')} · ` + items.map(x => `${x.k} (HS ${x.hs})`).join(' + ');
+  $('dcTtl').textContent = `${co.k}: exports from ${dName(co)}`;
+  $('dcSub').textContent = 'Estimated by district · ' + items.map(x => `${x.k} (HS ${x.hs})`).join(' + ');
   $('dcNote').textContent = co.note + ' Customs counts exports by the postal code of the factory and gives them by district and 6-digit HS code, not by company, so other companies in the district are included. Published around the 15th for the month before; there is no split by destination country at district level (see Trend and Compare for countries, national totals).';
   const none = m => { noData('dcFig', m); $('dcTable').innerHTML = $('dcLeg').innerHTML = ''; $('dcMore').hidden = true; grids.dc = null; };
   if (!n){ none('No district data yet. Press Update.'); return; }
   const ser = v => agg(v, st.freq, M.slice(0, n)), parts = items.map(x => ser(dcVals([x], n))), tot = ser(dcVals(items, n)), s0 = startIdx(tot.labels.length, st.freq);
   const yoy = tot.v.map((x, i) => i >= lag ? pctChg(x, tot.v[i-lag]) : null), pop = tot.v.map((x, i) => i ? pctChg(x, tot.v[i-1]) : null), lab = tot.labels.slice(s0), cut = a => a.slice(s0);
-  $('dcLeg').innerHTML = items.map((x, j) => `<span><i style="background:${PAL[j]}"></i>${esc(stack ? x.k : 'Exports')} (${esc(uLab())})</span>`).join('') + '<span><i class="ln" style="background:var(--yoy)"></i>YoY %</span>';
+  $('dcLeg').innerHTML = items.map((x, j) => `<span><i style="background:${PAL[j]}"></i>${esc(x.k)}, ${esc(dCity(co))} (${esc(uLab())})</span>`).join('') + '<span><i class="ln" style="background:var(--yoy)"></i>YoY %</span>';
   const V = cut(tot.v), Y = cut(yoy), P = cut(pop), ps = parts.map(p => cut(p.v)), showPop = st.freq !== 'Y';
   chart('dcFig', {labels: lab, stacks: ps.map((v, j) => ({color: PAL[j], v})), line: {color: 'var(--yoy)', v: Y}, yUnit: uLab(), yFmt,
     tipRows: i => [...(stack ? items.map((x, j) => `${x.k} ${fmtV(ps[j][i])}`) : []), `${stack ? 'Total' : 'Exports'} ${fmtV(V[i])}`, `YoY ${fmtP(Y[i])}`, showPop ? `${popName()} ${fmtP(P[i])}` : ''].filter(Boolean)});
-  koTable([[perName()], ...(stack ? items.map(x => [esc(x.k), uLab()]) : []), [stack ? 'Total' : 'Exports', uLab()], ['YoY'], ...(showPop ? [[popName()]] : [])],
+  koTable([[perName()], ...(stack ? items.map(x => [esc(x.k), `HS ${x.hs}, ${uLab()}`]) : []), [esc(`${dCity(co)} ${stack ? 'total' : 'exports'}`), stack ? uLab() : `HS ${items[0].hs}, ${uLab()}`], ['YoY'], ...(showPop ? [[popName()]] : [])],
     lab.map((l, i) => [l, ...(stack ? ps.map(p => ({t: fmtV(p[i])})) : []), {t: fmtV(V[i])}, tdP(Y[i]), ...(showPop ? [tdP(P[i])] : [])]).reverse(), 12, 'dc');
-  const where = `${co.items[0].en}`;
-  grids.dc = {file: `Customs_${co.k}_${where.split(',')[0]}${stack || !many ? '' : '_' + items[0].hs}${span(lab)}`,
+  const where = dName(co);
+  grids.dc = {file: `Customs_${co.k}_${co.items[0].en.split(',')[0]}${stack || !many ? '' : '_' + items[0].hs}${span(lab)}`,
     head: [perName(), ...(stack ? items.map(x => `${co.k}, ${where}: ${x.k} HS ${x.hs} exports (${uLab()})`) : []), `${co.k}, ${where}: ${stack ? 'total' : `${items[0].k} HS ${items[0].hs}`} exports (${uLab()})`, 'YoY %', ...(showPop ? [`${popName()} %`] : [])],
     rows: lab.map((l, i) => [l, ...(stack ? ps.map(p => numCell(p[i])) : []), numCell(V[i]), pctCell(Y[i]), ...(showPop ? [pctCell(P[i])] : [])])};
 }
@@ -1088,28 +1090,28 @@ function dvData(co, n){
 }
 const dvName = d => d.key === 'rev' ? 'Total revenue' : d.key === 'px' ? 'Export revenue (parent)' : 'Export revenue';
 function renderDv(){
-  const cos = ind.dist || [], n = cache.d ? dcMonths() : 0; koSeg('dC2', cos.map(c => [c.k, c.k])); koSeg('dM', [['l', 'Amount'], ['y', 'YoY growth']]);
+  const cos = ind.dist || [], n = cache.d ? dcMonths() : 0; koSeg('dC2', cos.map(c => [c.k, c.k, dCity(c)])); koSeg('dM', [['l', 'Amount'], ['y', 'YoY growth']]);
   const all = n && DART.data ? cos.map(c => [c, dvData(c, n)]).filter(x => x[1] && x[1].rows.length >= 4) : [], co = cos.find(c => c.k === st.dC2) || cos[0], d = (all.find(x => x[0] === co) || [])[1];
-  $('dvTtl').textContent = `${co.k}: district exports and ${d ? dvName(d).toLowerCase() : 'export revenue'}`;
+  $('dvTtl').textContent = `${co.k}: exports from ${dName(co)} and ${d ? dvName(d).toLowerCase() : 'export revenue'} in DART`;
   if (!d){ koNone(!n ? 'No district data yet. Press Update.' : !DART.data ? 'Loading DART data…' : 'Not enough quarters in DART.', 'dv'); $('dvSub').textContent = $('dvNote').textContent = ''; }
   else {
     const nm = dvName(d), dp = d.key === 'px' ? 2 : 1, keep = {'1Y': 4, '3Y': 12, '5Y': 20, '10Y': 40}[st.per] || 999, R = d.rows.slice(-keep), f2 = x => x[0] === null ? 'n/a' : x[0].toFixed(2), yo = st.dM === 'y';
-    $('dvSub').textContent = `Exports from ${co.items[0].en} against DART, quarterly · correlation of amounts ${f2(d.lv)} (${d.lv[1]} quarters), of YoY growth ${f2(d.yy)} (${d.yy[1]} quarters)`;
-    $('dvLeg').innerHTML = yo ? `<span><i class="ln" style="background:${PAL[0]}"></i>District exports, YoY %</span><span><i class="ln" style="background:${PAL[1]}"></i>${nm}, YoY %</span>`
-      : `<span><i style="background:${PAL[0]}"></i>District exports (${esc(uLab())})</span><span><i class="ln" style="background:${PAL[1]}"></i>${nm} in DART (KRW bn, right axis)</span>`;
-    const tip = i => [`District exports ${fmtV(R[i].x)} (YoY ${fmtP(R[i].xy)})`, `${nm} KRW ${koN(R[i].r, dp)} bn (YoY ${fmtP(R[i].ry)})`];
+    $('dvSub').textContent = `${co.items.map(x => `${x.k} (HS ${x.hs})`).join(' + ')} · quarterly · correlation of amounts ${f2(d.lv)} (${d.lv[1]} quarters), of YoY growth ${f2(d.yy)} (${d.yy[1]} quarters)`;
+    $('dvLeg').innerHTML = yo ? `<span><i class="ln" style="background:${PAL[0]}"></i>${esc(dCity(co))} exports, YoY %</span><span><i class="ln" style="background:${PAL[1]}"></i>${nm}, YoY %</span>`
+      : `<span><i style="background:${PAL[0]}"></i>${esc(dCity(co))} exports (${esc(uLab())})</span><span><i class="ln" style="background:${PAL[1]}"></i>${nm} in DART (KRW bn, right axis)</span>`;
+    const tip = i => [`${dCity(co)} exports ${fmtV(R[i].x)} (YoY ${fmtP(R[i].xy)})`, `${nm} KRW ${koN(R[i].r, dp)} bn (YoY ${fmtP(R[i].ry)})`];
     chart('dvFig', yo ? {labels: R.map(o => o.l), stacks: [], lines: [{color: PAL[0], v: R.map(o => o.xy), w: 2.2}, {color: PAL[1], v: R.map(o => o.ry), w: 2.2}], yUnit: 'YoY %', yFmt: t => t + '%', tipRows: tip}
       : {labels: R.map(o => o.l), stacks: [{color: PAL[0], v: R.map(o => o.x)}], line: {color: PAL[1], v: R.map(o => o.r), unit: 'KRW bn', fmt: t => t.toLocaleString('en-US')}, yUnit: uLab(), yFmt, tipRows: tip});
-    koTable([['Quarter'], ['District exports', uLab()], ['YoY'], [nm, 'KRW bn'], ['YoY']], R.map(o => [o.l, {t: fmtV(o.x)}, tdP(o.xy), tdN(o.r, dp), tdP(o.ry)]).reverse(), 12, 'dv');
-    grids.dv = {src: 'Korea Customs Service, DART (FSS)', file: `Customs_vs_DART_${co.k}${span(R.map(o => o.l))}`, head: ['Quarter', `${co.k} district exports (${uLab()})`, 'YoY %', `${nm}, DART (KRW bn)`, 'YoY %'],
+    koTable([['Quarter'], [esc(`${dCity(co)} exports`), uLab()], ['YoY'], [nm, 'KRW bn'], ['YoY']], R.map(o => [o.l, {t: fmtV(o.x)}, tdP(o.xy), tdN(o.r, dp), tdP(o.ry)]).reverse(), 12, 'dv');
+    grids.dv = {src: 'Korea Customs Service, DART (FSS)', file: `Customs_vs_DART_${co.k}${span(R.map(o => o.l))}`, head: ['Quarter', `${co.k}, ${dName(co)}: exports (${uLab()})`, 'YoY %', `${nm}, DART (KRW bn)`, 'YoY %'],
       rows: R.map(o => [o.l, numCell(o.x), pctCell(o.xy), koC(o.r), pctCell(o.ry)])};
     $('dvNote').textContent = 'Customs counts goods when they leave Korea, in US dollars at the declared price; DART counts sales when they are booked, in won' + (d.key === 'rev' ? '. This company gives no export figure, so total revenue, domestic sales included, is used.' : d.key === 'px' ? '. The export revenue here is the parent company alone, the only split its reports give.' : ', and can include sales made by overseas subsidiaries.') + ' Quarters whose report gives no figure are left out.';
   }
   const f = x => ({t: x[0] === null ? 'n/a' : x[0].toFixed(2)}), weak = all.filter(([, o]) => o.lv[0] !== null && o.yy[0] !== null && o.lv[0] - o.yy[0] > .3).map(x => x[0].k);
-  koTable([['Company'], ['District'], ['DART figure'], ['Amounts'], ['Quarters'], ['YoY growth'], ['Quarters']], all.map(([c, o]) => [c.k, {t: esc(c.items[0].en)}, {t: dvName(o)}, f(o.lv), {t: o.lv[1]}, f(o.yy), {t: o.yy[1]}]), 12, 'ds');
+  koTable([['Company'], ['District'], ['DART figure'], ['Amounts'], ['Quarters'], ['YoY growth'], ['Quarters']], all.map(([c, o]) => [c.k, {t: esc(dName(c))}, {t: dvName(o)}, f(o.lv), {t: o.lv[1]}, f(o.yy), {t: o.yy[1]}]), 12, 'ds');
   $('dsNote').textContent = 'Two series that both grow over the years show a high correlation of amounts anyway, so the YoY column is the stricter test.' + (weak.length ? ` It is much weaker for ${weak.join(' and ')}: the district figure follows the size of the business there, not its quarterly growth rate.` : '');
   grids.ds = all.length ? {src: 'Korea Customs Service, DART (FSS)', file: `Customs_vs_DART_correlation${span(all.flatMap(x => x[1].rows).sort((a, b) => a.i - b.i).map(o => o.l))}`, head: ['Company', 'District', 'DART figure', 'Correlation, amounts', 'Quarters', 'Correlation, YoY growth', 'Quarters'],
-    rows: all.map(([c, o]) => [c.k, c.items[0].en, dvName(o), o.lv[0] === null ? null : {v: o.lv[0], d: 2}, {v: o.lv[1], d: 0}, o.yy[0] === null ? null : {v: o.yy[0], d: 2}, {v: o.yy[1], d: 0}])} : null;
+    rows: all.map(([c, o]) => [c.k, dName(c), dvName(o), o.lv[0] === null ? null : {v: o.lv[0], d: 2}, {v: o.lv[1], d: 0}, o.yy[0] === null ? null : {v: o.yy[0], d: 2}, {v: o.yy[1], d: 0}])} : null;
 }
 $('dcMore').onclick = $('dvMore').onclick = () => { st.more = !st.more; st.tab === 'dv' ? renderDv() : renderDc(); };
 
