@@ -249,7 +249,7 @@ def full_statements(rep, periods):
     return out
 
 def filed(code):
-    """{(year, report key): (receipt number, filing date)} of the newest version of every periodic report, from one list per company; {} if DART does not give it."""
+    """{(year, report key): (receipt number, filing date, only an attachment corrected)} of the newest version of every periodic report, from one list per company; {} if DART does not give it."""
     out, n, pages = {}, 1, 1
     try:
         while n <= pages:
@@ -258,7 +258,7 @@ def filed(code):
             for x in d['list']:
                 m = re.search(r'(사업|반기|분기)보고서\s*\((\d{4})\.(\d{2})\)', x['report_nm'])
                 k = m and ('A' if m[1] == '사업' else '2' if m[1] == '반기' else {'03': '1', '09': '3'}.get(m[3]))
-                if k and x['rcept_no'] > out.get((int(m[2]), k), ('',))[0]: out[(int(m[2]), k)] = (x['rcept_no'], x['rcept_dt'])
+                if k and x['rcept_no'] > out.get((int(m[2]), k), ('',))[0]: out[(int(m[2]), k)] = (x['rcept_no'], x['rcept_dt'], '[첨부' in x['report_nm'])
             pages = int(d.get('total_page') or 1); n += 1
     except Exception as e: print('  report list failed', type(e).__name__, flush=True); return {}
     return out if len(out) >= 4 else {}
@@ -270,13 +270,13 @@ def statements(code):
     recent = sorted(have, key=lambda j: (j[0], '123A'.index(j[1])))[-4:]
     def one(j):
         # A report already read is not asked for again until a corrected version (new receipt number) is filed; the last 4 quarters are always asked for again
-        key, no = f'{code}|{j[0]}-{j[1]}', have.get(j, ('', ''))
+        key, no = f'{code}|{j[0]}-{j[1]}', have.get(j, ('', '', False))
         kept = ROWS.get(key) if no[0] and ROWS.get(key, [None])[0] == no[0] else None
         if kept and j not in recent: return j, kept[1], kept[2]
         res = ask(j)
         if kept and not res[2]: return j, kept[1], kept[2]  # no answer this time
         if not no[0] or res[1] == 'error': return res
-        if res[2] and res[2][0].get('rcept_no') != no[0]:  # DART still gives the figures from before the correction: ask again next time
+        if res[2] and res[2][0].get('rcept_no') != no[0] and not no[2]:  # DART still gives the figures from before the correction: ask again next time (a corrected attachment has no figures of its own)
             print('  not the newest version yet:', key, flush=True); return res
         if res[2] or (datetime.now() - datetime.strptime(no[1], '%Y%m%d')).days > 60:  # no statements soon after filing can still change
             new = [no[0], res[1], res[2] and [{f: r.get(f) for f in RAW_F} for r in res[2]]]
