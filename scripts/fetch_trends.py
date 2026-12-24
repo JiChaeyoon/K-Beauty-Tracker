@@ -39,9 +39,9 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-# INDUSTRY picks what to track: "" = K-Beauty (data/trends.json), "kpop" = K-Pop (data/kpop/trends.json)
+# INDUSTRY picks what to track: "" = K-Beauty (data/trends.json), "kpop" = K-Pop (data/kpop/trends.json), "kgame" = K-Game (data/kgame/trends.json)
 INDUSTRY = os.environ.get("INDUSTRY", "").strip().replace("beauty", "")
-if INDUSTRY not in ("", "kpop"):
+if INDUSTRY not in ("", "kpop", "kgame"):
     sys.exit("Unknown INDUSTRY %r" % INDUSTRY)
 OUT = os.path.join(ROOT, "data", INDUSTRY, "trends.json")
 
@@ -93,6 +93,35 @@ if INDUSTRY == "kpop":
                      "NewJeans": ["New Jeans", "뉴진스"], "KATSEYE": ["Kats eye", "캣츠아이"], "ITZY": ["있지"],
                      "BTS": ["방탄소년단"], "RIIZE": ["라이즈"], "ENHYPEN": ["엔하이픈"], "aespa": ["에스파"], "BABYMONSTER": ["baby monster", "베이비몬스터"]}
     TOPIC_TYPE = re.compile(r"group|band|music|duo|artist", re.I)  # "Seventeen" is also a magazine
+if INDUSTRY == "kgame":
+    # games of NC, Krafton, Pearl Abyss and Shift Up only (2026-12-25); PUBG has its own panel because it would flatten every other game
+    REQUESTS = [
+        ("pc", ["Black Desert Online", "Crimson Desert", "AION 2", "Stellar Blade", "inZOI"], []),
+        ("pc2", ["Black Desert Online", "Throne and Liberty", "Subnautica 2", "Guild Wars 2"], []),
+        ("pc3", ["Subnautica", "Eternal Return", "Last Epoch", "Dinkum", "MIMESIS"], []),
+        ("pc4", ["Subnautica", "Subnautica: Below Zero"], []),  # Guild Wars Reforged: Google has no topic with data and almost no searches for the name
+        ("mobile", ["Goddess of Victory: Nikke", "Lineage M", "Lineage W", "Lineage 2M", "Black Desert Mobile"], []),
+        ("pubg", ["PUBG: Battlegrounds", "PUBG Mobile"], []),
+    ]
+    TOPIC_IDS = {  # the game topics Google's lookup found (2026-12-24, run log)
+        "Black Desert Online": "/m/0y66zll", "Crimson Desert": "/g/11j4dtvsml", "AION 2": "/g/11ypgd1sdq", "Stellar Blade": "/g/11rxtwsnd7",
+        "inZOI": "/g/11vqk_cdyp", "Throne and Liberty": "/m/02qymt2", "Subnautica 2": "/g/11lvvpb915",
+        "Goddess of Victory: Nikke": "/g/11tfg54zxj", "Lineage M": "/g/11hcz1rd_y",
+        "PUBG: Battlegrounds": "/g/11dxbkyrq3", "PUBG Mobile": "/g/11h75tcpjl",
+        # added 2026-12-25. Where Google has several topics of one name, they were compared 2010-2026 and the one with the game's history was taken:
+        "Guild Wars 2": "/m/02q25c_",  # listed as "Guild Wars 2: Heart of Thorns" but peaks at the 2012 launch; the topic called "Guild Wars 2" is empty
+        "Lineage 2M": "/g/11fq8qv2zx",  # listed as "리니지2M"; the topic called "Lineage2M" has nothing in Korea
+        "Eternal Return": "/g/11rfbcgz8g",  # Google only counts this topic from 2022
+        "Subnautica": "/g/11c3jbpyz1", "Subnautica: Below Zero": "/g/11gr6vztx1", "Last Epoch": "/g/11h1hqzyhl", "Dinkum": "/g/11fm6k38hl", "MIMESIS": "/g/11x0qbqz5_",
+        "Lineage W": "/g/11qg57h3pw", "Black Desert Mobile": "/g/11gh052fgd"}
+    TOPIC_QUERIES = {"Black Desert Online": ["Black Desert", "검은사막"], "Crimson Desert": ["붉은사막"], "AION 2": ["Aion 2", "아이온2", "아이온 2"],
+                     "Stellar Blade": ["스텔라 블레이드"], "inZOI": ["인조이"], "Throne and Liberty": ["쓰론 앤 리버티"], "Subnautica 2": ["서브노티카 2"],
+                     "Goddess of Victory: Nikke": ["Nikke", "승리의 여신: 니케", "勝利の女神 NIKKE"], "Lineage M": ["리니지M"],
+                     "PUBG: Battlegrounds": ["PUBG", "PlayerUnknown's Battlegrounds", "배틀그라운드"], "PUBG Mobile": ["배틀그라운드 모바일"], "Lineage W": ["리니지W", "리니지 W"], "Lineage 2M": ["리니지2M", "리니지2 M", "Lineage2M"], "Black Desert Mobile": ["검은사막 모바일"],
+                     "Guild Wars 2": ["길드워 2", "길드워2"], "Eternal Return": ["Eternal Return: Black Survival", "이터널 리턴", "Black Survival"], "Subnautica": ["서브노티카"], "Last Epoch": ["라스트 에포크"],
+                     "Dinkum": ["딩컴", "Dinkum game"], "Subnautica: Below Zero": ["Subnautica Below Zero", "서브노티카 빌로우 제로"],
+                     "MIMESIS": ["Mimesis game", "미메시스", "미메시스 게임"], "Guild Wars Reforged": ["Guild Wars", "길드워", "길드워 리포지드"]}
+    TOPIC_TYPE = re.compile(r"game", re.I)
 # interval -> periods to ask for, longest first (a date = from then to today; a number = that many days up to today).
 # If Google answers with a coarser interval than wanted, the next period is tried. Limits checked 2026-12-22: 269 days is still daily (270 weekly), 1889 still weekly (1900 monthly).
 MONTH_FROM = "2015-01-01"  # first month to show; Google has data since 2004
@@ -230,6 +259,8 @@ def main():
         with open(OUT, encoding="utf-8") as f:
             old = json.load(f)
     panels = {p["id"]: p for p in old.get("panels", [])}
+    if INDUSTRY == "kgame":  # requests taken off the list
+        panels = {k: p for k, p in panels.items() if k.split("|")[-1] in {r[0] for r in REQUESTS}}
     now = datetime.now(timezone.utc)
     if not a.all:
         # a term whose topic id was changed has to be asked for again
@@ -244,7 +275,7 @@ def main():
         return
     tr, ok, failed = Trends(), 0, set()
     # look up each search term's Google topic once (kept from the last run if the lookup fails)
-    topics = dict(old.get("topics", {}))
+    topics = {t: v for t, v in old.get("topics", {}).items() if INDUSTRY != "kgame" or any(t in r[1] for r in REQUESTS)}
     for t in dict.fromkeys(t for _, terms, _ in REQUESTS for t in terms):
         if t in TOPIC_IDS:
             topics[t] = {"mid": TOPIC_IDS[t], "type": "Topic"} if TOPIC_IDS[t] else {"mid": None, "type": "term"}
