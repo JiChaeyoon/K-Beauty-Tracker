@@ -6,7 +6,7 @@
 <title>TMT &amp; Consumer Tracker</title>
 <script>try{var t=localStorage.getItem('ch_theme');if(t)document.documentElement.dataset.theme=t;document.documentElement.dataset.ind=/^#k(pop|beauty|game)$/.test(location.hash)?location.hash.slice(1):'home';}catch(e){}</script>
 <style>
-:root{--bg:#0d1117;--card:#0d1117;--card2:#151b23;--ink:#f0f6fc;--mute:#9198a1;--line:#3d444d;--acc:#86a8e7;--navy:#2c4c8f;--yoy:#d29922;--pos:#3fb950;--neg:#f85149;--tipbg:#010409;--hl:rgba(84,120,198,.2);--pop:#151b23;--track:#262c36;--knob:#656c76;--tab:#5478c6;--errbg:#2a1414;--errline:#5b2620;--warnbg:#2a2112;--warnline:#5a4520;--c1:#0576ff;--c2:#f0883e;--c3:#3fb950;--c4:#975bf1;--c5:#2aa5a9;--c6:#eb3342;--c7:#d29922;--c8:#6e7a88;color-scheme:dark}
+:root{--kup:var(--pos);--kdn:var(--neg);--bg:#0d1117;--card:#0d1117;--card2:#151b23;--ink:#f0f6fc;--mute:#9198a1;--line:#3d444d;--acc:#86a8e7;--navy:#2c4c8f;--yoy:#d29922;--pos:#3fb950;--neg:#f85149;--tipbg:#010409;--hl:rgba(84,120,198,.2);--pop:#151b23;--track:#262c36;--knob:#656c76;--tab:#5478c6;--errbg:#2a1414;--errline:#5b2620;--warnbg:#2a2112;--warnline:#5a4520;--c1:#0576ff;--c2:#f0883e;--c3:#3fb950;--c4:#975bf1;--c5:#2aa5a9;--c6:#eb3342;--c7:#d29922;--c8:#6e7a88;color-scheme:dark}
 :root[data-theme=light]{--bg:#fff;--card:#fff;--card2:#f6f8fa;--ink:#1f2328;--mute:#59636e;--line:#d1d9e0;--acc:#1f3a6e;--navy:#1f3a6e;--yoy:#9a6700;--pos:#1a7f37;--neg:#d1242f;--tipbg:#1f2328;--hl:rgba(31,58,110,.08);--pop:#fff;--track:#e6eaef;--knob:#818b98;--tab:#1f3a6e;--errbg:#fef3f2;--errline:#fecdca;--warnbg:#fffaeb;--warnline:#fedf89;--c1:#006edb;--c2:#eb670f;--c3:#30a147;--c4:#894ceb;--c5:#179b9b;--c6:#df0c24;--c7:#b88700;--c8:#808fa3;color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -96,7 +96,7 @@ main{padding-bottom:40px}
 .seg button small{opacity:.7;font-weight:400;margin-left:4px}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;margin:14px 0 2px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
-.legend.pk{gap:6px 14px}.legend.pk button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}.legend.pk button.off{color:var(--mute);text-decoration:line-through;opacity:.7}.legend.pk button.link{color:var(--acc)}
+.legend.pk{gap:6px 14px}.legend.pk button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}.legend.pk button.off{color:var(--mute);text-decoration:line-through;opacity:.7}.legend.pk button.link{color:var(--acc);margin-left:0}
 .legend .ln{height:3px;width:14px;border-radius:2px;vertical-align:2px}
 .fig{position:relative;height:360px}
 @media(max-width:600px){.fig{height:280px}}
@@ -155,8 +155,8 @@ tbody tr:hover td{background:var(--hl)}
 .tokbox a{color:var(--acc)}
 .tokrow{display:flex;gap:8px;align-items:center;margin-top:8px}
 .tokrow input{flex:1;max-width:420px}
-#gtUpd,#isUpd{display:flex;gap:10px;align-items:center}
-#gtUpd .link,#isUpd .link{margin:0;font-size:12px}
+.upd{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.gthead .upd .link{margin:0;font-size:12px}
 .note{color:var(--mute);font-size:12px;margin-top:8px}
 .tall{max-height:380px;overflow-y:auto}
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--acc);color:#fff;padding:9px 16px;border-radius:6px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:30}
@@ -169,7 +169,7 @@ tbody tr:hover td{background:var(--hl)}
 #isTable td:first-child,#isTable th:first-child{position:sticky;left:0;background:var(--card);z-index:1}
 #isTable tr.b td:first-child{font-weight:700}#isTable tr.s td{color:var(--mute)}#isTable tr.s td:first-child{padding-left:24px}
 #isTable tr.g td{color:var(--mute);font-size:12px;padding-top:12px;border-bottom:0}
-.kup{color:var(--kup,#ef4f5a)}.kdn{color:var(--kdn,#3d8bff)}
+.kup{color:var(--kup)}.kdn{color:var(--kdn)}
 .kq{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;margin:4px 0 2px}.kq h2{margin:0}.kq .big{font-size:26px;font-weight:700}.kch{font-weight:600;font-size:14px}
 .kstat{display:flex;flex-wrap:wrap;gap:4px 22px;font-size:13px;color:var(--mute);margin:0 0 10px}.kstat b{color:var(--ink);font-weight:600;margin-left:5px}
 .fig.kfig{height:480px}.kfig,#kFFig{touch-action:pan-y;user-select:none}.kfig>svg,#kFFig>svg{cursor:crosshair}
@@ -217,6 +217,7 @@ h1 a{color:inherit;text-decoration:none}
 .htab th:first-child,.htab td:first-child{padding-left:18px}
 .htab td:last-child{text-align:right;padding-right:18px;width:70px}
 .htab tbody tr:last-child td{border-bottom:0}
+#hCards .htab td:last-child{position:sticky;right:0;background:var(--card)}#hCards .htab tr:hover td:last-child{background:linear-gradient(var(--hl),var(--hl)),var(--card)}
 .htab td small{font-size:12px;color:var(--mute)}.htab td b{font-weight:600}
 .htab td.hc{white-space:normal;min-width:240px}
 .gmg{display:flex;flex-wrap:wrap;gap:8px 22px;margin:2px 0 16px}.gmg div{display:flex;flex-wrap:wrap;gap:5px;align-items:center}.gmg b{font-size:12px;color:var(--mute);font-weight:600;margin-right:3px}
@@ -231,6 +232,7 @@ h1 a{color:inherit;text-decoration:none}
 #gmList tr.it{cursor:pointer}#gmList td:nth-child(2),#gmList th:nth-child(2){text-align:left}#gmList tr.on td{background:var(--hl)}
 #ctTable.txt td,#ctTable.txt th{text-align:left}#ctTable.txt .n{text-align:right}#ctTable.txt .w{white-space:normal;min-width:240px}#ctTable.txt .w2{white-space:normal;min-width:150px}
 #hCards .htab th:nth-child(1){width:17%}.htab th:nth-child(2){width:27%}.htab th:nth-child(3){width:11%}
+@media(max-width:1180px){#hCards .htab td:nth-child(3) small{display:none}#hCards .htab td.hc{min-width:180px}}
 @media(max-width:700px){.htab td:nth-child(2) small{display:none}.htab td.hc{min-width:180px}}
 .top .wrap{gap:0 20px;padding-top:0;padding-bottom:0;min-height:54px}
 h1{font-size:20px;font-weight:700;margin:0 auto 0 0;white-space:nowrap}
@@ -530,7 +532,7 @@ thead th,#isTable th:first-child,#raTable th:first-child,#mfCoTable th{backgroun
       <div id="kx-kp">
         <div class="bar"><div class="seg" data-s="kC"></div></div>
         <div class="bar"><div class="seg" data-s="kV"></div></div>
-        <div class="bar"><div class="seg" data-s="kI"></div><div class="seg" data-s="kR"></div><div class="seg kma" id="kMa"></div><span class="kl2">Up colour</span><div class="seg" data-s="kU"></div></div>
+        <div class="bar"><div class="seg" data-s="kI"></div><div class="seg" data-s="kR"></div><div class="seg kma" id="kMa"></div><span class="kl2">Up colour</span><div class="seg" id="kU" title="Applies to every section"></div></div>
         <div class="kq" id="kQuote"></div>
         <div class="kstat" id="kStat"></div>
         <div class="fig kfig" id="kFig"><svg></svg><div class="nodata" hidden></div><div class="tip"></div></div>
@@ -634,8 +636,8 @@ thead th,#isTable th:first-child,#raTable th:first-child,#mfCoTable th{backgroun
       <div class="bar" id="gmBarC"><div class="seg" data-s="gC"></div></div>
       <div id="gmOne">
         <div class="gmg" id="gmGames"></div>
-        <div class="kq" id="gmTtl"></div>
         <div class="bar" id="gmBarF"><div class="seg" data-s="gF"></div><div class="seg" data-s="gP"></div></div>
+        <div class="kq" id="gmTtl"></div>
         <div class="legend" id="gmLeg"></div>
         <div class="fig" id="gmFig"><svg></svg><div class="nodata" hidden></div><div class="tip"></div></div>
       </div>
@@ -669,7 +671,7 @@ const CONCURRENCY = 4;
 // One entry per industry in the switch at the top. Everything that differs between industries is here; the tabs
 // themselves are shared. `hash` is the industry's own address (…/#kpop) and `file` starts its Excel file names. Data files are in `dir`, and what the browser remembers is kept apart by K() below.
 const IND = [
-  {id: 'beauty', hash: 'kbeauty', name: 'K-Beauty', file: '', dir: 'data/', secs: ['trade','search','dart','krx','mfds','kosis'], ko: ['oo','ox','or','oa'],
+  {id: 'beauty', hash: 'kbeauty', name: 'K-Beauty', file: 'KBeauty_', dir: 'data/', secs: ['trade','search','dart','krx','mfds','kosis'], ko: ['oo','ox','or','oa'],
     ox: {name: 'cosmetics', kr: '화장품', share: 'Cosmetics share', file: 'cosmetics', df: true},
     hs: [
   {g:'Cosmetics & perfume (3303–3304)', items:[
@@ -692,7 +694,7 @@ const IND = [
     // Korean album export markets, first half of 2026 rank (Korea Customs Service / press)
     cnTop: [['US','United States',1],['CN','China',2],['JP','Japan',3],['DE','Germany',4],['TW','Taiwan',5],['HK','Hong Kong',6],['NL','Netherlands',7],['GB','United Kingdom',8],['FR','France',9],['PL','Poland',10]],
     cnTopName: 'Korean album exports 1H26', sel: {hs: ['8523491040','8523491030','8523802030'], cn: ['ALL','US','CN','JP','DE','TW']},
-    view: {hs: '8523491040', cpickHs: '8523491040', dpickHs: '8523491040', isC: 'HYBE', kC: '352820', gtP: 'Boy groups', gtG: 'Worldwide', sxC: 'ALL', sxK: 'kp', sxH: '8523491040'},
+    view: {hs: '8523491040', cpickHs: '8523491040', dpickHs: '8523491040', gtP: 'Boy groups', sxK: 'kp', sxH: '8523491040'},
     cos: [{k: 'HYBE', code: '352820', mkt: 'KOSPI'}, {k: 'SM Entertainment', code: '041510', mkt: 'KOSDAQ'}, {k: 'JYP Entertainment', code: '035900', mkt: 'KOSDAQ'}, {k: 'YG Entertainment', code: '122870', mkt: 'KOSDAQ'}],
     gt: [['Boy groups','bts'],['Girl groups','blackpink'],['K-pop','k-pop']], mom: ['Boy groups','Girl groups'], momName: 'group',
     bok: {tab: 'Music trade', name: 'music', kr: '음악산업', file: 'music', note: 'Physical albums cleared by customs are in Exports / Imports. '},
@@ -700,7 +702,7 @@ const IND = [
   // no customs data (games are not shipped as goods), so no Exports / Imports and no Search vs exports
   {id: 'kgame', hash: 'games', old: 'kgame', name: 'Games', file: 'Games_', dir: 'data/kgame/', secs: ['krx','dart','steam','appstore','search','kosis'], ko: ['km','kt','ki'],
     bok: {tab: 'Game trade', name: 'game', kr: '게임산업', file: 'game', note: 'It counts what Korean game companies earn from and pay to other countries (licences, royalties, services). '},
-    hs: [], cnTop: [], cnTopName: '', sel: {hs: [], cn: []}, view: {isC: 'Krafton', kC: '259960', gtP: 'PC & console games', gtG: 'Worldwide'},
+    hs: [], cnTop: [], cnTopName: '', sel: {hs: [], cn: []}, view: {gtP: 'PC & console games'},
     cos: [{k: 'NC', code: '036570', mkt: 'KOSPI'}, {k: 'Krafton', code: '259960', mkt: 'KOSPI'}, {k: 'Pearl Abyss', code: '263750', mkt: 'KOSDAQ'}, {k: 'Shift Up', code: '462870', mkt: 'KOSPI'},
       {k: 'Netmarble', code: '251270', mkt: 'KOSPI'}, {k: 'Com2uS', code: '078340', mkt: 'KOSDAQ'}, {k: 'Neowiz', code: '095660', mkt: 'KOSDAQ'}, {k: 'Devsisters', code: '194480', mkt: 'KOSPI'}],
     dartCos: ['NC', 'Krafton', 'Pearl Abyss', 'Shift Up'],
@@ -734,17 +736,19 @@ const store = {
 /* ---------- state ---------- */
 let sel, custom, cache; // cache: {from, to, months:[...], s:{'hs|cn':[[exp k$],[imp k$]]}, names:{hs:name}, at}
 let M = [];
-const ST_DEF = Object.assign({tab:'kp', flow:'exp', cn:'ALL', hs:'3304', per:'3Y', freq:'M', unit:'mn', cby:'cn', cmode:'amt', cpickHs:'3304', cpickCn:'ALL', metric:'exp', dby:'hs', dpickCn:'ALL', dpickHs:'3304', order:'desc', isC:'Amorepacific', isF:'Q', isP:'All', isK:'rev', bsK:'b_assets', cfK:'c_cfo', isV:'S', isN:'en', raC:'cmp', raK:'roe', raF:'Q', raP:'All'},
-  {gtP:'K-beauty brands', gtG:'US', gtR:'month', gtN:'All', gtS:'raw', gtM:'y', sxC:'US', sxK:'kb', sxH:'3304', sxP:'All'},
-  {kC: '090430', kV: 'P', kI: 'D', kR: '1Y', kU: 'kr', kFR: '1Y', kSort: ''},
+const ST_DEF = Object.assign({tab:'kp', flow:'exp', cn:'ALL', hs:'3304', per:'3Y', freq:'M', unit:'mn', cby:'cn', cmode:'amt', cpickHs:'3304', cpickCn:'ALL', metric:'exp', dby:'hs', dpickCn:'ALL', dpickHs:'3304', order:'desc', isC:'', isF:'Q', isP:'All', isK:'rev', bsK:'b_assets', cfK:'c_cfo', isV:'S', isN:'en', raC:'cmp', raK:'roe', raF:'Q', raP:'All'},
+  {gtP:'K-beauty brands', gtG:'Worldwide', gtR:'month', gtN:'All', gtS:'raw', gtM:'y', sxC:'ALL', sxK:'kb', sxH:'3304', sxP:'All'},
+  {kC: '', kV: 'P', kI: 'D', kR: '1Y', kFR: '1Y', kSort: ''},
   {mV: 'claim', mF: 'Q', mP: '10Y', mS: 'n'}, {oF: 'M', oG: 'Q', oP: '5Y', oS: 'n', oC: 'all', oI: 'T1', oA: 'prod', oT: 'mobile'}, {pM: 'a', pF: 'M', pP: 'All', pR: 'd30', pRm: '', pS: '1000'}, {gS: '578080', gA: '', gC: 'kr', gF: 'M', gP: '3Y', gV: 'g'});
 const st = {};
 // what this browser remembers for the industry set by indSet(): view, selection and loaded customs data
 function stLoad(){
   Object.keys(st).forEach(k => delete st[k]);
-  Object.assign(st, ST_DEF, ind.view, store.json(K('ch2_view'), {}), {more: false});
+  const first = {isC: ind.cos[0].k, kC: ind.cos[0].code, gtG: 'Worldwide', sxC: 'ALL'}; // every industry opens on its first company, and worldwide
+  Object.assign(st, ST_DEF, first, ind.view, store.json(K('ch2_view'), {}), {more: false});
   // one-time switch to the new defaults (Table tab newest first, Ratios all years)
   if (!st.v2){ st.order = 'desc'; st.raP = 'All'; st.v2 = 1; }
+  if (!st.v3){ Object.assign(st, first); st.v3 = 1; } // the same once for views saved before
   if (!st.kMa) st.kMa = {20: 1, 60: 1};
   if (!Array.isArray(st.kF)) st.kF = KX_COS.map(c => c.code);
   const s = store.json(K('ch2_sel'), null);
@@ -832,7 +836,7 @@ const dec = () => st.unit === 'mn' ? 1 : 0;
 const uLab = () => st.unit === 'mn' ? 'US$ mn' : 'US$ k';
 function fmtV(v){ if (v === null || v === undefined || !isFinite(v)) return '–'; const x = v / div(); const s = Math.abs(x).toLocaleString('en-US',{minimumFractionDigits:dec(),maximumFractionDigits:dec()}); return x < 0 ? `(${s})` : s; }
 function fmtP(p){ return p === null || !isFinite(p) ? '–' : (p >= 0 ? '+' : '') + p.toFixed(1) + '%'; }
-const cls = p => p === null ? '' : p >= 0 ? 'pos' : 'neg';
+const cls = p => p === null || !isFinite(p) || Math.abs(p) < .05 ? '' : p > 0 ? 'kup' : 'kdn'; // colour of a change in %; none when it shows as 0.0%
 const popName = () => st.freq === 'Q' ? 'QoQ' : 'MoM';
 const perName = () => ({M:'Month', Q:'Quarter', Y:'Year'})[st.freq];
 const numCell = v => v === null || v === undefined || !isFinite(v) ? null : {v: v / div(), d: dec()};
@@ -865,6 +869,7 @@ document.addEventListener('click', e => {
   if (seg.dataset.k || seg.dataset.s){ st[seg.dataset.k || seg.dataset.s] = b.dataset.v; st.more = false; }
   else if (seg.id === 'cPick'){ if (st.cby === 'cn') st.cpickHs = b.dataset.v; else st.cpickCn = b.dataset.v; }
   else if (seg.id === 'dPick'){ if (st.dby === 'hs') st.dpickCn = b.dataset.v; else st.dpickHs = b.dataset.v; }
+  else if (seg.id === 'kU') store.set('ch_up', b.dataset.v);
   else return;
   saveView(); render();
 });
@@ -955,13 +960,14 @@ const yFmt = t => { const x = t / div(); return x.toLocaleString('en-US', {maxim
 const nod = () => M.length ? 'No data for this selection yet — press “Edit products, countries, period” above, then Update.' : 'Press “Edit products, countries, period” above, pick products and countries, then press Update.';
 
 /* ---------- trend ---------- */
+const span = a => a.length ? `_${String(a[0]).replace('*', '')}_to_${String(a[a.length - 1]).replace('*', '')}` : ''; // the period in a file name: _first_to_last
 const grids = {};
 function renderTrend(){
   const s = seriesFor(st.hs, st.cn, st.flow), showLine = st.flow !== 'bal';
-  $('tLegend').innerHTML = `<span><i style="background:${PAL[0]}"></i>${esc(FLOW[st.flow])} (${esc(uLab())})</span>` + (showLine ? `<span><i class="ln" style="background:${PAL[1]}"></i>YoY %</span>` : '');
+  $('tLegend').innerHTML = `<span><i style="background:${PAL[0]}"></i>${esc(FLOW[st.flow])} (${esc(uLab())})</span>` + (showLine ? `<span><i class="ln" style="background:var(--yoy)"></i>YoY %</span>` : '');
   $('tTtl').textContent = `${hsName(st.hs)} ${FLOW[st.flow].toLowerCase()}, ${cnName(st.cn)}`;
   if (!s){ noData('tFig', nod()); $('tTable').innerHTML = ''; $('tMore').hidden = true; grids.trend = null; return; }
-  chart('tFig', {labels: s.labels, stacks: [{color: PAL[0], v: s.v}], line: showLine ? {color: PAL[1], v: s.yoy} : null,
+  chart('tFig', {labels: s.labels, stacks: [{color: PAL[0], v: s.v}], line: showLine ? {color: 'var(--yoy)', v: s.yoy} : null,
     yUnit: uLab(), yFmt, tipRows: i => [`${FLOW[st.flow]} ${fmtV(s.v[i])}`, `YoY ${fmtP(s.yoy[i])}`, st.freq !== 'Y' ? `${popName()} ${fmtP(s.pop[i])}` : ''].filter(Boolean)});
   const rows = s.labels.map((l,i) => i).reverse(), lim = st.more ? rows.length : 12, showPop = st.freq !== 'Y';
   $('tTable').innerHTML = `<thead><tr><th>${perName()}</th><th>${esc(FLOW[st.flow])}<small>${uLab()}</small></th><th>YoY</th>${showPop ? `<th>${popName()}</th>` : ''}</tr></thead><tbody>`
@@ -1051,7 +1057,7 @@ document.querySelectorAll('[data-xlsx]').forEach(b => b.onclick = () => {
   const g = grids[b.dataset.xlsx]; if (!g) return toast('Nothing to download yet');
   const blob = buildXlsx(exportRows(g), [12]);
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-  a.download = ind.file + (g.file ? `${g.file}.xlsx` : `Customs_${g.name}_${(g.span || [M[0], M[M.length-1]]).join('_')}.xlsx`).replace(/[^\w.-]+/g, '_');
+  a.download = ind.file + (g.file ? `${g.file}.xlsx` : `Customs_${g.name}_${(g.span || [M[0], M[M.length-1]]).join('_to_')}.xlsx`).replace(/[^\w.-]+/g, '_');
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 });
 
@@ -1170,11 +1176,11 @@ function keyBox(o){
   }
 }
 const KEY = {box: 'keyBox', k: 'ch_key', ph: 'data.go.kr Decoding key', empty: 'Paste your data.go.kr key first', done: 'Key saved in this browser',
-  after: () => { store.del('dg_pushed'); datagoPush(); }};
+  after: () => { hNeedDone('key'); store.del('dg_pushed'); datagoPush(); }};
 const TOK = {box: 'tokBox', k: 'gt_token', ph: 'github_pat_…', empty: 'Paste the token first', done: 'Token saved in this browser', help: 'tokHelp',
-  after: () => { datagoPush(); upd.msg = ''; updView(); if (share.state === 'off' && cache.at) shareSave(); else shareView(); }};
+  after: () => { datagoPush(); hNeedDone('tok'); if (share.state === 'off' && cache.at) shareSave(); else shareView(); }};
 const DKEY = {box: 'dkeyBox', k: 'dart_key', ph: 'OpenDART API key', empty: 'Paste your OpenDART key first', done: 'DART key saved in this browser',
-  after: () => dartKeyPush().then(() => toast('DART key saved'), e => toast(e.message))};
+  after: () => secretPush('dart_key', 'DART_API_KEY', 'DART').then(() => toast('DART key saved'), e => toast(e.message))};
 const keyView = () => keyBox(KEY);
 function keyEditView(){ KEY.edit = true; keyBox(KEY); keysShow(true); $('keyBox').querySelector('input').focus(); }
 function tokOpen(){ TOK.edit = true; keyBox(TOK); $('tokHelp').hidden = false; keysShow(true); $('tokBox').querySelector('input').focus(); }
@@ -1412,7 +1418,7 @@ async function gtLoad(){
   } catch(e){ err = 'Could not load ' + at.dir + 'trends.json (' + e.message + ').'; }
   if (ind !== at) return; // switched industry meanwhile
   GT.json = j; GT.err = err;
-  gtBuild(); render(); updResume();
+  gtBuild(); render();
 }
 const gtFind = (title, geo, gran) => GT.panels.find(p => p.title === title && p.geo === geo && p.gran === gran);
 const gtFull = p => p.dates.length - (p.partial ? 1 : 0);
@@ -1476,7 +1482,7 @@ function renderGt(){
   $('gtTable').innerHTML = `<thead><tr>${head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>`
     + rows.map(r => `<tr><td><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:${cols.find(c => c.name === r[0]).color};margin-right:7px"></i>${esc(r[0])}</td><td>${gtFmt(r[1], p.gran === 'day' || dec ? 1 : 0)}</td>${r.slice(2).map(x => x === 'low' ? lowBase : `<td class="${cls(x)}">${fmtP(x)}</td>`).join('')}</tr>`).join('') + '</tbody>';
   const ymd = d => d.length === 7 ? d + '-01' : d;
-  grids.gt = {src: 'Google Trends', file: `GoogleTrends_${p.title}_${p.geo}_${GT_GRAN[p.gran]}_${lab[0]}_${lab[lab.length-1]}`,
+  grids.gt = {src: 'Google Trends', file: `GoogleTrends_${p.title}_${p.geo}_${GT_GRAN[p.gran]}${span(lab)}`,
     head: [p.gran === 'month' ? 'Month' : p.gran === 'week' ? 'Week starting' : 'Date', ...cols.map(c => `${c.name} (index, 100 = peak)` + (ma ? ', 7D average' : ''))],
     rows: lab.map((d, i) => [ymd(d), ...cols.map(c => c.v[i] === null || c.v[i] === undefined ? null : {v: c.v[i], d: ma || dec ? 1 : 0})])};
   renderGtm();
@@ -1504,30 +1510,11 @@ function renderGtm(){
 }
 
 /* ---------- Update button: runs .github/workflows/trends.yml through the GitHub API ---------- */
-const GH_REPO = (() => { const h = location.hostname.match(/^([\w-]+)\.github\.io$/), r = location.pathname.split('/')[1];
-  return h && r ? `${h[1]}/${r}` : 'JiChaeyoon/K-Beauty-Tracker'; })();
-const GH_API = `https://api.github.com/repos/${GH_REPO}`;
+// the repository is read from the page address, so a renamed repository keeps working; elsewhere (a preview) GitHub's own number of it is used, which a rename does not change
+const GH_API = 'https://api.github.com' + (() => { const h = location.hostname.match(/^([\w-]+)\.github\.io$/), r = location.pathname.split('/')[1];
+  return h && r ? `/repos/${h[1]}/${r}` : '/repositories/1486412475'; })();
 const ghTok = () => store.get('gt_token') || '';
 const ghFetch = (path, opt = {}) => fetch(GH_API + path, {...opt, cache: 'no-store', headers: {Accept: 'application/vnd.github+json', Authorization: `Bearer ${ghTok()}`, ...(opt.headers || {})}});
-const upd = {state: 'idle', run: null, msg: '', timer: 0, tick: 0};
-function updView(){
-  const el = $('gtUpd'), rb = $('gtRun'); if (!el) return;
-  clearInterval(upd.tick);
-  if (upd.state === 'running'){
-    const r = upd.run, t0 = new Date(r.run_started_at || r.created_at).getTime(), q = r.status === 'queued' || r.status === 'waiting' || r.status === 'pending';
-    rb.hidden = false;
-    rb.innerHTML = `<span class="spin"></span><div style="flex:1;min-width:220px"><div class="rt">${q ? 'Google Trends update is about to start…' : 'Updating Google Trends…'}</div>`
-      + `<div class="rs">Started ${kstUtc(t0).replace(/<\/?b>/g, '')} · usually 1–2 min, about 4 min when a new week or month is added · showing the previous data until it finishes</div><div class="rb"><i id="gtRunBar"></i></div></div>`
-      + `<a class="link" href="${esc(r.html_url)}" target="_blank" rel="noopener">Progress ↗</a>`;
-    const bar = () => { const b = $('gtRunBar'); if (b) b.style.width = Math.min(95, Math.max(3, (Date.now() - t0) / 1000)).toFixed(1) + '%'; }; // ~100 s to 100%
-    bar(); upd.tick = setInterval(bar, 5000);
-    el.innerHTML = '<button class="btn sm" type="button" disabled>Updating…</button>';
-    return;
-  }
-  rb.hidden = true; rb.innerHTML = '';
-  el.innerHTML = (upd.msg ? `<span style="color:var(--yoy)">${upd.msg}</span>` : '') + '<button class="btn go" id="gtUpdBtn" type="button" style="height:32px;padding:0 18px">Update</button>';
-  $('gtUpdBtn').onclick = updStart;
-}
 const authMsg = r => r.status === 401 || r.status === 403 || r.status === 404 ? 'Token rejected: it needs Actions read and write on this repository.' : `GitHub error ${r.status}.`;
 // the newest runs of one workflow; a run's title ends with its industry in brackets (older runs have none: K-Beauty)
 async function wfRuns(file){
@@ -1536,50 +1523,6 @@ async function wfRuns(file){
   return (await r.json()).workflow_runs || [];
 }
 const runInd = run => (/\((\w+)\)\s*$/.exec(run.display_title || '') || [])[1] || 'beauty';
-const latestRun = async () => (await wfRuns('trends.yml')).find(r => runInd(r) === ind.id) || null;
-async function updStart(){
-  if (!ghTok()) return tokOpen();
-  upd.msg = ''; $('gtUpdBtn').disabled = true;
-  const at0 = ind;
-  try {
-    const before = await latestRun(); if (ind !== at0) return;
-    if (before && before.status !== 'completed'){ upd.run = before; upd.state = 'running'; updView(); return updPoll(); }
-    const r = await ghFetch('/actions/workflows/trends.yml/dispatches', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ref: 'main', inputs: {industry: at0.id}})});
-    if (r.status !== 204) throw new Error(authMsg(r));
-    for (let k = 0; k < 10; k++){ // the new run shows up after a few seconds
-      await new Promise(res => setTimeout(res, 3000)); if (ind !== at0) return;
-      const run = await latestRun(); if (ind !== at0) return;
-      if (run && (!before || run.id !== before.id)){ upd.run = run; upd.state = 'running'; updView(); toast('Update started'); return updPoll(); }
-    }
-    throw new Error('The update did not start. Try again in a minute.');
-  } catch(e){ if (ind !== at0) return; upd.state = 'idle'; upd.msg = esc(e.message === 'Failed to fetch' ? 'Could not reach GitHub from this network.' : e.message); updView(); }
-}
-async function updPoll(){
-  clearTimeout(upd.timer);
-  const at0 = ind;
-  try {
-    const r = await ghFetch(`/actions/runs/${upd.run.id}`);
-    if (ind !== at0) return; // switched industry meanwhile
-    if (!r.ok) throw new Error(authMsg(r));
-    const run = await r.json(); upd.run = run;
-    if (run.status !== 'completed'){ updView(); upd.timer = setTimeout(updPoll, 8000); return; }
-    upd.state = 'idle';
-    if (run.conclusion === 'success'){
-      // read the new file straight from the repository; the public page takes a minute or two to catch up
-      const at = ind;
-      const f = await ghFetch('/contents/' + ind.dir + 'trends.json?ref=main', {headers: {Accept: 'application/vnd.github.raw+json'}});
-      if (f.ok){ const j = await f.json(); if (ind === at){ GT.json = j; GT.err = ''; gtBuild(); render(); } }
-      upd.msg = ''; toast('Google Trends updated');
-    } else upd.msg = `Update failed (Google may have refused the requests). <a href="${esc(run.html_url)}" target="_blank" rel="noopener" style="color:var(--acc)">Details</a>`;
-  } catch(e){ if (ind !== at0) return; upd.state = 'idle'; upd.msg = esc(e.message); }
-  updView();
-}
-async function updResume(){ // a run started earlier (maybe from another page) is still going
-  updView();
-  if (!ghTok()) return;
-  const at0 = ind;
-  try { const run = await latestRun(); if (ind === at0 && run && run.status !== 'completed'){ upd.run = run; upd.state = 'running'; updView(); updPoll(); } } catch(e){}
-}
 
 /* ---------- sealed box (libsodium crypto_box_seal), used to save the DART key as a GitHub secret ---------- */
 // GitHub only accepts secrets encrypted with the repository's public key. Small self-contained
@@ -1654,83 +1597,6 @@ const sealBox = (() => {
 
 // The DART key goes to GitHub as the repository secret DART_API_KEY, which the DART workflow reads.
 // OpenDART blocks calls from web pages, so GitHub fetches the data; the key itself is never in the code or the data files.
-async function dartKeyPush(){
-  const key = store.get('dart_key'); if (!key) return;
-  if (!ghTok()){ tokOpen(); throw new Error('Add the GitHub token too, so the DART key can be used for updates'); }
-  const no = 'Could not save the DART key in GitHub: the token needs Secrets: Read and write. Open the token on GitHub, press Edit, add it, then try again.';
-  let r = await ghFetch('/actions/secrets/public-key'); if (!r.ok) throw new Error(r.status === 401 ? authMsg(r) : no);
-  const pk = await r.json(), b64 = u8 => btoa(String.fromCharCode(...u8));
-  const enc = sealBox(new TextEncoder().encode(key), Uint8Array.from(atob(pk.key), ch => ch.charCodeAt(0)));
-  r = await ghFetch('/actions/secrets/DART_API_KEY', {method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({encrypted_value: b64(enc), key_id: pk.key_id})});
-  if (r.status !== 201 && r.status !== 204) throw new Error(r.status === 401 ? authMsg(r) : no);
-}
-
-/* ---------- DART Update button: runs .github/workflows/dart.yml (same flow as Google Trends) ---------- */
-const dupd = {state: 'idle', run: null, msg: '', timer: 0, tick: 0};
-function dupdView(){
-  const el = $('isUpd'), rb = $('isRun'); if (!el) return;
-  clearInterval(dupd.tick);
-  if (dupd.state === 'running'){
-    const r = dupd.run, t0 = new Date(r.run_started_at || r.created_at).getTime(), q = r.status === 'queued' || r.status === 'waiting' || r.status === 'pending';
-    rb.hidden = false;
-    rb.innerHTML = `<span class="spin"></span><div style="flex:1;min-width:220px"><div class="rt">${q ? 'DART update is about to start…' : 'Updating DART data…'}</div>`
-      + `<div class="rs">Started ${kstUtc(t0).replace(/<\/?b>/g, '')} · usually about 5 min · showing the previous data until it finishes</div><div class="rb"><i id="isRunBar"></i></div></div>`
-      + `<a class="link" href="${esc(r.html_url)}" target="_blank" rel="noopener">Progress ↗</a>`;
-    const bar = () => { const b = $('isRunBar'); if (b) b.style.width = Math.min(95, Math.max(3, (Date.now() - t0) / 3000)).toFixed(1) + '%'; }; // ~5 min to 100%
-    bar(); dupd.tick = setInterval(bar, 5000);
-    el.innerHTML = '<button class="btn sm" type="button" disabled>Updating…</button>';
-    return;
-  }
-  rb.hidden = true; rb.innerHTML = '';
-  el.innerHTML = (dupd.msg ? `<span style="color:var(--yoy)">${dupd.msg}</span>` : '') + '<button class="btn go" id="isUpdBtn" type="button" style="height:32px;padding:0 18px">Update</button>';
-  $('isUpdBtn').onclick = dupdStart;
-}
-const dLatestRun = async () => (await wfRuns('dart.yml')).find(r => runInd(r) === ind.id) || null;
-async function dupdStart(){
-  if (!ghTok()) return tokOpen();
-  dupd.msg = ''; $('isUpdBtn').disabled = true;
-  const at0 = ind;
-  try {
-    const before = await dLatestRun(); if (ind !== at0) return;
-    if (before && before.status !== 'completed'){ dupd.run = before; dupd.state = 'running'; dupdView(); return dupdPoll(); }
-    await dartKeyPush();
-    const r = await ghFetch('/actions/workflows/dart.yml/dispatches', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ref: 'main', inputs: {industry: at0.id}})});
-    if (r.status !== 204) throw new Error(authMsg(r));
-    for (let k = 0; k < 10; k++){ // the new run shows up after a few seconds
-      await new Promise(res => setTimeout(res, 3000)); if (ind !== at0) return;
-      const run = await dLatestRun(); if (ind !== at0) return;
-      if (run && (!before || run.id !== before.id)){ dupd.run = run; dupd.state = 'running'; dupdView(); toast('Update started'); return dupdPoll(); }
-    }
-    throw new Error('The update did not start. Try again in a minute.');
-  } catch(e){ if (ind !== at0) return; dupd.state = 'idle'; dupd.msg = esc(e.message === 'Failed to fetch' ? 'Could not reach GitHub from this network.' : e.message); dupdView(); }
-}
-async function dupdPoll(){
-  clearTimeout(dupd.timer);
-  const at0 = ind;
-  try {
-    const r = await ghFetch(`/actions/runs/${dupd.run.id}`);
-    if (ind !== at0) return; // switched industry meanwhile
-    if (!r.ok) throw new Error(authMsg(r));
-    const run = await r.json(); dupd.run = run;
-    if (run.status !== 'completed'){ dupdView(); dupd.timer = setTimeout(dupdPoll, 20000); return; }
-    dupd.state = 'idle';
-    if (run.conclusion === 'success'){
-      // read the new file straight from the repository; the public page takes a minute or two to catch up
-      const at = ind;
-      const f = await ghFetch('/contents/' + ind.dir + 'dart.json?ref=main', {headers: {Accept: 'application/vnd.github.raw+json'}});
-      if (f.ok){ const j = await f.json(); if (ind === at){ DART.data = j; DART.err = ''; render(); } }
-      FULL.data = null; if (st.isV === 'F') fullLoad(true);
-      dupd.msg = ''; toast('DART data updated');
-    } else dupd.msg = `Update failed (check the DART key under API keys). <a href="${esc(run.html_url)}" target="_blank" rel="noopener" style="color:var(--acc)">Details</a>`;
-  } catch(e){ if (ind !== at0) return; dupd.state = 'idle'; dupd.msg = esc(e.message); }
-  dupdView();
-}
-async function dupdResume(){ // a run started earlier (maybe from another page) is still going
-  dupdView();
-  if (!ghTok()) return;
-  const at0 = ind;
-  try { const run = await dLatestRun(); if (ind === at0 && run && run.status !== 'completed'){ dupd.run = run; dupd.state = 'running'; dupdView(); dupdPoll(); } } catch(e){}
-}
 
 /* ---------- shared customs data: data/customs.json in the repository ---------- */
 // After an update, the cache is saved to the repository (needs the GitHub token with Contents: Read and write),
@@ -1845,7 +1711,7 @@ function renderSx(){
   $('sxShowAll').hidden = idx.length <= 12; $('sxShowAll').textContent = st.more ? 'Show less' : `Show all ${idx.length}`;
   $('sxTable').innerHTML = `<thead><tr><th>Month</th><th>Exports<small>${uLab()}</small></th><th>Exports YoY</th><th>${esc(kn)}<small>${esc(geo)}</small></th><th>Search YoY</th></tr></thead><tbody>`
     + idx.slice(0, st.more ? idx.length : 12).map(i => `<tr><td>${M[i]}</td><td>${fmtV(e[i])}</td><td class="${cls(ye[i])}">${fmtP(ye[i])}</td><td>${gtFmt(sv[i], sd)}</td><td class="${cls(ys[i])}">${fmtP(ys[i])}</td></tr>`).join('') + '</tbody>';
-  grids.sx = {src: 'Korea Customs Service, Google Trends', file: `SearchVsExports_${st.sxH}_${st.sxC}_${lab[0]}_${lab[lab.length-1]}`,
+  grids.sx = {src: 'Korea Customs Service, Google Trends', file: `SearchVsExports_${st.sxH}_${st.sxC}${span(lab)}`,
     head: ['Month', `${hsName(st.sxH)} ${st.sxH} ${dest} (${uLab()})`, 'Exports YoY %', `${kn}, ${geo}`, 'Search YoY %'],
     rows: idx.slice().reverse().map(i => [M[i], numCell(e[i]), pctCell(ye[i]), sv[i] === null ? null : {v: sv[i], d: sd}, pctCell(ys[i])])};
 }
@@ -1970,20 +1836,20 @@ function renderIs(){
   $('isLv').textContent = li >= 0 && v[li] !== null ? isNum(v[li]) + (pct ? '%' : '') : '';
   $('isLy').innerHTML = li >= 0 && y[li] !== null ? `<span class="${cls(y[li])}">${y[li] >= 0 ? '+' : ''}${y[li].toFixed(1)}${pct ? '%p' : '%'}</span> <span class="sub" style="display:inline">YoY, ${esc(isLab(ps[li]))}</span>` : '';
   const yLine = !(st.tab === 'cf' && !pct); // cash flows change sign, so a YoY % line says little
-  $('isLegend').innerHTML = `<span><i style="background:${PAL[0]}"></i>${esc(name)} (${pct ? '%' : 'KRW bn'})</span>` + (yLine ? `<span><i class="ln" style="background:${PAL[1]}"></i>YoY ${pct ? 'change (%p)' : '%'}</span>` : '');
+  $('isLegend').innerHTML = `<span><i style="background:${PAL[0]}"></i>${esc(name)} (${pct ? '%' : 'KRW bn'})</span>` + (yLine ? `<span><i class="ln" style="background:var(--yoy)"></i>YoY ${pct ? 'change (%p)' : '%'}</span>` : '');
   if (!ps.length) noData('isFig', 'No data for this line.');
-  else chart('isFig', {labels: ps.map(isLab), stacks: [{color: PAL[0], v}], line: yLine ? {color: PAL[1], v: y, unit: pct ? 'YoY %p' : 'YoY', fmt: pct ? (t => `${t}%p`) : undefined} : null,
+  else chart('isFig', {labels: ps.map(isLab), stacks: [{color: PAL[0], v}], line: yLine ? {color: 'var(--yoy)', v: y, unit: pct ? 'YoY %p' : 'YoY', fmt: pct ? (t => `${t}%p`) : undefined} : null,
     yUnit: pct ? '%' : 'KRW bn', yFmt: t => t.toLocaleString('en-US', {maximumFractionDigits: Math.abs(t) < 10 ? 1 : 0}),
     tipRows: i => [`${name} ${v[i] === null ? '–' : isNum(v[i]) + (pct ? '%' : '')}`, `YoY ${y[i] === null ? '–' : (y[i] >= 0 ? '+' : '') + y[i].toFixed(1) + (pct ? '%p' : '%')}`]});
-  grids.isc = {src: 'DART (FSS)', file: `DART_${co.name}_${name}_${st.isF === 'A' ? 'annual' : 'quarterly'}`,
+  grids.isc = {src: 'DART (FSS)', file: `DART_${co.name}_${name}_${st.isF === 'A' ? 'annual' : 'quarterly'}${span(ps.map(isLab))}`,
     head: [st.isF === 'A' ? 'Year' : 'Quarter', `${co.name} ${name} (${pct ? '%' : 'KRW bn'})`, `YoY ${pct ? '%p' : '%'}`],
     rows: ps.map((p, i) => [isLab(p), v[i] === null ? null : {v: v[i], d: 1}, pctCell(y[i])])};
   // table
   $('isTable').innerHTML = `<thead><tr><th>KRW bn</th>${all.map(p => `<th>${esc(isLab(p))}</th>`).join('')}</tr></thead><tbody>`
     + rows.map(r => r.g ? `<tr class="g"><td>${esc(r.g)}</td>${all.map(() => '<td></td>').join('')}</tr>`
-      : `<tr class="it ${r.c || ''} ${r.k === K ? 'on' : ''}" data-k="${esc(r.k)}" tabindex="0"><td${r.tip ? ` title="${esc(r.tip)}"` : ''}>${esc(r.n)}</td>${all.map(p => { const x = isVal(co, p, r.k); return `<td class="${x !== null && x < 0 && r.k !== 'b_netdebt' ? 'neg' : ''}">${x === null ? '' : isNum(x) + (r.u || '')}</td>`; }).join('')}</tr>`).join('') + '</tbody>';
+      : `<tr class="it ${r.c || ''} ${r.k === K ? 'on' : ''}" data-k="${esc(r.k)}" tabindex="0"><td${r.tip ? ` title="${esc(r.tip)}"` : ''}>${esc(r.n)}</td>${all.map(p => { const x = isVal(co, p, r.k); return `<td class="${x !== null && x <= -.05 && r.k !== 'b_netdebt' ? 'neg' : ''}">${x === null ? '' : isNum(x) + (r.u || '')}</td>`; }).join('')}</tr>`).join('') + '</tbody>';
   stickyFit($('isTable'), true);
-  grids.is = {src: 'DART (FSS)', file: `DART_${co.name}_${S.file}${fullV ? '_as_reported' : ''}_${st.isF === 'A' ? 'annual' : 'quarterly'}`,
+  grids.is = {src: 'DART (FSS)', file: `DART_${co.name}_${S.file}${fullV ? '_as_reported' : ''}_${st.isF === 'A' ? 'annual' : 'quarterly'}${span(all.map(isLab))}`,
     head: ['KRW bn', ...all.map(isLab)], rows: rows.filter(r => !r.g).map(r => [(r.c === 's' ? '  ' : '') + (r.ex || r.n) + (r.u ? ' (%)' : ''), ...all.map(p => { const x = isVal(co, p, r.k); return x === null ? null : {v: x, d: 1}; })])};
   const firstSeg = co.segments.length ? Object.keys(co.periods).sort().find(p => co.segments.some(x => x.key in co.periods[p])) : null;
   const common = 'Each period uses the figure in its own report (later restatements not applied).';
@@ -2129,16 +1995,16 @@ function renderRa(){
       .sort((a, b) => a.w - b.w),
     yUnit: u, yFmt: t => t.toLocaleString('en-US', {maximumFractionDigits: Math.abs(t) < 10 ? 1 : 0}),
     tipRows: k => on.map(x => [x.c.name, val[x.j][ix[k]]]).sort((a, b) => (b[1] ?? -Infinity) - (a[1] ?? -Infinity)).map(([n, v]) => `${n} ${v === null ? '–' : raFmt(v, u, dp)}`)});
-  grids.rac = {src: 'DART (FSS)', file: `DART_ratio_${name}_${st.raF === 'A' ? 'annual' : 'quarterly'}`, head: [st.raF === 'A' ? 'Year' : 'Quarter', ...on.map(x => `${x.c.name} (${unitLab})`)],
+  grids.rac = {src: 'DART (FSS)', file: `DART_ratio_${name}_${st.raF === 'A' ? 'annual' : 'quarterly'}${span(ix.map(i => isLab(all[i])))}`, head: [st.raF === 'A' ? 'Year' : 'Quarter', ...on.map(x => `${x.c.name} (${unitLab})`)],
     rows: ix.map(i => [isLab(all[i]), ...on.map(x => val[x.j][i] === null ? null : {v: val[x.j][i], d: u === 'days' ? 0 : dp})])};
   // table: all ratios
   const cols = cmp ? D.companies.map(c => ({h: c.name, f: r => raVal(c, last, r[0])})) : all.map(p => ({h: isLab(p), f: r => raVal(D.companies[sel], p, r[0])}));
   const body = RA_G.map(([g, gl]) => `<tr class="g"><td>${esc(gl)}</td>${cols.map(() => '<td></td>').join('')}</tr>` + RA.filter(r => r[2] === g).map(r =>
-    `<tr class="it ${r[0] === K ? 'on' : ''}" data-k="${r[0]}" tabindex="0"><td title="${esc(r[4])}">${esc(r[1])}</td>${cols.map(c => { const x = c.f(r); return `<td class="${x !== null && x < 0 && r[0] !== 'nde' ? 'neg' : ''}">${raFmt(x, r[3], r[5] || 1)}</td>`; }).join('')}</tr>`).join('')).join('');
+    `<tr class="it ${r[0] === K ? 'on' : ''}" data-k="${r[0]}" tabindex="0"><td title="${esc(r[4])}">${esc(r[1])}</td>${cols.map(c => { const x = c.f(r); return `<td class="${x !== null && x <= -.05 && r[0] !== 'nde' ? 'neg' : ''}">${raFmt(x, r[3], r[5] || 1)}</td>`; }).join('')}</tr>`).join('')).join('');
   $('raTable').innerHTML = `<thead><tr><th>${cmp ? isLab(last) : esc(D.companies[sel].name)}</th>${cols.map(c => `<th>${esc(c.h)}</th>`).join('')}</tr></thead><tbody>${body}</tbody>`;
   $('raSub').textContent = cmp ? `All ratios, ${isLab(last)}. Click a line to chart it.` : 'All ratios, oldest to newest. Click a line to chart it.';
   stickyFit($('raTable'), !cmp);
-  grids.ra = {src: 'DART (FSS)', file: `DART_ratios_${cmp ? 'compare_' + isLab(last) : D.companies[sel].name + '_' + (st.raF === 'A' ? 'annual' : 'quarterly')}`, head: [cmp ? isLab(last) : D.companies[sel].name, ...cols.map(c => c.h)],
+  grids.ra = {src: 'DART (FSS)', file: `DART_ratios_${cmp ? 'compare_' + isLab(last) : D.companies[sel].name + '_' + (st.raF === 'A' ? 'annual' : 'quarterly') + span(all.map(isLab))}`, head: [cmp ? isLab(last) : D.companies[sel].name, ...cols.map(c => c.h)],
     rows: RA_G.flatMap(([g, gl]) => RA.filter(r => r[2] === g).map(r => [`${r[1]} (${r[3]})`, ...cols.map(c => { const x = c.f(r); return x === null || !isFinite(x) ? null : {v: x, d: r[3] === 'days' ? 0 : r[5] || 1}; })]))};
   $('raNote').textContent = 'Hover a ratio name for its formula. TTM = last four quarters (annual view: the full year); averages use the balances at the start and end of those twelve months, so ROE = net margin × asset turnover × equity multiplier exactly. '
     + "EBITDA = operating profit + depreciation & amortisation (PPE, intangibles and right-of-use assets), taken from the cash flow statement or, where it is not shown there, from the notes; a few older periods are blank where the notes could not be read consistently. Advertising comes from the SG&A detail in each report's notes; interest paid from the cash flow lines. Each period uses the figures in its own report.";
@@ -2182,7 +2048,6 @@ const kx = {busy: false, done: 0, total: 0, err: '', share: '', view: null, sig:
 const kxDate = d => `${d.slice(0,4)}-${d.slice(4,6)}-${d.slice(6,8)}`;
 const kxFmt = (n, d = 0) => n === null || n === undefined || !isFinite(n) ? '–' : n.toLocaleString('en-US', {minimumFractionDigits: d, maximumFractionDigits: d});
 const kxPct = n => n === null || n === undefined || !isFinite(n) ? '–' : (n > 0 ? '+' : '') + n.toFixed(1) + '%';
-const kxCls = n => n > 0 ? 'kup' : n < 0 ? 'kdn' : '';
 const kxLast = rows => rows && rows.length ? rows[rows.length - 1][0] : '';
 const kxSave = () => { if (!store.set(K('kx_cache'), JSON.stringify(KX))) store.del(K('kx_cache')); };
 
@@ -2301,10 +2166,11 @@ function kxRet(rows, back){ // rows: daily adjusted; back: trading days or 'ytd'
   if (back === 'ytd') b = [...rows].reverse().find(r => r[0] < L[0].slice(0,4) + '0101'); else b = rows[rows.length - 1 - back];
   return b ? (L[4] / b[4] - 1) * 100 : null;
 }
-const kxCo = () => KX_COS.find(c => c.code === st.kC) || KX_COS[1];
+const kxCo = () => KX_COS.find(c => c.code === st.kC) || KX_COS[0];
 const kxNice = r => { const p = Math.pow(10, Math.floor(Math.log10(r || 1))), m = r / p; return (m < 1.5 ? 1 : m < 3 ? 2 : m < 7 ? 5 : 10) * p; };
 const kxXLab = (d, k) => k === 'Y' ? d.slice(0,4) : d.slice(4,6) === '01' ? d.slice(0,4) : d.slice(2,4) + '.' + d.slice(4,6);
-function kxUp(){ const r = document.documentElement.style; r.setProperty('--kup', st.kU === 'us' ? 'var(--pos)' : '#ef4f5a'); r.setProperty('--kdn', st.kU === 'us' ? 'var(--neg)' : '#3d8bff'); }
+// green = up, red = down in every section; the Up colour buttons switch the whole site to the Korean way (red = up, blue = down)
+function kxUp(){ const r = document.documentElement.style, kr = store.get('ch_up') === 'kr'; r.setProperty('--kup', kr ? '#ef4f5a' : 'var(--pos)'); r.setProperty('--kdn', kr ? '#3d8bff' : 'var(--neg)'); }
 
 /* header (status + update) */
 function kxHead(){
@@ -2330,7 +2196,7 @@ function kxResetView(){
 }
 function kxPrice(){
   const seg = (key, opts) => { const el = document.querySelector(`.seg[data-s="${key}"]`); fix(key, opts.map(o => o[0])); el.innerHTML = segHtml(opts, st[key]); };
-  seg('kC', KX_COS.map(c => [c.code, c.k])); seg('kV', [['P','Price'],['PER','PER band'],['PBR','PBR band']]); seg('kI', [['D','Daily'],['W','Weekly'],['M','Monthly']]); seg('kR', KX_RG.map(r => [r[0], r[0]])); seg('kU', [['kr','Red'],['us','Green']]);
+  seg('kC', KX_COS.map(c => [c.code, c.k])); seg('kV', [['P','Price'],['PER','PER band'],['PBR','PBR band']]); seg('kI', [['D','Daily'],['W','Weekly'],['M','Monthly']]); seg('kR', KX_RG.map(r => [r[0], r[0]])); $('kU').innerHTML = segHtml([['us','Green'],['kr','Red']], store.get('ch_up') || 'us');
   $('kMa').innerHTML = [5,20,60,120].map(n => `<button type="button" data-v="${n}" style="--c:${KX_MA[n]}" class="${st.kMa[n] ? 'on' : ''}">MA${n}</button>`).join('');
   kxUp();
   const co = kxCo(), r = kxDaily(co.code);
@@ -2339,14 +2205,14 @@ function kxPrice(){
   $('kFig').querySelector('.nodata').hidden = true;
   const L = r[r.length - 1], P = r[r.length - 2], ch = L[4] - P[4], y = r.slice(-252);
   $('kQuote').innerHTML = `<h2>${esc(co.k)}</h2><span class="sub" style="display:inline;margin:0">${co.code} · ${co.mkt}</span><span class="big">${kxFmt(L[4])}</span>`
-    + `<span class="kch ${kxCls(ch)}">${ch > 0 ? '▲' : ch < 0 ? '▼' : ''} ${kxFmt(Math.abs(ch))} (${kxPct(ch / P[4] * 100)})</span><span class="sub" style="display:inline;margin:0">Close, ${kxDate(L[0])}</span>`;
+    + `<span class="kch ${cls(ch / P[4] * 100)}">${ch > 0 ? '▲' : ch < 0 ? '▼' : ''} ${kxFmt(Math.abs(ch))} (${kxPct(ch / P[4] * 100)})</span><span class="sub" style="display:inline;margin:0">Close, ${kxDate(L[0])}</span>`;
   const hi = Math.max(...y.map(x => x[2] ?? x[4])), lo = Math.min(...y.map(x => x[3] ?? x[4])), v20 = r.slice(-20).filter(x => x[6] !== null), av = v20.length ? v20.reduce((s, x) => s + x[6], 0) / v20.length : null, ytd = kxRet(r, 'ytd');
   $('kStat').innerHTML = [['Mkt cap', L[7] ? 'KRW ' + kxFmt(L[7] / 1e9) + ' bn' : '–'], ['52W range', kxFmt(lo) + ' – ' + kxFmt(hi)],
-    ['From 52W high', `<span class="${kxCls(L[4] / hi - 1)}">${kxPct((L[4] / hi - 1) * 100)}</span>`], ['YTD', `<span class="${kxCls(ytd)}">${kxPct(ytd)}</span>`],
+    ['From 52W high', `<span class="${cls((L[4] / hi - 1) * 100)}">${kxPct((L[4] / hi - 1) * 100)}</span>`], ['YTD', `<span class="${cls(ytd)}">${kxPct(ytd)}</span>`],
     ['Avg value 20D', av === null ? '–' : 'KRW ' + kxFmt(av / 1e9, 1) + ' bn']].concat((m => [['PER', m.per === null ? '–' : m.per.toFixed(1) + 'x'], ['PBR', m.pbr === null ? '–' : m.pbr.toFixed(2) + 'x']])(raMult(co.code, L[0], L[7]))).map(([a, b]) => `<span>${a}<b>${b}</b></span>`).join('');
   const band = st.kV !== 'P'; $('kFig').hidden = $('kPNote').hidden = band; $('kBW').hidden = !band;
   // the band chart is a daily line: hide only the candle controls (interval, moving averages, up colour), keep the period buttons
-  [document.querySelector('.seg[data-s="kI"]'), $('kMa'), document.querySelector('.kl2'), document.querySelector('.seg[data-s="kU"]')].forEach(el => { if (el) el.hidden = band; });
+  [document.querySelector('.seg[data-s="kI"]'), $('kMa'), document.querySelector('.kl2'), $('kU')].forEach(el => { if (el) el.hidden = band; });
   if (band) return kxBand(co, r);
   kxCandle();
 }
@@ -2370,7 +2236,7 @@ function kxBand(co, r){
   chart('kBFig', {labels: rows.map(x => kxDate(x[0])), stacks: [], lines: [...lines, price], yUnit: 'KRW', yFmt: t => t.toLocaleString('en-US'),
     tipRows: i => [`Close ${kxFmt(rows[i][4])}`, `${lab} ${mult[i] ? mult[i].toFixed(dp) + 'x' : '–'}`, ...lines.slice().reverse().map(l => `${l.k.toFixed(dp)}x ${l.v[i] === null ? '–' : kxFmt(l.v[i])}`)]});
   $('kBNote').textContent = `Each band = the price at which ${co.k} would trade at that ${lab}, using the latest ${kind === 'PER' ? 'trailing four-quarter net profit to owners' : 'equity to owners'} filed on DART by that day (results counted from 45 days after quarter end, 90 days after year end). Bands are spread over the ${lab} range of the period shown (10th to 90th percentile); a band more than twice the period's highest price is not drawn. Market cap of common shares; prices adjusted for share splits.`;
-  grids.kx = {src: 'Financial Services Commission (data.go.kr); DART (FSS)', file: `Stocks_${co.k}_${lab}_band_${st.kR}`, head: ['Date', 'Close (KRW)', `${lab} (x)`, ...lines.map(l => `${l.k.toFixed(dp)}x (KRW)`)],
+  grids.kx = {src: 'Financial Services Commission (data.go.kr); DART (FSS)', file: `Stocks_${co.k}_${lab}_band${span(rows.map(x => kxDate(x[0])))}`, head: ['Date', 'Close (KRW)', `${lab} (x)`, ...lines.map(l => `${l.k.toFixed(dp)}x (KRW)`)],
     rows: rows.map((x, i) => [kxDate(x[0]), {v: x[4], d: 0}, mult[i] ? {v: mult[i], d: dp} : null, ...lines.map(l => l.v[i] === null ? null : {v: l.v[i], d: 0})])};
 }
 function kxCandle(){
@@ -2410,7 +2276,7 @@ function kxCandle(){
   };
   svg.onpointerleave = () => { tip.style.display = 'none'; xh.innerHTML = ''; };
   const co = kxCo(), days = kxDaily(co.code).filter(r => r[0] >= vis[0].d && r[0] <= (lb.d2 || lb.d));
-  grids.kx = {src: 'Financial Services Commission (data.go.kr)', file: `Stocks_${co.k}_${st.kI === 'D' ? 'daily' : st.kI === 'W' ? 'weekly' : 'monthly'}_${vis[0].d}_${lb.d2 || lb.d}`,
+  grids.kx = {src: 'Financial Services Commission (data.go.kr)', file: `Stocks_${co.k}_${st.kI === 'D' ? 'daily' : st.kI === 'W' ? 'weekly' : 'monthly'}${span([kxDate(vis[0].d), kxDate(lb.d2 || lb.d)])}`,
     head: ['Date', 'Open', 'High', 'Low', 'Close', 'Volume', ...(st.kI === 'D' ? ['Value (KRW mn)', 'Mkt cap (KRW bn)'] : [])],
     rows: st.kI === 'D' ? days.map(r => [kxDate(r[0]), ...[1,2,3,4,5].map(j => r[j] === null ? null : {v: Math.round(r[j]), d: 0}), r[6] === null ? null : {v: r[6] / 1e6, d: 0}, r[7] === null ? null : {v: r[7] / 1e9, d: 1}])
       : vis.map(b => [kxDate(b.d), ...[b.o, b.h, b.l, b.c, b.v].map(v => ({v: Math.round(v), d: 0}))])};
@@ -2467,7 +2333,7 @@ function kxPerfDraw(){
     tip.innerHTML = `<b>${kxDate(D[i])}</b><table class="kt">${rows.map(([s, v]) => `<tr><td style="color:${s.c}">${esc(s.k)}</td><td>${kxFmt(v, 1)}</td><td>${kxPct(v - 100)}</td></tr>`).join('')}</table>`;
     tip.style.display = 'block'; const tw = tip.offsetWidth; tip.style.left = (px + 16 + tw > W ? px - tw - 16 : px + 16) + 'px'; tip.style.top = '10px'; };
   svg.onpointerleave = () => { tip.style.display = 'none'; xh.innerHTML = ''; };
-  grids.kx = {src: 'Financial Services Commission (data.go.kr)', file: `Stocks_performance_${st.kFR}_${D[0]}_${D[N - 1]}`, head: ['Date', ...ser.map(s => `${s.k} (start = 100)`)],
+  grids.kx = {src: 'Financial Services Commission (data.go.kr)', file: `Stocks_performance${span(D.map(kxDate))}`, head: ['Date', ...ser.map(s => `${s.k} (start = 100)`)],
     rows: D.map(d => [kxDate(d), ...ser.map(s => { const v = s.m.get(d); return v === undefined ? null : {v, d: 1}; })])};
 }
 $('kFChips').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; const c = b.dataset.c; st.kF = st.kF.includes(c) ? st.kF.filter(x => x !== c) : [...st.kF, c]; saveView(); kxPerf(); };
@@ -2484,9 +2350,9 @@ function kxSnap(){
   const rows = kxSnapRows(), j = st.kSort === '' ? -1 : +st.kSort; if (j >= 0) rows.sort((a, b) => (b.v[j] ?? -Infinity) - (a.v[j] ?? -Infinity));
   const last = KX_COS.map(c => kxLast(KX.s[c.code])).sort().pop();
   $('kSTable').innerHTML = `<thead><tr><th>Company</th>${KX_COLS.map((c, i) => `<th data-j="${i}" class="srt">${c[0]}${j === i ? ' ▾' : ''}<small>${c[1]}</small></th>`).join('')}</tr></thead><tbody>`
-    + rows.map(r => `<tr class="it" data-c="${r.c.code}" tabindex="0"><td>${esc(r.c.k)}</td>${r.v.map((v, i) => i >= 1 && i <= 6 ? `<td class="${kxCls(v)}">${kxPct(v)}</td>` : i >= 10 ? `<td>${v === null ? '–' : v.toFixed(i === 11 ? 2 : 1) + (i === 13 ? '%' : 'x')}</td>` : `<td>${kxFmt(v)}</td>`).join('')}</tr>`).join('') + '</tbody>';
+    + rows.map(r => `<tr class="it" data-c="${r.c.code}" tabindex="0"><td>${esc(r.c.k)}</td>${r.v.map((v, i) => i >= 1 && i <= 6 ? `<td class="${cls(v)}">${kxPct(v)}</td>` : i >= 10 ? `<td>${v === null ? '–' : v.toFixed(i === 11 ? 2 : 1) + (i === 13 ? '%' : 'x')}</td>` : `<td>${kxFmt(v)}</td>`).join('')}</tr>`).join('') + '</tbody>';
   const fp = rows.map(r => r.f && r.f.p).filter(Boolean).sort(); $('kSNote').textContent = fp.length ? `Valuation uses the latest results on DART (${isLab(fp[fp.length - 1])}${fp[0] !== fp[fp.length - 1] ? `; ${isLab(fp[0])} for some` : ''}) and the closing market cap of common shares. PER = market cap / TTM net profit to owners; PBR = market cap / equity to owners; EV/EBITDA = (market cap + net debt + non-controlling interests) / TTM EBITDA, blank where depreciation & amortisation is missing for one of the last four quarters; dividend yield = TTM dividends paid / market cap. Blank PER = loss.` : '';
-  grids.kx = {src: 'Financial Services Commission (data.go.kr); DART (FSS)', file: `Stocks_snapshot_${last || ''}`, head: ['Company', ...KX_COLS.map(c => `${c[0]} (${c[1]})`)],
+  grids.kx = {src: 'Financial Services Commission (data.go.kr); DART (FSS)', file: `Stocks_snapshot_${last ? kxDate(last) : ''}`, head: ['Company', ...KX_COLS.map(c => `${c[0]} (${c[1]})`)],
     rows: rows.map(r => [r.c.k, ...r.v.map((v, i) => v === null ? null : {v, d: i >= 1 && i <= 6 || i >= 10 ? (i === 11 ? 2 : 1) : 0})])};
 }
 $('kSTable').addEventListener('click', e => { const th = e.target.closest('th[data-j]'); if (th){ st.kSort = st.kSort === th.dataset.j ? '' : th.dataset.j; saveView(); return kxSnap(); }
@@ -2691,10 +2557,10 @@ function mfDraw(o){ // o: {series, parts: [[name, colour]], unit, file, partial}
   const val = (p, i) => share ? (tot[S.indexOf(p)] ? p.v[i] / tot[S.indexOf(p)] * 100 : null) : p.v[i];
   const yoyOf = j => { const back = st.mF === 'Y' ? 1 : st.mF === 'Q' ? 4 : 12, b = tot[j - back]; return j >= back && b ? (tot[j] / b - 1) * 100 : null; };
   const labs = S.map((p, j) => p.lab + (j === S.length - 1 && o.partial ? '*' : ''));
-  $('mfLeg').innerHTML = o.parts.map(p => `<span><i style="background:${p[1]}"></i>${esc(p[0])}</span>`).join('') + (ln ? `<span><i class="ln" style="background:var(--mute)"></i>YoY %${o.parts.length > 1 ? ' (total)' : ''}</span>` : '');
+  $('mfLeg').innerHTML = o.parts.map(p => `<span><i style="background:${p[1]}"></i>${esc(p[0])}</span>`).join('') + (ln ? `<span><i class="ln" style="background:var(--yoy)"></i>YoY %${o.parts.length > 1 ? ' (total)' : ''}</span>` : '');
   if (!S.length){ noData('mfFig', 'No data yet — press Update.'); $('mfTable').innerHTML = ''; $('mfMore').hidden = true; grids.mf = null; return; }
   const yoy = S.map((_, j) => o.partial && j === S.length - 1 ? null : yoyOf(j)); // the period to date is not a full period, so no YoY
-  chart('mfFig', {labels: labs, stacks: o.parts.map((p, i) => ({color: p[1], v: S.map(s => val(s, i))})), line: ln ? {color: 'var(--mute)', v: yoy} : null,
+  chart('mfFig', {labels: labs, stacks: o.parts.map((p, i) => ({color: p[1], v: S.map(s => val(s, i))})), line: ln ? {color: 'var(--yoy)', v: yoy} : null,
     yUnit: share ? '%' : o.unit, yFmt: t => share ? t.toFixed(0) : t.toLocaleString('en-US', {maximumFractionDigits: 0}), yMax: share ? 100 : 0,
     tipRows: j => [...o.parts.map((p, i) => `${p[0]}: ${share ? (val(S[j], i) ?? 0).toFixed(1) + '%' : mfFmt(S[j].v[i])}`).reverse(), ...(o.parts.length > 1 ? [`Total: ${mfFmt(tot[j])}`] : []), ...(share ? [] : [`YoY ${fmtP(yoy[j])}`])]});
   const idx = S.map((_, j) => j).reverse(), lim = st.more ? idx.length : 12, multi = o.parts.length > 1;
@@ -2708,7 +2574,7 @@ function mfDraw(o){ // o: {series, parts: [[name, colour]], unit, file, partial}
   } else {
     $('mfMore').hidden = idx.length <= 12; $('mfMore').textContent = st.more ? 'Show less' : `Show all ${idx.length}`;
   }
-  grids.mf = {src: 'Ministry of Food and Drug Safety (data.go.kr)', file: `${o.file}_${{M: 'monthly', Q: 'quarterly', Y: 'annual'}[st.mF]}${share ? '_share' : ''}`,
+  grids.mf = {src: 'Ministry of Food and Drug Safety (data.go.kr)', file: `${o.file}_${{M: 'monthly', Q: 'quarterly', Y: 'annual'}[st.mF]}${share ? '_share' : ''}${span(labs)}`,
     head: [{M: 'Month', Q: 'Quarter', Y: 'Year'}[st.mF], ...o.parts.map(p => `${p[0]} (${share ? '%' : o.unit})`), ...(multi ? [`Total (${o.unit})`] : []), 'YoY % (total)'],
     rows: S.map((s, j) => [labs[j], ...o.parts.map((p, i) => share ? (val(s, i) === null ? null : {v: val(s, i), d: 1}) : {v: s.v[i], d: 0}), ...(multi ? [{v: tot[j], d: 0}] : []), pctCell(yoy[j])])};
 }
@@ -2740,7 +2606,7 @@ function mfCoRank(){ // one row per company; the companies we follow are merged 
 }
 function mfCompany(){
   const rank = mfCoRank(), q = mf.co.trim().replace(/\s+/g, '').toLowerCase();
-  if (!rank.some(r => r.k === st.mC)) st.mC = 'f:Amorepacific';
+  if (!rank.some(r => r.k === st.mC)) st.mC = 'f:APR';
   const pos = new Map(rank.map((r, i) => [r.k, i + 1])), grp = t => ({g: t});
   const fol = MF_FOLLOW.map(n => rank.find(r => r.fol === n)).filter(Boolean);
   const top = q ? rank.filter(r => r.name.replace(/\s+/g, '').toLowerCase().includes(q)).slice(0, 100) : rank.slice(0, 100);
@@ -2754,7 +2620,7 @@ function mfCompany(){
     + `<div class="scroll tall"><table>${head}<tbody>${top.map(row).join('') || empty(MF.r ? 'No company matches.' : 'No data yet — press Update.')}</tbody></table></div>`;
   $('mfCoTable').querySelector('.tall').scrollTop = sy;
   const inp = $('mfCoIn'); inp.value = qv; inp.oninput = e => { mf.co = e.target.value; mfCompany(); const i = $('mfCoIn'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); };
-  grids.mfc = {src: 'Ministry of Food and Drug Safety (data.go.kr)', file: `MFDS_functional_top100_to_${mfLastDay()}`, head: ['Rank', 'Company', 'Products reported, last 12 months', 'Products reported, previous 12 months', 'YoY %', 'Products reported since 2008'],
+  grids.mfc = {src: 'Ministry of Food and Drug Safety (data.go.kr)', file: `MFDS_functional_top100_to_${kxDate(mfLastDay())}`, head: ['Rank', 'Company', 'Products reported, last 12 months', 'Products reported, previous 12 months', 'YoY %', 'Products reported since 2008'],
     rows: top.map(r => [{v: pos.get(r.k), d: 0}, r.name, {v: r.a, d: 0}, {v: r.b, d: 0}, r.b ? {v: (r.a / r.b - 1) * 100, d: 1} : null, {v: r.t, d: 0}])};
   const c = rank.find(r => r.k === st.mC), m = c ? c.m : {}, ld = mfLastDay();
   const S = c ? mfSeries(mfMonths(MF.r.m, ld || '000000'), ym => [m[ym] || 0], 1) : [];
@@ -2783,8 +2649,8 @@ const KO_TABS = ['km','kt','ki','oo','ox','or','oa'], koPath = I => I.dir + 'kos
 const KO_SRC = 'Statistics Korea (KOSIS)', KO_SRC_BK = 'Bank of Korea (Trade in knowledge services, via KOSIS)', KO_SRC_MF = 'Ministry of Food and Drug Safety (Cosmetics industry statistics, via KOSIS)';
 let KO = {data: null, err: ''};
 const OKEY = {box: 'okeyBox', k: 'kosis_key', ph: 'KOSIS Open API key', empty: 'Paste your KOSIS key first', done: 'KOSIS key saved in this browser',
-  after: () => secretPush('kosis_key', 'KOSIS_API_KEY', 'KOSIS').then(() => toast('KOSIS key saved'), e => toast(e.message))};
-async function secretPush(storeKey, name, label){ // same as dartKeyPush, for any key
+  after: () => { hNeedDone('kosis'); secretPush('kosis_key', 'KOSIS_API_KEY', 'KOSIS').then(() => toast('KOSIS key saved'), e => toast(e.message)); }};
+async function secretPush(storeKey, name, label){ // an API key goes to GitHub as a repository secret, which the workflow of its section reads; it is never in the code or the data files
   const key = store.get(storeKey); if (!key) return;
   if (!ghTok()){ tokOpen(); throw new Error(`Add the GitHub token too, so the ${label} key can be used for updates`); }
   const no = `Could not save the ${label} key in GitHub: the token needs Secrets: Read and write. Open the token on GitHub, press Edit, add it, then try again.`;
@@ -2802,72 +2668,6 @@ async function koLoad(){
   if (d) KO.data = d;
   KO.err = err;
   if (KO_TABS.includes(st.tab)) renderKo();
-}
-
-/* Update button: same flow as DART */
-const oupd = {state: 'idle', run: null, msg: '', timer: 0, tick: 0};
-const oLatestRun = async () => (await wfRuns('kosis.yml')).find(r => runInd(r) === ind.id) || null;
-function oupdView(){
-  const el = $('koUpd'), rb = $('koRun'); if (!el) return;
-  clearInterval(oupd.tick);
-  if (oupd.state === 'running'){
-    const r = oupd.run, t0 = new Date(r.run_started_at || r.created_at).getTime(), q = ['queued','waiting','pending'].includes(r.status);
-    rb.hidden = false;
-    rb.innerHTML = `<span class="spin"></span><div style="flex:1;min-width:220px"><div class="rt">${q ? 'KOSIS update is about to start…' : 'Updating KOSIS data…'}</div>`
-      + `<div class="rs">Started ${kstUtc(t0).replace(/<\/?b>/g, '')} · usually 2–5 min · showing the previous data until it finishes</div><div class="rb"><i id="koRunBar"></i></div></div>`
-      + `<a class="link" href="${esc(r.html_url)}" target="_blank" rel="noopener">Progress ↗</a>`;
-    const bar = () => { const b = $('koRunBar'); if (b) b.style.width = Math.min(95, Math.max(3, (Date.now() - t0) / 2400)).toFixed(1) + '%'; };
-    bar(); oupd.tick = setInterval(bar, 5000);
-    el.innerHTML = '<button class="btn sm" type="button" disabled>Updating…</button>';
-    return;
-  }
-  rb.hidden = true; rb.innerHTML = '';
-  el.innerHTML = (oupd.msg ? `<span style="color:var(--yoy)">${oupd.msg}</span>` : '') + '<button class="btn go" id="koUpdBtn" type="button" style="height:32px;padding:0 18px">Update</button>';
-  $('koUpdBtn').onclick = oupdStart;
-}
-async function oupdStart(){
-  if (!store.get('kosis_key')){ oupd.msg = 'Add the KOSIS API key first (API keys button).'; oupdView(); OKEY.edit = true; keyBox(OKEY); keysShow(true); return; }
-  if (!ghTok()) return tokOpen();
-  oupd.msg = ''; $('koUpdBtn').disabled = true;
-  const at0 = ind;
-  try {
-    const before = await oLatestRun(); if (ind !== at0) return;
-    if (before && before.status !== 'completed'){ oupd.run = before; oupd.state = 'running'; oupdView(); return oupdPoll(); }
-    await secretPush('kosis_key', 'KOSIS_API_KEY', 'KOSIS');
-    const r = await ghFetch('/actions/workflows/kosis.yml/dispatches', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ref: 'main', inputs: {industry: at0.id}})});
-    if (r.status !== 204) throw new Error(authMsg(r));
-    for (let k = 0; k < 10; k++){
-      await new Promise(res => setTimeout(res, 3000));
-      if (ind !== at0) return;
-      const run = await oLatestRun(); if (ind !== at0) return;
-      if (run && (!before || run.id !== before.id)){ oupd.run = run; oupd.state = 'running'; oupdView(); toast('Update started'); return oupdPoll(); }
-    }
-    throw new Error('The update did not start. Try again in a minute.');
-  } catch(e){ if (ind !== at0) return; oupd.state = 'idle'; oupd.msg = esc(e.message === 'Failed to fetch' ? 'Could not reach GitHub from this network.' : e.message); oupdView(); }
-}
-async function oupdPoll(){
-  clearTimeout(oupd.timer);
-  const at0 = ind;
-  try {
-    const r = await ghFetch(`/actions/runs/${oupd.run.id}`);
-    if (!r.ok) throw new Error(authMsg(r));
-    const run = await r.json(); if (ind !== at0) return; oupd.run = run;
-    if (run.status !== 'completed'){ oupdView(); oupd.timer = setTimeout(oupdPoll, 15000); return; }
-    oupd.state = 'idle';
-    if (run.conclusion === 'success'){
-      const f = await ghFetch(`/contents/${koPath(at0)}?ref=main`, {headers: {Accept: 'application/vnd.github.raw+json'}});
-      const d = f.ok ? await f.json() : null; if (ind !== at0) return;
-      if (d){ KO.data = d; KO.err = ''; render(); }
-      oupd.msg = ''; toast('KOSIS data updated');
-    } else oupd.msg = `Update failed (check the KOSIS key under API keys). <a href="${esc(run.html_url)}" target="_blank" rel="noopener" style="color:var(--acc)">Details</a>`;
-  } catch(e){ if (ind !== at0) return; oupd.state = 'idle'; oupd.msg = esc(e.message); }
-  oupdView();
-}
-async function oupdResume(){
-  oupdView();
-  if (!ghTok()) return;
-  const at0 = ind;
-  try { const run = await oLatestRun(); if (ind === at0 && run && run.status !== 'completed'){ oupd.run = run; oupd.state = 'running'; oupdView(); oupdPoll(); } } catch(e){}
 }
 
 /* helpers */
@@ -2908,7 +2708,6 @@ function koHead(){
   const D = KO.data, on = D && Object.keys(D.online || {}).pop(), cb = D && Object.keys(D.cb || {}).pop(), rs = D && Object.keys(D.retail || {}).pop(), mf = D && Object.keys((D.mfds || {}).prod || {}).pop(), bk = D && Object.keys(D.bok || {}).pop(), ic = D && Object.keys(D.ict || {}).pop(), sv = D && Object.keys(D.svc || {}).pop();
   $('koStat').innerHTML = D ? `<span>Last updated ${kstUtc(D.updated)}</span><span>Data to <b>${st.tab === 'km' ? koQk(bk) : st.tab === 'kt' ? (ic ? koQk(ic) : '–') : st.tab === 'ki' ? (sv ? koYm(sv) : '–') : st.tab === 'ox' ? koQk(cb) : st.tab === 'oa' ? mf : koYm(st.tab === 'or' ? rs : on)}</b></span>`
     : KO.err ? `<span style="color:var(--yoy)">Could not read KOSIS data (${esc(KO.err)}).</span>` : '<span>No KOSIS data yet. Add the KOSIS API key (API keys button), then press Update (takes 2–5 minutes).</span>';
-  oupdView();
 }
 
 /* Online sales of cosmetics: mobile vs PC */
@@ -2919,9 +2718,9 @@ function koOnline(){
   const mob = p => p.v[1] ? p.v[2] / p.v[1] * 100 : null, ofAll = p => p.v[0] ? p.v[1] / p.v[0] * 100 : null;
   $('koTtl').innerHTML = `<h2>Online sales of cosmetics per ${koPer()}</h2><span class="sub" style="margin:0">transaction value, KRW bn · mobile vs PC</span>`;
   const parts = [['Mobile', 'var(--c1)'], ['PC (internet)', 'var(--c2)']];
-  $('koLeg').innerHTML = parts.map(p => `<span><i style="background:${p[1]}"></i>${p[0]}</span>`).join('') + (share ? '' : '<span><i class="ln" style="background:var(--mute)"></i>YoY % (total)</span>');
+  $('koLeg').innerHTML = parts.map(p => `<span><i style="background:${p[1]}"></i>${p[0]}</span>`).join('') + (share ? '' : '<span><i class="ln" style="background:var(--yoy)"></i>YoY % (total)</span>');
   chart('koFig', {labels: labs, stacks: parts.map((p, i) => ({color: p[1], v: S.map(s => share ? (s.v[1] ? s.v[2 + i] / s.v[1] * 100 : null) : bn(s.v[2 + i]))})),
-    line: share ? null : {color: 'var(--mute)', v: S.map(s => yoy.get(s.lab))}, yUnit: share ? '%' : 'KRW bn', yMax: share ? 100 : 0,
+    line: share ? null : {color: 'var(--yoy)', v: S.map(s => yoy.get(s.lab))}, yUnit: share ? '%' : 'KRW bn', yMax: share ? 100 : 0,
     yFmt: t => t.toLocaleString('en-US', {maximumFractionDigits: 0}),
     tipRows: j => [`Mobile: ${koN(bn(S[j].v[2]), 1)} (${koN(mob(S[j]), 1)}%)`, `PC: ${koN(bn(S[j].v[3]), 1)}`, `Total: ${koN(bn(S[j].v[1]), 1)}`, `YoY ${fmtP(yoy.get(S[j].lab))}`, `Share of all online sales: ${koN(ofAll(S[j]), 1)}%`]});
   const head = [[{M: 'Month', Q: 'Quarter', Y: 'Year'}[koF()]], ['Mobile', 'KRW bn'], ['PC (internet)', 'KRW bn'], ['Total', 'KRW bn'], ['YoY', 'total'], ['Mobile share', '%'], ['Share of all online', '%']];
@@ -2945,9 +2744,9 @@ function koCross(){
   const parts = [...KO_REG.map(x => [x[1], x[2]]), ['Other', 'var(--c8)']];
   const chN = {all: '', df: ' · duty-free shops only', ex: ' · excluding duty-free shops'}[oC];
   $('koTtl').innerHTML = `<h2>Cross-border online sales of ${X.name} per ${koPer()}</h2><span class="sub" style="margin:0">sales to buyers abroad by region, KRW bn${chN}</span>`;
-  $('koLeg').innerHTML = parts.map(p => `<span><i style="background:${p[1]}"></i>${p[0]}</span>`).join('') + (share ? '' : '<span><i class="ln" style="background:var(--mute)"></i>YoY % (total)</span>');
+  $('koLeg').innerHTML = parts.map(p => `<span><i style="background:${p[1]}"></i>${p[0]}</span>`).join('') + (share ? '' : '<span><i class="ln" style="background:var(--yoy)"></i>YoY % (total)</span>');
   const val = (s, i) => share ? (s.v[n + 1] ? s.v[i] / s.v[n + 1] * 100 : null) : bn(s.v[i]);
-  chart('koFig', {labels: labs, stacks: parts.map((p, i) => ({color: p[1], v: S.map(s => val(s, i))})), line: share ? null : {color: 'var(--mute)', v: S.map(s => yoy.get(s.lab))},
+  chart('koFig', {labels: labs, stacks: parts.map((p, i) => ({color: p[1], v: S.map(s => val(s, i))})), line: share ? null : {color: 'var(--yoy)', v: S.map(s => yoy.get(s.lab))},
     yUnit: share ? '%' : 'KRW bn', yMax: share ? 100 : 0, yFmt: t => t.toLocaleString('en-US', {maximumFractionDigits: 0}),
     tipRows: j => [...parts.map((p, i) => `${p[0]}: ${share ? koN(val(S[j], i), 1) + '%' : koN(bn(S[j].v[i]), 1)}`).reverse(), `Total: ${koN(bn(S[j].v[n + 1]), 1)}`, `YoY ${fmtP(yoy.get(S[j].lab))}`]});
   const dfs = s => oC === 'all' && s.v[n + 1] ? s.v[n + 2] / s.v[n + 1] * 100 : null, ofAll = s => oC === 'all' && s.v[n + 3] ? s.v[n + 1] / s.v[n + 3] * 100 : null;
@@ -2965,13 +2764,13 @@ function koCross(){
 
 /* Trade of the industry's own content (music, games; Bank of Korea), quarterly */
 const KO_TYPES = [['mobile', 'Mobile games'], ['online', 'Online (PC) games'], ['other', 'Other games'], ['total', 'All game software']];
-function koMusic(){ koTrade(KO.data.bok, `Exports and imports of the ${ind.bok.name} industry`, 'royalties and services, USD mn', ind.bok.file,
+function koMusic(){ koTrade(KO.data.bok, `Exports and imports of the ${ind.bok.name} industry`, 'royalties and services, US$ mn', ind.bok.file,
   `Bank of Korea trade in knowledge services, content industry view: ${ind.bok.kr} (${ind.bok.name} industry). ${ind.bok.note}`,
   ind.ko.includes('kt') ? 'Content industry view: one total for the game industry. The Trade by platform tab uses the ICT industry view, which splits games into PC online, mobile and other; its total is a little lower (1 to 6% a quarter since 2021), so do not mix or add the two.' : ''); }
 function koTypes(){
   const D = KO.data.ict || {}, B = {}, nm = KO_TYPES.find(x => x[0] === st.oT)[1];
   Object.keys(D).forEach(q => { if (D[q][st.oT]) B[q] = D[q][st.oT]; });
-  koTrade(B, `Game exports and imports by platform: ${nm.toLowerCase()}`, 'software development and publishing, USD mn', 'game_' + st.oT,
+  koTrade(B, `Game exports and imports by platform: ${nm.toLowerCase()}`, 'software development and publishing, US$ mn', 'game_' + st.oT,
     'Bank of Korea trade in knowledge services, ICT industry view: 게임소프트웨어 개발 및 공급업, split into online (유선 온라인), mobile (모바일) and other games. It counts what Korean companies earn from and pay to other countries, by the industry of the company, so "All game software" differs a little from the Game trade tab, which groups companies by content industry instead. ',
     'ICT industry view: games split into PC online, mobile and other. The Game trade tab uses the content industry view, which has one total only; that total is a little higher (1 to 6% a quarter since 2021), so do not mix or add the two.');
 }
@@ -2983,11 +2782,11 @@ function koTrade(B, title, sub, file, note, about){
   $('koTtl').innerHTML = `<h2>${esc(title)} per ${koPer()}</h2><span class="sub" style="margin:0">${esc(sub)}</span>` + (about ? `<div class="about">${esc(about)}</div>` : '');
   $('koLeg').innerHTML = '<span><i style="background:var(--c1)"></i>Exports</span><span><i style="background:var(--c2)"></i>Imports</span><span><i class="ln" style="background:var(--yoy)"></i>Exports YoY</span>';
   chart('koFig', {labels: labs, group: true, stacks: [{color: 'var(--c1)', v: S.map(s => s.v[0])}, {color: 'var(--c2)', v: S.map(s => s.v[1])}], line: {color: 'var(--yoy)', v: S.map(s => ye.get(s.lab) ?? null), unit: 'YoY'},
-    yUnit: 'USD mn', yFmt: t => t.toLocaleString('en-US', {maximumFractionDigits: 1}),
+    yUnit: 'US$ mn', yFmt: t => t.toLocaleString('en-US', {maximumFractionDigits: 1}),
     tipRows: j => [`Exports: ${koN(S[j].v[0], 1)} (YoY ${fmtP(ye.get(S[j].lab))})`, `Imports: ${koN(S[j].v[1], 1)} (YoY ${fmtP(yi.get(S[j].lab))})`, `Balance: ${koN(bal(S[j]), 1)}`]});
-  koTable([[{Q: 'Quarter', Y: 'Year'}[koF()]], ['Exports', 'USD mn'], ['YoY', 'exports'], ['Imports', 'USD mn'], ['YoY', 'imports'], ['Balance', 'USD mn']],
+  koTable([[{Q: 'Quarter', Y: 'Year'}[koF()]], ['Exports', 'US$ mn'], ['YoY', 'exports'], ['Imports', 'US$ mn'], ['YoY', 'imports'], ['Balance', 'US$ mn']],
     S.map((s, j) => [labs[j], tdN(s.v[0], 1), tdP(ye.get(s.lab)), tdN(s.v[1], 1), tdP(yi.get(s.lab)), tdN(bal(s), 1)]).reverse());
-  grids.ko = {src: KO_SRC_BK, file: `KOSIS_${file}_trade_${koF() === 'Y' ? 'annual' : 'quarterly'}`, head: [koF() === 'Y' ? 'Year' : 'Quarter', 'Exports (USD mn)', 'YoY % (exports)', 'Imports (USD mn)', 'YoY % (imports)', 'Balance (USD mn)'],
+  grids.ko = {src: KO_SRC_BK, file: `KOSIS_${file}_trade_${koF() === 'Y' ? 'annual' : 'quarterly'}`, head: [koF() === 'Y' ? 'Year' : 'Quarter', 'Exports (US$ mn)', 'YoY % (exports)', 'Imports (US$ mn)', 'YoY % (imports)', 'Balance (US$ mn)'],
     rows: S.map((s, j) => [labs[j], koC(s.v[0]), pctCell(ye.get(s.lab) ?? null), koC(s.v[1]), pctCell(yi.get(s.lab) ?? null), koC(bal(s))])};
   $('koNote').textContent = note + 'Quarterly values from 2010, published twice a year (first half in September, full year in March); the last two years are provisional. * = period to date.';
 }
@@ -3063,8 +2862,8 @@ function koAnnual(){
   const P = yrs.length, labs = yrs, yoyT = tot.map((t, j) => j ? yo(t, tot[j - 1]) : null);
   const val = (j, i) => share ? (tot[j] && rows[j][i] !== null ? rows[j][i] / tot[j] * 100 : null) : rows[j][i];
   $('koTtl').innerHTML = ttl;
-  $('koLeg').innerHTML = parts.map(p => `<span><i style="background:${p[1]}"></i>${esc(p[0])}</span>`).join('') + (share ? '' : '<span><i class="ln" style="background:var(--mute)"></i>YoY % (total)</span>');
-  chart('koFig', {labels: labs, stacks: parts.map((p, i) => ({color: p[1], v: yrs.map((_, j) => val(j, i))})), line: share ? null : {color: 'var(--mute)', v: yoyT},
+  $('koLeg').innerHTML = parts.map(p => `<span><i style="background:${p[1]}"></i>${esc(p[0])}</span>`).join('') + (share ? '' : '<span><i class="ln" style="background:var(--yoy)"></i>YoY % (total)</span>');
+  chart('koFig', {labels: labs, stacks: parts.map((p, i) => ({color: p[1], v: yrs.map((_, j) => val(j, i))})), line: share ? null : {color: 'var(--yoy)', v: yoyT},
     yUnit: share ? '%' : unit, yMax: share ? 100 : 0, yFmt: t => t.toLocaleString('en-US', {maximumFractionDigits: 0}),
     tipRows: j => [...parts.map((p, i) => `${p[0]}: ${share ? koN(val(j, i), 1) + '%' : koN(rows[j][i], d)}`).reverse(), `Total: ${koN(tot[j], d)}`, `YoY ${fmtP(yoyT[j])}`]});
   const head = [['Year'], ...parts.map(p => [p[0], share ? '%' : unit]), ['Total', unit], ['YoY', 'total'], ...extra.map(e => [e[0], e[1]])], scr = extra.filter(e => !e[4]);
@@ -3090,36 +2889,26 @@ function renderKo(){
   $('koSrc').textContent = 'Source: ' + (t === 'oa' ? KO_SRC_MF : t === 'km' || t === 'kt' ? KO_SRC_BK : KO_SRC);
   if (!KO.data){ $('koTtl').innerHTML = ''; $('koNote').textContent = ''; return koNone(KO.err ? 'Could not read the KOSIS data file.' : 'No data yet — press Update.'); }
   if (t === 'km') koMusic(); else if (t === 'kt') koTypes(); else if (t === 'ki') koGameIdx(); else if (t === 'oo') koOnline(); else if (t === 'ox') koCross(); else if (t === 'or') koRetail(); else koAnnual();
-  const g = grids.ko; if (g && g.rows.length) g.file += `_${String(g.rows[0][0]).replace('*', '')}_to_${String(g.rows[g.rows.length - 1][0]).replace('*', '')}`; // file name says the period in it
+  const g = grids.ko; if (g && g.rows.length) g.file += span(g.rows.map(x => x[0])); // file name says the period in it
 }
 $('koMore').onclick = () => { st.more = !st.more; renderKo(); };
 
 /* ---------- KOPIS section (K-Pop concerts): ticket sales, booking ranking and coming shows of popular music in Korea, from KOPIS ---------- */
 // KOPIS blocks calls from web pages, so Update runs .github/workflows/kopis.yml (repository secret KOPIS_API_KEY,
 // scripts/fetch_kopis.py -> data/kpop/kopis.json). The run itself is the Home page's job (homeRun), so both show the same state.
-const CT_TABS = ['ct','cr','cs'], CT_KEY = 'concert:kpop', CT_SRC = 'Korea Performing Arts Box Office Information System (KOPIS)';
+const CT_TABS = ['ct','cr','cs'], CT_SRC = 'Korea Performing Arts Box Office Information System (KOPIS)';
 const CT = {data: null, err: ''};
 const PKEY = {box: 'pkeyBox', k: 'kopis_key', ph: 'KOPIS API key', empty: 'Paste your KOPIS key first', done: 'KOPIS key saved in this browser',
-  after: () => secretPush('kopis_key', 'KOPIS_API_KEY', 'KOPIS').then(() => toast('KOPIS key saved'), e => toast(e.message))};
+  after: () => { hNeedDone('kopis'); secretPush('kopis_key', 'KOPIS_API_KEY', 'KOPIS').then(() => toast('KOPIS key saved'), e => toast(e.message)); }};
 async function ctLoad(){
   try { const r = await fetch('data/kpop/kopis.json', {cache: 'no-cache'}); if (!r.ok) throw new Error(r.status === 404 ? '' : `HTTP ${r.status}`); CT.data = await r.json(); CT.err = ''; }
   catch(e){ CT.err = e.message; }
   if (CT_TABS.includes(st.tab) && !home) renderCt();
 }
-function ctUpd(){ // status line, Update button and progress, from the state of the Home job
-  const D = CT.data, j = HJ[CT_KEY] || {}, on = hBusy(CT_KEY);
+function ctHead(){
+  const D = CT.data;
   $('ctStat').innerHTML = D ? `<span>Last updated ${kstUtc(D.updated)}</span>${st.tab === 'cs' ? '' : `<span>${st.tab === 'cr' ? 'Bookings' : 'Shows'} to <b>${esc(st.tab === 'cr' && D.rank ? D.rank.d7.to : D.asof)}</b></span>`}`
     : CT.err ? `<span style="color:var(--yoy)">Could not read KOPIS data (${esc(CT.err)}).</span>` : '<span>No KOPIS data yet. Add the KOPIS API key (API keys button), then press Update (takes a few minutes).</span>';
-  const link = j.url ? `<a class="link" href="${esc(j.url)}" target="_blank" rel="noopener">${on ? 'Progress' : 'Details'} ↗</a>` : '';
-  $('ctRun').hidden = !on;
-  $('ctRun').innerHTML = on ? `<span class="spin"></span><div style="flex:1;min-width:220px"><div class="rt">${esc(j.msg || 'Updating KOPIS data…')}</div><div class="rs">Showing the previous data until it finishes</div></div>${link}` : '';
-  $('ctUpd').innerHTML = (j.s === 'fail' ? `<span style="color:var(--yoy)">${j.need ? 'Not updated' : 'Update failed'}: ${esc(j.msg)}</span>${link}` : '')
-    + `<button class="btn go" type="button" style="height:32px;padding:0 18px"${on ? ' disabled' : ''}>${on ? 'Updating…' : 'Update'}</button>`;
-  $('ctUpd').querySelector('button').onclick = () => homeRun([CT_KEY]);
-}
-async function ctResume(){ // an update started earlier (maybe from another page) is still going
-  if (!ghTok() || hBusy(CT_KEY)) return;
-  try { if ((await wfRuns('kopis.yml')).some(x => x.status !== 'completed')) homeRun([CT_KEY]); } catch(e){}
 }
 // a table of text columns; cols: [name, unit, class ('' text, 'n' number, 'w' and 'w2' wrap)], rows in the order shown
 function ctList(cols, rows, file, note){
@@ -3149,7 +2938,7 @@ function ctSched(){
     'Popular music (대중음악) shows registered in KOPIS for the next 6 months. New shows are added as tickets go on sale, so later months fill up over time. Includes foreign acts and festivals. Seats = size of the hall (– = not given; those shows are only under All), not tickets on sale. Overseas tours are not covered, apart from a few shows abroad that Korean organisers register.');
 }
 function renderCt(){
-  ctUpd();
+  ctHead();
   const t = st.tab, D0 = CT.data, months = D0 && D0.rank ? Object.keys(D0.rank).filter(k => /^\d+$/.test(k)).sort() : [];
   $('ctBarM').hidden = $('ctBarF').hidden = $('ctFig').hidden = $('ctLeg').hidden = t !== 'ct';
   $('ctBarR').hidden = t !== 'cr'; $('ctBarS').hidden = t !== 'cs';
@@ -3181,14 +2970,13 @@ function renderCt(){
   const U = {a: ['Ticket sales', 'KRW bn', 1], t: ['Tickets sold', "'000", 1], p: ['Average ticket price', "KRW '000", 1], s: ['Shows', 'shows', 0]}[st.pM];
   const yoy = koYoY(all, f[st.pM]), yA = koYoY(all, f.a), yT = koYoY(all, f.t), labs = koLab(S), v = S.map(f[st.pM]);
   $('ctTtl').innerHTML = `<h2>${U[0]}: concerts in Korea per ${koPer()}</h2><span class="sub" style="margin:0">popular music, by show date · ${U[1]}</span>`;
-  $('ctLeg').innerHTML = `<span><i style="background:var(--c1)"></i>${U[0]}</span><span><i class="ln" style="background:var(--mute)"></i>YoY %</span>`;
-  chart('ctFig', {labels: labs, stacks: [{color: 'var(--c1)', v}], line: {color: 'var(--mute)', v: S.map(s => yoy.get(s.lab))}, yUnit: U[1],
+  $('ctLeg').innerHTML = `<span><i style="background:var(--c1)"></i>${U[0]}</span><span><i class="ln" style="background:var(--yoy)"></i>YoY %</span>`;
+  chart('ctFig', {labels: labs, stacks: [{color: 'var(--c1)', v}], line: {color: 'var(--yoy)', v: S.map(s => yoy.get(s.lab))}, yUnit: U[1],
     yFmt: t => t.toLocaleString('en-US', {maximumFractionDigits: 1}),
     tipRows: j => [`${U[0]}: ${koN(v[j], U[2])} ${U[1]}`, `YoY ${fmtP(yoy.get(S[j].lab))}`, ...(st.pM === 'a' ? [`Share of all performing arts: ${koN(sh(S[j]), 1)}%`] : [])]});
   const head = [[{M: 'Month', Q: 'Quarter', Y: 'Year'}[st.pF]], ['Ticket sales', 'KRW bn'], ['YoY', 'sales'], ['Tickets sold', "'000"], ['YoY', 'tickets'], ['Average price', "KRW '000"], ['Performances', 'titles'], ['Shows'], ['Share of all performing arts', '% of sales']];
   koTable(head, S.map((s, j) => [labs[j], tdN(f.a(s), 1), tdP(yA.get(s.lab)), tdN(f.t(s), 1), tdP(yT.get(s.lab)), tdN(f.p(s), 1), tdN(s.v[2]), tdN(s.v[3]), tdN(sh(s), 1)]).reverse(), 12, 'ct');
-  const L = x => x.replace('*', '');
-  grids.ct = {src: CT_SRC, file: `Concert_ticket_sales_${{M: 'monthly', Q: 'quarterly', Y: 'annual'}[st.pF]}_${L(labs[0])}_to_${L(labs[labs.length - 1])}`,
+  grids.ct = {src: CT_SRC, file: `Concert_ticket_sales_${{M: 'monthly', Q: 'quarterly', Y: 'annual'}[st.pF]}${span(labs)}`,
     head: [head[0][0], 'Ticket sales (KRW bn)', 'YoY % (sales)', "Tickets sold ('000)", 'YoY % (tickets)', "Average price (KRW '000)", 'Performances', 'Shows', 'Share of all performing arts %'],
     rows: S.map((s, j) => [labs[j], koC(f.a(s)), pctCell(yA.get(s.lab) ?? null), koC(f.t(s)), pctCell(yT.get(s.lab) ?? null), koC(f.p(s)), koC(s.v[2], 0), koC(s.v[3], 0), koC(sh(s))])};
   $('ctNote').textContent = 'Popular music (대중음악) shows held in Korea, counted in the month of the show. Includes foreign acts and festivals, not only K-Pop; overseas tours are not covered. Starts in 2023, when KOPIS changed its genre groups, so YoY starts in 2024. Average price = ticket sales ÷ tickets sold. '
@@ -3202,7 +2990,7 @@ $('ctMore').onclick = () => { st.more = !st.more; renderCt(); };
 // current numbers only, so the history here is what that job has collected day by day (reviews: Steam's own history).
 // Like KOPIS, Update is the Home page's job (homeRun).
 const GM_TABS = ['gs','gr','ga'], GM = {steam: null, appstore: null, sdb: {}, err: {}};
-const gmSec = () => st.tab === 'ga' ? 'appstore' : 'steam', gmKey = () => gmSec() + ':kgame';
+const gmSec = () => st.tab === 'ga' ? 'appstore' : 'steam';
 const GM_CTRY = [['kr', 'Korea'], ['jp', 'Japan'], ['us', 'US']];
 async function gmLoad(){
   await Promise.all(['steam', 'appstore'].map(async s => {
@@ -3211,17 +2999,11 @@ async function gmLoad(){
   }).concat((async () => { try { const r = await fetch('data/kgame/steamdb.json', {cache: 'no-cache'}); if (r.ok) GM.sdb = (await r.json()).games; } catch(e){} })())); // past days, only there for some games
   if (GM_TABS.includes(st.tab) && !home && ind.id === 'kgame') renderGm();
 }
-function gmUpd(){ // status line, Update button and progress, from the state of the Home job
-  const s = gmSec(), D = GM[s], key = gmKey(), j = HJ[key] || {}, on = hBusy(key), nm = s === 'steam' ? 'Steam' : 'App Store';
+function gmHead(){
+  const s = gmSec(), D = GM[s], nm = s === 'steam' ? 'Steam' : 'App Store';
   const rev = D && s === 'steam' ? Object.values(D.rev).map(v => v[v.length - 1][0]).sort().pop() : '';
   $('gmStat').innerHTML = D ? `<span>Last updated ${kstUtc(D.updated)}</span><span>Data to <b>${st.tab === 'gr' ? rev : Object.keys(D.days).sort().pop() || '–'}</b></span>`
     : GM.err[s] ? `<span style="color:var(--yoy)">Could not read ${nm} data (${esc(GM.err[s])}).</span>` : `<span>No ${nm} data yet. Press Update (takes about a minute).</span>`;
-  const link = j.url ? `<a class="link" href="${esc(j.url)}" target="_blank" rel="noopener">${on ? 'Progress' : 'Details'} ↗</a>` : '';
-  $('gmRun').hidden = !on;
-  $('gmRun').innerHTML = on ? `<span class="spin"></span><div style="flex:1;min-width:220px"><div class="rt">${esc(j.msg || `Updating ${nm} data…`)}</div><div class="rs">Showing the previous data until it finishes</div></div>${link}` : '';
-  $('gmUpd').innerHTML = (j.s === 'fail' ? `<span style="color:var(--yoy)">${j.need ? 'Not updated' : 'Update failed'}: ${esc(j.msg)}</span>${link}` : '')
-    + `<button class="btn go" type="button" style="height:32px;padding:0 18px"${on ? ' disabled' : ''}>${on ? 'Updating…' : 'Update'}</button>`;
-  $('gmUpd').querySelector('button').onclick = () => homeRun([gmKey()]);
 }
 // the list of games; a click picks the game shown in the chart below. cols: [name, unit], rows: [id, cells...]
 const gmNoteSet = (short, long) => { const open = !!($('gmNote').querySelector('details') || {}).open; $('gmNote').innerHTML = `${esc(short)}<details${open ? ' open' : ''}><summary>How these numbers are made</summary>${esc(long)}</details>`; };
@@ -3292,7 +3074,7 @@ function gmPlayers(){
     const head = daily ? [['Date'], ['Average', 'players'], ['High', 'players'], ['Readings', 'times read that day']] : [['Month'], ['Average', 'players'], ['MoM', 'average'], ['YoY', 'average'], ['Peak', 'players']];
     const row = j => daily ? [gmN(avg[j]), gmN(peak[j]), extra[j] === null ? {t: '–', x: null} : {t: `${extra[j]} / ${slots[j]}`, x: {v: extra[j], d: 0}}] : [gmN(avg[j]), gmP(mom[j]), gmP(yoy[j]), gmN(peak[j])];
     koTable(head, labs.map((l, j) => [l, ...row(j)]).reverse(), 12, 'gm');
-    grids.gm = {src, file: `Steam_players_${G[1].replace(/[^\w]+/g, '_')}_${daily ? 'daily' : 'monthly'}`, head: head.map(c => c[0] + (c[1] ? ` (${c[1]})` : '')), rows: labs.map((l, j) => [l, ...row(j).map(c => c.x ?? null)])};
+    grids.gm = {src, file: `Steam_players_${G[1].replace(/[^\w]+/g, '_')}_${daily ? 'daily' : 'monthly'}${span(labs)}`, head: head.map(c => c[0] + (c[1] ? ` (${c[1]})` : '')), rows: labs.map((l, j) => [l, ...row(j).map(c => c.x ?? null)])};
   }
   gmNoteSet(`Players in the game on Steam at the same time. ${daily ? 'Readings = how many of the 24 hourly readings were taken (– = day from the SteamDB file); * = fewer than 20, so no average.' : '* = month not complete (no MoM or YoY).'}`, `Steam gives only the current number of players, so it is read every hour, 24 times a day (Korea time; 4 times a day until 2026-12-25). The high is the highest of those readings, so the true peak of a day can be a little higher. The average needs at least 20 of the 24 readings of a day (all 4 on the earlier days), and at least five such days for a month. Our own readings start on ${days[0]}.`
     + (hd ? ` Days to ${hd.to} are from a chart file downloaded from SteamDB: the real average and peak of each day (UTC); ${hd.avg[0] === null ? `it has no daily averages before ${new Date(Date.parse(hd.from) + hd.avg.findIndex(v => v !== null) * 864e5).toISOString().slice(0, 10)}, so earlier monthly averages are from SteamCharts` : 'monthly numbers are worked out from them'}.${st.gS === '29720' ? ' Before December 2025 this is the original Guild Wars, which had the same Steam page.' : ''}${hd.peak.includes(null) ? ' Gaps: SteamDB has no numbers for those days.' : ''}` : '')
@@ -3318,7 +3100,7 @@ function gmReviews(){
       tipRows: j => [`Reviews: ${koN(tot[j])}`, `Positive: ${koN(S[j][1])} (${koN(pc[j], 1)}%)`, `Negative: ${koN(S[j][2])}`]});
     const head = [['Month'], ['Reviews', 'new'], ['MoM', 'reviews'], ['Positive'], ['Negative'], ['Positive', '%']], row = j => [gmN(tot[j]), gmP(mom[j]), gmN(S[j][1]), gmN(S[j][2]), gmN(pc[j], 1)];
     koTable(head, labs.map((l, j) => [l, ...row(j)]).reverse(), 12, 'gm');
-    grids.gm = {src: 'Steam', file: `Steam_reviews_${G[1].replace(/[^\w]+/g, '_')}_monthly`, head: head.map(c => c[0] + (c[1] ? ` (${c[1]})` : '')), rows: labs.map((l, j) => [l, ...row(j).map(c => c.x ?? null)])};
+    grids.gm = {src: 'Steam', file: `Steam_reviews_${G[1].replace(/[^\w]+/g, '_')}_monthly${span(labs)}`, head: head.map(c => c[0] + (c[1] ? ` (${c[1]})` : '')), rows: labs.map((l, j) => [l, ...row(j).map(c => c.x ?? null)])};
   }
   gmNoteSet('New Steam reviews per month, all languages. * = month to date.', 'From Steam\'s own review history, back to the release of each game (including early access). For newer games Steam gives weeks instead of months; a week is counted in the month most of it falls in. Sales, free weekends and free-to-play switches can move the numbers.');
 }
@@ -3327,8 +3109,8 @@ function gmRank(){
   const at = (d, k, g) => { const x = d && D.days[d][k]; return x ? x[g] ?? 101 : null; }; // 101 = outside the top 100, null = not collected
   const cell = v => ({t: v === null ? '–' : v > 100 ? '100+' : String(v), x: v === null ? null : v > 100 ? '100+' : {v, d: 0}});
   const best = (g, k) => { const v = days.map(d => at(d, k, g)).filter(x => x !== null && x <= 100); return v.length ? Math.min(...v) : null; };
-  const move = (g, k) => { const a = at(today, k, g), b = at(prev, k, g); if (a === null || b === null || (a > 100 && b > 100)) return {t: '–'}; if (b > 100) return {t: 'new', c: 'pos', x: 'new'}; if (a > 100) return {t: 'out', c: 'neg', x: 'out'};
-    return a === b ? {t: '0', x: {v: 0, d: 0}} : {t: (b > a ? '▲ ' : '▼ ') + Math.abs(b - a), c: b > a ? 'pos' : 'neg', x: {v: b - a, d: 0}}; };
+  const move = (g, k) => { const a = at(today, k, g), b = at(prev, k, g); if (a === null || b === null || (a > 100 && b > 100)) return {t: '–'}; if (b > 100) return {t: 'new', c: 'kup', x: 'new'}; if (a > 100) return {t: 'out', c: 'kdn', x: 'out'};
+    return a === b ? {t: '0', x: {v: 0, d: 0}} : {t: (b > a ? '▲ ' : '▼ ') + Math.abs(b - a), c: b > a ? 'kup' : 'kdn', x: {v: b - a, d: 0}}; };
   const rows = gmShow(D.apps).map(g => [g[0], g[1], g[2], ...GM_CTRY.map(k => cell(at(today, k[0], g[0]))), move(g[0], c), cell(best(g[0], c))]), i0 = 3 + GM_CTRY.findIndex(x => x[0] === c), rk = r => typeof r[i0].x === 'object' && r[i0].x ? r[i0].x.v : 101;
   rows.sort((a, b) => rk(a) - rk(b));
   gmPick([['Game'], ['Company'], ...GM_CTRY.map(k => [k[1], 'rank']), ['Change', `${cn}, 1 day`], ['Best', `${cn}, since ${days[0].slice(5)}`]], rows, 'gA', `AppStore_top_grossing_${today}`, 'Apple App Store');
@@ -3343,11 +3125,11 @@ function gmRank(){
   else chart('gmFig', {labels: days, stacks: [], noZero: true, yUnit: 'rank', yFmt: t => String(Math.max(1, -t)), lines: pick.map((g, i) => ({color: `var(--c${i + 1})`, w: g[0] === st.gA ? 3.2 : 1.8, v: days.map(d => { const v = inTop(d, g[0]); return v === null ? null : -v; })})),
     tipRows: j => pick.map(g => `${g[1]}: ${cell(at(days[j], c, g[0])).t}`)});
   koTable([['Date'], ...ev.map(g => [esc(g[1])])], days.map(d => [d, ...ev.map(g => cell(at(d, c, g[0])))]).reverse(), 12, 'gm');
-  grids.gm = {src: 'Apple App Store', file: `AppStore_top_grossing_${cn}_${days[0]}_to_${today}`, head: ['Date', ...ev.map(g => g[1])], rows: days.map(d => [d, ...ev.map(g => cell(at(d, c, g[0])).x)])};
+  grids.gm = {src: 'Apple App Store', file: `AppStore_top_grossing_${cn}${span(days)}`, head: ['Date', ...ev.map(g => g[1])], rows: days.map(d => [d, ...ev.map(g => cell(at(d, c, g[0])).x)])};
   $('gmNote').textContent = `Apple gives only the current ranking, so past days cannot be filled in: the history starts on ${days[0]}. One rank per day, the last one read that day (Korea time). Games that were in the top 100 at least once are shown; a gap in a line = outside the top 100. Games with more than one listing (such as Lineage M and its 12+ version) use the better rank.`;
 }
 function renderGm(){
-  gmUpd();
+  gmHead();
   const t = st.tab, D = GM[gmSec()];
   if (t !== 'ga') koSeg('gV', [['g', 'By game'], ['a', 'All games']]);
   const one = t === 'ga' || st.gV !== 'a', all = t === 'ga' || st.gV === 'a'; // Steam: one game (buttons, chart, its table) or the list of all games; App Store shows both
@@ -3412,6 +3194,7 @@ function render(){
   if (KO_TABS.includes(st.tab)) renderKo();
   if (CT_TABS.includes(st.tab)) renderCt();
   if (GM_TABS.includes(st.tab)) renderGm();
+  secUpd();
   requestAnimationFrame(() => Object.keys(charts).forEach(drawChart));
 }
 
@@ -3464,16 +3247,25 @@ function hNote(r, d){ // remember d's time and "data to" when it is newer than w
   } catch(e){ return false; }
 }
 // The daily stock update runs on GitHub, so the data.go.kr key is stored there too (once, and again when the key changes).
+let hNoKey = false; // true only when GitHub itself says that the key is not there
+async function hKeyScan(){
+  if (!ghTok()) return;
+  try {
+    const r = await ghFetch('/actions/secrets?per_page=100'); if (!r.ok) return; // a token without the Secrets permission cannot tell
+    hNoKey = !((await r.json()).secrets || []).some(x => x.name === 'DATAGO_API_KEY');
+    if (hNoKey) store.del('dg_pushed');
+  } catch(e){}
+}
 async function datagoPush(){
   const sig = getKey().length + ':' + getKey().slice(-4);
   if (!getKey() || !ghTok() || store.get('dg_pushed') === sig) return;
-  try { await secretPush('ch_key', 'DATAGO_API_KEY', 'data.go.kr'); store.set('dg_pushed', sig); } catch(e){ toast(e.message); }
+  try { await secretPush('ch_key', 'DATAGO_API_KEY', 'data.go.kr'); store.set('dg_pushed', sig); hNoKey = false; } catch(e){ toast(e.message); }
   if (home) hRows.forEach(homeRowView);
 }
 // when each section updates by itself (Korea time); none = only with the Update button
 const H_AUTO = {krx: 'Daily, 14:40', search: {beauty: 'Daily, 06:00', kpop: 'Daily, 06:30', kgame: 'Daily, 07:00'}, steam: 'Every hour', appstore: '4 times a day'};
 const hAuto = r => { const a = H_AUTO[r.sec], t = a && (a[r.I.id] || a);
-  return !t ? '<span class="hst q">–</span>' : r.sec === 'krx' && !store.get('dg_pushed') ? `<span class="hst q" title="The daily update needs the data.go.kr key on GitHub. Save the data.go.kr key and the GitHub token below; it is stored there by itself.">${t} · key not on GitHub yet</span>` : esc(t); };
+  return !t ? '<span class="hst q">–</span>' : r.sec === 'krx' && hNoKey ? `<span class="hst q" title="The daily update needs the data.go.kr key on GitHub. Save the data.go.kr key and the GitHub token below; it is stored there by itself.">${t} · key not on GitHub yet</span>` : esc(t); };
 // result of the latest scheduled run of each section that updates by itself (GitHub's run list; read without a token too, the repository is public)
 const H_WF = {krx: 'krx.yml', search: 'trends.yml', steam: 'games.yml', appstore: 'games.yml'}, HA = {};
 async function hAutoScan(){
@@ -3498,7 +3290,7 @@ function hAutoStat(r){
     : `<span class="hst fail">Automatic run failed</span> <small>${t}</small><a class="link" href="${esc(a.url)}" target="_blank" rel="noopener">Details ↗</a>`;
 }
 async function homeScan(){
-  datagoPush(); hAutoScan();
+  hKeyScan().then(datagoPush); hAutoScan();
   hRows.forEach(r => { // what this browser has, then the files other PCs saved
     if (r.sec === 'krx') hNote(r, r.I === ind ? KX : store.json(KI(r.I, 'kx_cache'), null));
     if (r.sec === 'trade') hNote(r, r.I === ind ? cache : store.json(KI(r.I, 'ch2_cache'), null));
@@ -3510,8 +3302,7 @@ async function homeScan(){
 }
 function hCell(id, html){ const el = $(id); if (el && el._h !== html){ el._h = html; el.innerHTML = html; } } // untouched when nothing changed, so a click is never lost
 function homeRowView(r){
-  if (r.key === CT_KEY && !home) ctUpd();
-  if (!home && r.I === ind && GM_TABS.includes(st.tab)) gmUpd();
+  if (r.key === secKey()) secUpd();
   const j = HJ[r.key] || {}, m = HM[r.key], k = r.key.replace(':', '-');
   const a = j.url ? `<a class="link" href="${esc(j.url)}" target="_blank" rel="noopener">${j.s === 'run' ? 'Progress' : 'Details'} ↗</a>` : '';
   hCell('hx-' + k, hAuto(r));
@@ -3524,7 +3315,7 @@ function homeRowView(r){
   hCell('ha-' + k, hBusy(r.key) ? '' : `<button class="link" type="button" data-run="${r.key}">${j.s === 'fail' ? 'Retry' : 'Update'}</button>`);
 }
 function homeView(){
-  if (!home){ if (ind.id === 'kgame') gmUpd(); return ctUpd(); }
+  if (!home) return secUpd();
   if (!$('hCards').firstChild) $('hCards').innerHTML = IND.map(I => `<section class="card hcard ik-${I.id}"><div class="hct"><h3><button type="button" data-go="${I.id}">${esc(I.name)}</button></h3><button class="btn sm" type="button" data-all="${I.id}">Update ${esc(I.name)}</button></div>`
     + '<div class="hscroll"><table class="htab"><thead><tr><th>Section</th><th>Automatic<small>Korea time</small></th><th>Last updated</th><th>Data to</th><th>Status</th><th></th></tr></thead><tbody>'
     + hRows.filter(r => r.I === I).map(r => { const k = r.key.replace(':', '-'); return `<tr><td><button class="hs" type="button" data-go="${I.id}" data-sec="${r.sec}">${r.name}</button></td><td id="hx-${k}"></td><td id="hu-${k}"></td><td id="ht-${k}"></td><td class="hc" id="hs-${k}"></td><td id="ha-${k}"></td></tr>`; }).join('')
@@ -3535,8 +3326,21 @@ function homeView(){
   $('hSum').textContent = n || !HB.total ? '' : bad ? `Finished: ${bad} of ${hRows.length} sections need another try` : 'All sections are up to date';
   IND.forEach(I => { document.querySelector(`[data-all="${I.id}"]`).disabled = hRows.filter(r => r.I === I).every(r => hBusy(r.key)); });
 }
+// Update button and progress box of the section on screen, from the state of its Home job (sections that run on GitHub)
+const H_BOX = {search: 'gt', dart: 'is', kosis: 'ko', concert: 'ct', steam: 'gm', appstore: 'gm'};
+const secKey = () => home ? '' : secOf(st.tab) + ':' + ind.id;
+function secUpd(){
+  const key = secKey(), box = H_BOX[key.split(':')[0]]; if (!box) return;
+  const j = HJ[key] || {}, on = hBusy(key), link = j.url ? `<a class="link" href="${esc(j.url)}" target="_blank" rel="noopener">${on ? 'Progress' : 'Details'} ↗</a>` : '';
+  $(box + 'Run').hidden = !on;
+  hCell(box + 'Run', on ? `<span class="spin"></span><div style="flex:1;min-width:220px"><div class="rt">${esc(j.msg || 'Updating…')}</div><div class="rs">Showing the previous data until it finishes</div></div>${link}` : '');
+  hCell(box + 'Upd', (j.s === 'fail' ? `<span style="color:var(--yoy)">${j.need ? 'Not updated' : 'Update failed'}: ${esc(j.msg)}</span>${link}` : '')
+    + `<button class="btn go" type="button" style="height:32px;padding:0 18px"${on ? ' disabled' : ''}>${on ? 'Updating…' : 'Update'}</button>`);
+  $(box + 'Upd').querySelector('button').onclick = () => homeRun([secKey()]);
+}
 function hDone(r, s, o){
   HJ[r.key] = {s, ...o}; HB.done++;
+  if (s === 'ok' && r.kind === 'gh' && r.key === secKey()) toast(`${r.name} updated`);
   if (s === 'fail') HF[r.key] = o; else delete HF[r.key];
   store.set('home_fail', JSON.stringify(HF)); store.set('home_meta', JSON.stringify(HM));
   homeView();
@@ -3548,21 +3352,34 @@ async function hStart(r){
   catch(e){ hDone(r, 'fail', {msg: e.message === 'Failed to fetch' ? 'could not reach GitHub from this network' : e.message, ...(e.url ? {url: e.url} : {})}); }
 }
 async function hPump(){ if (HQ.on) return; HQ.on = true; while (HQ.length) await hStart(HQ.shift()); HQ.on = false; }
-function homeRun(keys){
+function homeRun(keys, going){ // going: {key: run} of updates that already run on GitHub, which are only followed
   const rows = hRows.filter(r => keys.includes(r.key) && !hBusy(r.key)); if (!rows.length) return;
   if (!hRows.some(r => hBusy(r.key))) HB.total = HB.done = 0;
   HB.total += rows.length;
   let need = '';
   rows.forEach(r => {
-    const miss = r.kind === 'br' ? (getKey() ? '' : 'key') : !ghTok() ? 'tok' : r.sec === 'kosis' && !store.get('kosis_key') ? 'kosis' : r.sec === 'concert' && !store.get('kopis_key') ? 'kopis' : '';
+    const miss = going ? '' : r.kind === 'br' ? (getKey() ? '' : 'key') : !ghTok() ? 'tok' : r.sec === 'kosis' && !store.get('kosis_key') ? 'kosis' : r.sec === 'concert' && !store.get('kopis_key') ? 'kopis' : '';
     if (miss){ need = need || miss; return hDone(r, 'fail', {msg: H_NEED[miss], need: miss}); }
-    HJ[r.key] = {s: 'q'};
+    HJ[r.key] = {s: 'q'}; if (going) H_GOING[r.key] = going[r.key];
     if (r.kind === 'gh') hStart(r); else HQ.push(r);
   });
   const ord = r => ['krx','trade','mfds'].indexOf(r.sec) * 10 + IND.indexOf(r.I); // the long MFDS download last
   HQ.sort((a, b) => ord(a) - ord(b));
   homeView(); hPump();
   if (need) hNeed(need);
+}
+// updates of this industry's sections that were started earlier (maybe from another page) and are still going
+const H_GOING = {};
+async function homeResume(){
+  if (!ghTok()) return;
+  const I = ind;
+  await Promise.all(hRows.filter(r => r.I === I && ['search', 'dart', 'kosis', 'concert'].includes(r.sec) && !hBusy(r.key)).map(async r => {
+    try { const run = (await wfRuns({search: 'trends', dart: 'dart', kosis: 'kosis', concert: 'kopis'}[r.sec] + '.yml')).find(x => x.status !== 'completed' && (r.sec === 'concert' || runInd(x) === I.id)); if (run) homeRun([r.key], {[r.key]: run}); } catch(e){}
+  }));
+}
+function hNeedDone(n){ // the missing key was saved: its "Not updated" lines go
+  Object.keys(HJ).forEach(k => { if (HJ[k].need === n){ delete HJ[k]; delete HF[k]; } });
+  store.set('home_fail', JSON.stringify(HF)); homeView();
 }
 function hNeed(n){ if (n === 'key') keyEditView(); else if (n === 'tok') tokOpen(); else { const o = n === 'kopis' ? PKEY : OKEY; o.edit = true; keyBox(o); keysShow(true); $(o.box).querySelector('input').focus(); } }
 const hWhy = e => e.kind === 'network' ? 'could not reach data.go.kr from this page' : e.kind === 'limit' ? 'the daily call limit of this key is used up, try again tomorrow'
@@ -3571,8 +3388,9 @@ const hShared = s => s === 'ok' || !s ? '' : s === 'off' ? 'Not shared with othe
 // a section that runs on GitHub: start the workflow (or follow a run that is already going), wait, then read the new file
 async function hWorkflow(r, say, file, inputs, prep){
   const mine = x => !inputs || runInd(x) === (inputs.industry || inputs.source);
-  const before = await wfRuns(file);
-  let run = before.find(x => mine(x) && x.status !== 'completed');
+  const going = H_GOING[r.key]; delete H_GOING[r.key];
+  const before = going ? [] : await wfRuns(file);
+  let run = going || before.find(x => mine(x) && x.status !== 'completed');
   if (!run){
     if (prep) await prep();
     const d = await ghFetch(`/actions/workflows/${file}/dispatches`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ref: 'main', ...(inputs ? {inputs} : {})})});
@@ -3595,12 +3413,12 @@ async function hWorkflow(r, say, file, inputs, prep){
   if (r.sec === 'kosis'){ if (r.I === ind){ KO.data = d; KO.err = ''; } }
   else if (r.sec === 'concert'){ CT.data = d; CT.err = ''; }
   else if (r.sec === 'steam' || r.sec === 'appstore'){ GM[r.sec] = d; GM.err[r.sec] = ''; }
-  else if (r.I === ind && r.sec === 'dart'){ DART.data = d; DART.err = ''; FULL.data = null; }
+  else if (r.I === ind && r.sec === 'dart'){ DART.data = d; DART.err = ''; FULL.data = null; if (st.isV === 'F') fullLoad(true); }
   else if (r.I === ind){ GT.json = d; GT.err = ''; gtBuild(); }
   if (!home) render();
 }
 const H_JOB = {
-  dart: (r, say) => hWorkflow(r, say, 'dart.yml', {industry: r.I.id}, dartKeyPush),
+  dart: (r, say) => hWorkflow(r, say, 'dart.yml', {industry: r.I.id}, () => secretPush('dart_key', 'DART_API_KEY', 'DART')),
   search: (r, say) => hWorkflow(r, say, 'trends.yml', {industry: r.I.id}),
   kosis: (r, say) => hWorkflow(r, say, 'kosis.yml', {industry: r.I.id}, () => secretPush('kosis_key', 'KOSIS_API_KEY', 'KOSIS')),
   concert: (r, say) => hWorkflow(r, say, 'kopis.yml', null, () => secretPush('kopis_key', 'KOPIS_API_KEY', 'KOPIS')),
@@ -3682,9 +3500,9 @@ function indEnter(){ // show the industry set by indSet(): remembered state firs
   $('pFrom').value = per && per.from || cache.from || idxYm(ymIdx(last) - 119); // default: last 10 years
   $('pTo').value = per && per.to || cache.to || last;
   trimMonths(); hsChips(); cnChips(); footer(); render();
-  gtLoad(); shareLoad(); dartLoad(); kxShareLoad(); dupdResume(); koLoad(); oupdResume();
+  gtLoad(); shareLoad(); dartLoad(); kxShareLoad(); koLoad(); homeResume();
   if (ind.id === 'beauty' && !beautyLoaded){ beautyLoaded = true; mfShareLoad(); }
-  if (ind.id === 'kpop' && !popLoaded){ popLoaded = true; ctLoad(); ctResume(); }
+  if (ind.id === 'kpop' && !popLoaded){ popLoaded = true; ctLoad(); }
   if (ind.id === 'kgame' && !gameLoaded){ gameLoaded = true; gmLoad(); }
 }
 function indGo(id){ // switch industry; false while a download into the current one is still running
@@ -3696,7 +3514,6 @@ function indGo(id){ // switch industry; false while a download into the current 
   GT.json = null; GT.err = ''; GT.panels = []; DART.data = null; DART.err = ''; FULL.data = null; FULL.err = ''; FULL.busy = false;
   Object.assign(kx, {err: '', share: '', view: null, sig: ''}); share.state = share.msg = '';
   KO.data = null; KO.err = '';
-  [upd, dupd, oupd].forEach(u => { clearTimeout(u.timer); u.state = 'idle'; u.run = null; u.msg = ''; });
   [charts, grids].forEach(o => Object.keys(o).forEach(k => delete o[k]));
   hsSugg.hidden = cnSugg.hidden = true; showAlert(null); qOpen(false); indEnter();
   return true;
@@ -3713,8 +3530,8 @@ const navHash = () => { const x = home ? 'home' : ind.hash; if (location.hash !=
 $('inds').onclick = e => { const b = e.target.closest('button'); if (b && navGo(b.dataset.v)) navHash(); };
 window.addEventListener('hashchange', () => { const x = hashInd(); if (!navGo(x ? x.id : 'home')) navHash(); });
 window.addEventListener('beforeunload', e => { if (hRows.some(r => r.kind === 'br' && hBusy(r.key))){ e.preventDefault(); e.returnValue = ''; } });
-keyView(); keyBox(DKEY); keyBox(OKEY); keyBox(PKEY); keyBox(TOK); applyTheme(); indEnter();
-updView(); if (home) homeScan();
+keyView(); keyBox(DKEY); keyBox(OKEY); keyBox(PKEY); keyBox(TOK); applyTheme(); kxUp(); indEnter();
+ if (home) homeScan();
 
 
 /*XLSX-START*/
