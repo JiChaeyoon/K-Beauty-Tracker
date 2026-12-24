@@ -365,6 +365,10 @@ N_EN = {'Adjustment': 'Consolidation adjustment', 'Cosmetics': 'Cosmetics', 'Cos
         'Packaging': 'Packaging', 'Fashion': 'Fashion', 'BabyCare': 'Baby care', 'PhotoBooth': 'Photo booths', 'Other': 'Other', 'CountryOfDomicile': 'Korea', 'ForeignCountries': 'Foreign Countries',
         'Asia': 'Asia', 'NorthAmerica': 'North America', 'CN': 'China', 'US': 'US', 'Europe': 'Europe', 'JP': 'Japan', 'RU': 'Russia', 'HK': 'Hong Kong', 'SG': 'Singapore', 'TW': 'Taiwan',
         'Canada': 'Canada', 'France': 'France', 'AllOtherGeographicalAreas': 'Other'}
+if KPOP:
+    N_KEYS['seg'] = [(r'조정|제거|내부거래|합계$', ['Adjustment']), (r'^엔터테인먼트', ['EntertainmentSector', 'Entertainment']), (r'^유통판매', ['DistributionAndSalesSector']), (r'^음악출판', ['MusicPublishingSector']),
+                     (r'^음악', ['Music']), (r'^플랫폼', ['Platform']), (r'^테크', ['TechGrowth']), (r'^광고', ['AdvertisingAgent']), (r'^기타', ['Others'])]
+    N_EN.update({'Music': 'Music', 'Platform': 'Platform', 'TechGrowth': 'Tech-based future growth'})
 def n_key(grp, label, have):
     for g in (grp, 'geo'):  # a company whose segments are its regional units gets the region keys
         for rx, ks in N_KEYS[g]:
@@ -375,6 +379,7 @@ def note_groups(ts, T, OP, have):
     """{'seg' | 'geo': ({key: KRW}, {key: op KRW} or None)} from the notes; the table with the most parts wins."""
     res = {}
     for kind, d, op in notes(ts, T, OP):
+        if KPOP and any(l.startswith('부문') for l in d): continue  # HYBE to 2023: segment total and inter-segment sales, not segments
         if op and kind == 'geo': kind = 'seg'   # operating segments that happen to be regions (they carry operating profit)
         nd, no = collections.OrderedDict(), (collections.OrderedDict() if op else None)
         for l, v in d.items():
@@ -440,6 +445,7 @@ def add(P, rep, cache, have=()):
             for k, prev, p in (('1', None, f'{y}Q1'), ('2', '1', f'{y}Q2'), ('3', '2', f'{y}Q3'), ('A', '3', f'{y}Q4'), ('A', None, f'{y}FY')):
                 cur, pv = N.get(k, {}).get(grp), N.get(prev, {}).get(grp) if prev else None
                 if not cur or (prev and not pv) or p not in P or any(x.startswith(grp + ':') for x in P[p]): continue
+                if KPOP and prev and set(cur[0]) != set(pv[0]): continue  # segments regrouped since the previous report: no comparable quarter
                 d = cur[0] if not prev else diff(cur[0], pv[0]); rev = P[p].get('rev')
                 if rev is None or abs(sum(d.values()) - rev) > 0.015 * abs(rev) + 2e6: continue
                 for key, v in d.items(): P[p][f'{grp}:{key}'] = v
