@@ -755,14 +755,17 @@ const IND = [
     sx: [], sxPanel: '', sxHint: ''},
   {id: 'kmed', hash: 'kmedical', name: 'K-Medical Aesthetics', file: 'KMedical_', dir: 'data/kmed/', secs: ['trade','krx','dart','search','kosis'], ko: ['oc','oi'],
     hs: [{g: 'Injectables & devices', items: [['3002491000','Botulinum toxin'],['901890','Medical & aesthetic devices']]}],
-    join: {'3002491000': ['3002909000','3002903090']}, // toxin moved from 3002.90 to 3002.49 in 2022
-    cnTop: [], cnTopName: '', sel: {hs: ['3002491000','901890'], cn: ['ALL','US','CN','JP','TH','BR']}, view: {tab: 'dc', hs: '3002491000', cpickHs: '3002491000', dpickHs: '3002491000', gtP: 'Brands', isP: 'All'},
+    recent: true, // an update asks only for last year and this year (see custPlan)
+    join: {'3002491000': ['3002903090']}, oldTo: '2021-12', // toxin had the code 3002.90.3090 (3002.90 at 6 digits) until 2021
+    cnTop: [['US','United States',1],['BR','Brazil',2],['JP','Japan',3],['CN','China',4],['TH','Thailand',5],['VN','Vietnam',6],['RU','Russia',7],['TW','Taiwan',8],['IN','India',9],['HK','Hong Kong',10],['DE','Germany',11],['SA','Saudi Arabia',12]],
+    cnTopName: 'exports of the two products, 12 months to 2026-11', sel: {hs: ['3002491000','901890'], cn: ['ALL','US','BR','JP','CN','TH','VN','RU','TW']}, view: {tab: 'dc', hs: '3002491000', cpickHs: '3002491000', dpickHs: '3002491000', gtP: 'Brands', isP: 'All'},
     cos: [{k: 'PharmaResearch', code: '214450', mkt: 'KOSDAQ'}, {k: 'Classys', code: '214150', mkt: 'KOSDAQ'}, {k: 'Hugel', code: '145020', mkt: 'KOSDAQ'}, {k: 'L&C Bio', code: '290650', mkt: 'KOSDAQ'}],
     // district exports used as an estimate of each company (as broker reports do): the district of its factory and the HS code of its product
     dist: [
       {k: 'PharmaResearch', note: 'PharmaResearch is based in Gangneung.', items: [{k: 'Skin boosters & cosmetics', hs: '330499', sido: '51', place: '강원특별자치도 강릉시', en: 'Gangneung, Gangwon'}]},
       {k: 'Classys', note: 'Classys is based in Gangnam-gu, Seoul.', items: [{k: 'Medical & aesthetic devices', hs: '901890', sido: '11', place: '서울특별시 강남구', en: 'Gangnam-gu, Seoul'}]},
-      {k: 'Hugel', note: 'Hugel makes its toxin and fillers in Chuncheon.', items: [{k: 'Botulinum toxin', hs: '300249', old: '300290', sido: '51', place: '강원특별자치도 춘천시', en: 'Chuncheon, Gangwon'}, {k: 'Dermal fillers & cosmetics', hs: '330499', sido: '51', place: '강원특별자치도 춘천시', en: 'Chuncheon, Gangwon'}]}],
+      {k: 'Hugel', note: 'Hugel makes its toxin and fillers in Chuncheon.', items: [{k: 'Botulinum toxin', hs: '300249', old: '300290', sido: '51', place: '강원특별자치도 춘천시', en: 'Chuncheon, Gangwon'}, {k: 'Dermal fillers & cosmetics', hs: '330499', sido: '51', place: '강원특별자치도 춘천시', en: 'Chuncheon, Gangwon'}]},
+      {k: 'L&C Bio', note: 'L&C Bio processes human tissue in Seongnam.', items: [{k: 'Human tissue grafts', hs: '300190', sido: '41', place: '경기도 성남시', en: 'Seongnam, Gyeonggi'}]}],
     gt: [['Brands','rejuran'],['Treatments','dermal filler']], mom: ['Brands'], momName: 'brand',
     sx: [], sxPanel: '', sxHint: ''}];
 const CN_REST = [['AU','Australia'],['BR','Brazil'],['DE','Germany'],['IN','India'],['ID','Indonesia'],['IT','Italy'],['KZ','Kazakhstan'],['KG','Kyrgyzstan'],['MY','Malaysia'],['MX','Mexico'],['MN','Mongolia'],['NL','Netherlands'],['PH','Philippines'],['SA','Saudi Arabia'],['SG','Singapore'],['ES','Spain'],['TH','Thailand'],['TR','Türkiye']];
@@ -1058,7 +1061,7 @@ function renderDc(){
 // Does the estimate move with the company's own figures? Quarterly: district exports (all products) next to export revenue in DART
 function dvData(co, n){
   const q = agg(dcVals(co.items, n), 'Q', M.slice(0, n)), D = DART.data && DART.data.companies.find(c => c.name === co.k); if (!D) return null;
-  const key = Object.values(D.periods).some(p => p['dx:수출'] !== undefined) ? 'dx:수출' : 'rev', rows = [];
+  const key = ['dx:수출', 'px'].find(k => Object.values(D.periods).some(p => p[k] !== undefined)) || 'rev', rows = []; // px = parent company only
   q.labels.forEach((l, i) => { const p = D.periods[`20${l.slice(2)}Q${l[0]}`], r = p && p[key]; if (r !== undefined && r !== null) rows.push({l, i, x: q.v[i], r}); });
   const by = new Map(rows.map(o => [o.l, o])), back = l => by.get(`${l[0]}Q${String(+l.slice(2) - 1).padStart(2, '0')}`);
   rows.forEach(o => { const b = back(o.l); o.xy = b ? pctChg(o.x, b.x) : null; o.ry = b && b.r > 0 ? pctChg(o.r, b.r) : null; });
@@ -1075,7 +1078,7 @@ function renderDv(co, n){
   koTable([['Quarter'], ['District exports', uLab()], ['YoY'], [nm, 'KRW bn'], ['YoY']], R.map(o => [o.l, {t: fmtV(o.x)}, tdP(o.xy), tdN(o.r, 1), tdP(o.ry)]).reverse(), 12, 'dv');
   grids.dv = {src: 'Korea Customs Service, DART (FSS)', file: `Customs_vs_DART_${co.k}${span(R.map(o => o.l))}`, head: ['Quarter', `${co.k} district exports (${uLab()})`, 'YoY %', `${nm}, DART (KRW bn)`, 'YoY %'],
     rows: R.map(o => [o.l, numCell(o.x), pctCell(o.xy), koC(o.r), pctCell(o.ry)])};
-  $('dvNote').textContent = 'The two are not the same thing: customs counts goods when they leave Korea, in US dollars at the declared price, while DART counts sales when they are booked, in won' + (d.key === 'rev' ? ', and here includes domestic sales because the reports give no export figure.' : ', including sales of overseas subsidiaries.') + ' Read whether they move together, not the size.';
+  $('dvNote').textContent = 'The two are not the same thing: customs counts goods when they leave Korea, in US dollars at the declared price, while DART counts sales when they are booked, in won' + (d.key === 'rev' ? ', and here includes domestic sales because the reports give no export figure.' : d.key === 'px' ? '. The export revenue here is the parent company alone, the only split its reports give.' : ', including sales of overseas subsidiaries.') + ' Read whether they move together, not the size.';
 }
 $('dcMore').onclick = $('dvMore').onclick = () => { st.more = !st.more; renderDc(); };
 
@@ -1372,26 +1375,39 @@ function custPlan(key, S, C, from, to, I = ind){
   const next = {from, to, months, s: {}, names: Object.assign({}, C.names), at: Date.now()};
   Object.keys(keep).forEach(k => { const [h, c] = k.split('|'); if (S.hs.includes(h) && S.cn.includes(c)) next.s[k] = keep[k]; });
   const chunks = yearChunks(from, to), tasks = [];
+  // I.recent: what is already here is kept, and only last year (customs revises it once, early in the next year) and this year are asked for again
+  const start = idxYm(Math.max(ymIdx(from), Math.floor(ymIdx(to) / 12) * 12 - 12)), short = yearChunks(start, to);
+  const old = I.recent && C.months.length && C.from === from && ymIdx(C.to) <= ymIdx(to) && ymIdx(C.to) >= ymIdx(start) - 1 ? C : null;
+  const grow = v => months.map((m, i) => m < start && v[i] || 0), oldTo = (I.oldTo || '9999-12').replace('-', '');
   // a product may add up several codes (I.join), e.g. botulinum toxin, whose code changed
-  pairs.forEach(p => [p.hs, ...((I.join || {})[p.hs] || [])].forEach(hs => chunks.forEach(([s, e]) => tasks.push({hs, cn: p.cn, k: p.hs + '|' + p.cn, s, e}))));
+  const had = {}, kept = [];
+  pairs.forEach(p => { const k = p.hs + '|' + p.cn; if (old && old.s[k]) had[k] = old.s[k].map(grow);
+    [p.hs, ...((I.join || {})[p.hs] || [])].forEach((hs, j) => (had[k] ? short : chunks).forEach(([s, e]) => { if (!j || s <= oldTo) tasks.push({hs, cn: p.cn, k, s, e: j && e > oldTo ? oldTo : e}); })); });
   // exports by Korean district, used as an estimate of single companies: one call returns every district of a province
   const dist = I.dist ? [...new Map(I.dist.flatMap(x => x.items).flatMap(distSrc).map(x => [x.hs + '|' + x.sido, x])).values()] : [];
   if (dist.length && samePeriod && added && today && C.d) next.d = C.d;
-  else dist.forEach(x => chunks.forEach(([s, e]) => tasks.push({hs: x.hs, sido: x.sido, k: 'd|' + x.hs + '|' + x.sido, s, e})));
+  else dist.forEach(x => {
+    const k = 'd|' + x.hs + '|' + x.sido, items = I.dist.flatMap(c => c.items).filter(y => y.sido === x.sido && (y.hs === x.hs || y.old === x.hs)), isOld = !items.some(y => y.hs === x.hs), key = y => x.hs + '|' + y.place;
+    if (old && old.d && items.every(y => old.d[key(y)])) had[k] = Object.fromEntries(items.map(y => [y.place, old.d[key(y)].map(grow)]));
+    const n = tasks.length;
+    (had[k] ? short : chunks).forEach(([s, e]) => { if (!isOld || s <= oldTo) tasks.push({hs: x.hs, sido: x.sido, k, s, e: isOld && e > oldTo ? oldTo : e}); });
+    if (tasks.length === n) kept.push(k);
+  });
   const run = async prog => {
     const acc = {}, failed = new Set(), errors = [];
+    kept.forEach(k => { acc[k] = had[k]; });
     let i = 0, done = 0;
     const worker = async () => {
       while (i < tasks.length){
         const t = tasks[i++], k = t.k;
         try {
-          const rows = await fetchOne(key, t);
+          const rows = await fetchOne(key, t).catch(err => { if (!I.recent || err.kind !== 'network') throw err; return sleep(1500).then(() => fetchOne(key, t)); }); // the server drops a connection now and then
           if (t.sido){
-            const o = acc[k] || (acc[k] = {});
+            const o = acc[k] || (acc[k] = had[k] || {});
             rows.forEach(r => { const j = idx[r.ym]; if (j === undefined || !distHas(I, t.hs, r.place)) return; const a = o[r.place] || (o[r.place] = [months.map(() => 0), months.map(() => 0)]); a[0][j] += r.exp; a[1][j] += r.imp; });
             done++; prog(done, tasks.length); continue;
           }
-          const a = acc[k] || (acc[k] = [months.map(() => 0), months.map(() => 0)]);
+          const a = acc[k] || (acc[k] = had[k] || [months.map(() => 0), months.map(() => 0)]);
           rows.forEach(r => { const j = idx[r.ym]; if (j === undefined) return; a[0][j] += r.exp / 1000; a[1][j] += r.imp / 1000; if (r.name && (!r.hsCd || r.hsCd === t.hs) && !next.names[t.hs]) next.names[t.hs] = r.name; });
         } catch(err){ failed.add(k); errors.push({t, err}); }
         done++; prog(done, tasks.length);
@@ -1454,7 +1470,8 @@ function showAlert(kind, html){ const a = $('alert'); a.hidden = !kind; if (kind
 /* ---------- footer ---------- */
 function monthsBetween(){ const a = $('pFrom').value, b = $('pTo').value; if (!a || !b) return 12; return Math.max(1, ymIdx(b) - ymIdx(a) + 1); }
 function footer(){
-  const yrs = Math.ceil(monthsBetween() / 12), calls = (sel.hs.reduce((a, h) => a + 1 + ((ind.join || {})[h] || []).length, 0) * sel.cn.length + (ind.dist ? new Set(ind.dist.flatMap(x => x.items).flatMap(distSrc).map(x => x.hs + '|' + x.sido)).size : 0)) * yrs;
+  const pf = $('pFrom').value, pt = $('pTo').value, calls = ind.recent && pf && pt && ymIdx(pf) <= ymIdx(pt) ? custPlan('', sel, cache, pf, rollTo(pt)).tasks.length
+    : sel.hs.reduce((a, h) => a + 1 + ((ind.join || {})[h] || []).length, 0) * sel.cn.length * Math.ceil(monthsBetween() / 12);
   const lh = loadedHs(), lc = loadedCn();
   const missing = sel.hs.some(h => sel.cn.some(c => !cache.s[h + '|' + c]));
   const periodChanged = !!cache.at && (cache.from !== $('pFrom').value || cache.to !== $('pTo').value);

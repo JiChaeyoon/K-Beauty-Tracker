@@ -415,6 +415,9 @@ def build(name, code, stock):
     # SG&A detail and product / domestic-export / channel revenue from the report documents
     if not RAW_IN and docs.ensure(DOCS, [e['rcept_no'] for e in rep.values()], API, KEY): DIRTY.append(name)
     segs += docs.add(P, rep, DOCS, segs)
+    if INDUSTRY == 'kmed' and not any('dx:수출' in d for d in P.values()):  # not shown in the DART tabs, only in Exports / Imports > By company
+        for p, v in docs.parent_exports(rep, DOCS).items():
+            if p in P: P[p]['px'] = v
     # balance sheet: balance at each period end. cash flow: reports are cumulative, so a quarter = this report minus the previous one
     for y in years:
         cum = {k: rep[(y, k)]['cf'] for k in '123A' if (y, k) in rep}
