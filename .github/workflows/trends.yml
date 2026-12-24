@@ -1,7 +1,11 @@
 name: Update Google Trends
-run-name: Update Google Trends (${{ inputs.industry || 'beauty' }})
+run-name: Update Google Trends (${{ inputs.industry || (github.event.schedule == '7 21 * * *' && 'beauty') || (github.event.schedule == '37 21 * * *' && 'kpop') || (github.event.schedule == '7 22 * * *' && 'kgame') || 'beauty' }})
 
 on:
+  schedule:            # once a day, one industry at a time half an hour apart (Google refuses many requests in a row): 06:07, 06:37 and 07:07 in Korea
+    - cron: "7 21 * * *"    # K-Beauty
+    - cron: "37 21 * * *"   # K-Pop
+    - cron: "7 22 * * *"    # K-Game
   workflow_dispatch:   # started by the Update button on the site, or "Run workflow" on the Actions tab
     inputs:
       industry:
@@ -14,7 +18,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: trends-${{ inputs.industry }}-${{ github.ref_name }}
+  group: trends-${{ inputs.industry || (github.event.schedule == '7 21 * * *' && 'beauty') || (github.event.schedule == '37 21 * * *' && 'kpop') || (github.event.schedule == '7 22 * * *' && 'kgame') || 'beauty' }}-${{ github.ref_name }}
   cancel-in-progress: false
 
 jobs:
@@ -28,11 +32,11 @@ jobs:
           python-version: "3.12"
       - name: Download Google Trends
         env:
-          INDUSTRY: ${{ inputs.industry }}
+          INDUSTRY: ${{ inputs.industry || (github.event.schedule == '7 21 * * *' && 'beauty') || (github.event.schedule == '37 21 * * *' && 'kpop') || (github.event.schedule == '7 22 * * *' && 'kgame') || 'beauty' }}
         run: python scripts/fetch_trends.py
       - name: Save data/trends.json
         env:
-          INDUSTRY: ${{ inputs.industry }}
+          INDUSTRY: ${{ inputs.industry || (github.event.schedule == '7 21 * * *' && 'beauty') || (github.event.schedule == '37 21 * * *' && 'kpop') || (github.event.schedule == '7 22 * * *' && 'kgame') || 'beauty' }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

@@ -297,12 +297,12 @@ thead th,#isTable th:first-child,#raTable th:first-child,#mfCoTable th{backgroun
   </section>
   <section id="v-home" hidden>
     <div class="hhead">
-      <div><h2>Data updates</h2><p class="hnote">Update all starts every section at once. DART, Google Search, KOSIS, KOPIS, Steam and App Store run on GitHub and take a few minutes. Stocks, Exports / Imports and MFDS download in this page one after another, so keep it open until they finish. MFDS reads every report since 2008 (15–20 minutes) and runs last.</p></div>
+      <div><h2>Data updates</h2><p class="hnote">Stocks and Google Search update by themselves once a day, Steam and App Store four times a day (column “Automatic”); the other sections update when you press Update. Update all starts every section at once. DART, Google Search, KOSIS, KOPIS, Steam and App Store run on GitHub and take a few minutes. Stocks, Exports / Imports and MFDS download in this page one after another, so keep it open until they finish. MFDS reads every report since 2008 (15–20 minutes) and runs last.</p></div>
       <div class="hact"><span id="hSum"></span><button class="btn go" id="hAll" type="button">Update all</button></div>
     </div>
     <div id="hCards"></div>
     <section class="card hcard hapi" id="hApi">
-      <div class="hct"><h3>Data sources</h3><span class="hnote">Keys are saved in this browser. DART, KOSIS and KOPIS keys are also stored encrypted on GitHub.</span></div>
+      <div class="hct"><h3>Data sources</h3><span class="hnote">Keys are saved in this browser. The data.go.kr, DART, KOSIS and KOPIS keys are also stored encrypted on GitHub, where the updates run.</span></div>
       <div class="hscroll"><table class="htab"><thead><tr><th>API</th><th>Source</th><th>Used in</th><th>Key</th></tr></thead><tbody id="hApiRows"></tbody></table></div>
       <div id="hApiHelp"></div>
     </section>
@@ -1150,9 +1150,10 @@ function keyBox(o){
     const h = box.querySelector('[data-a=help]'); if (h) h.onclick = () => { $(o.help).hidden = !$(o.help).hidden; };
   }
 }
-const KEY = {box: 'keyBox', k: 'ch_key', ph: 'data.go.kr Decoding key', empty: 'Paste your data.go.kr key first', done: 'Key saved in this browser'};
+const KEY = {box: 'keyBox', k: 'ch_key', ph: 'data.go.kr Decoding key', empty: 'Paste your data.go.kr key first', done: 'Key saved in this browser',
+  after: () => { store.del('dg_pushed'); datagoPush(); }};
 const TOK = {box: 'tokBox', k: 'gt_token', ph: 'github_pat_…', empty: 'Paste the token first', done: 'Token saved in this browser', help: 'tokHelp',
-  after: () => { upd.msg = ''; updView(); if (share.state === 'off' && cache.at) shareSave(); else shareView(); }};
+  after: () => { datagoPush(); upd.msg = ''; updView(); if (share.state === 'off' && cache.at) shareSave(); else shareView(); }};
 const DKEY = {box: 'dkeyBox', k: 'dart_key', ph: 'OpenDART API key', empty: 'Paste your OpenDART key first', done: 'DART key saved in this browser',
   after: () => dartKeyPush().then(() => toast('DART key saved'), e => toast(e.message))};
 const keyView = () => keyBox(KEY);
@@ -3389,7 +3390,19 @@ function hNote(r, d){ // remember d's time and "data to" when it is newer than w
     HM[r.key] = {at, to: hTo[r.sec](d, r.I)}; return true;
   } catch(e){ return false; }
 }
+// The daily stock update runs on GitHub, so the data.go.kr key is stored there too (once, and again when the key changes).
+async function datagoPush(){
+  const sig = getKey().length + ':' + getKey().slice(-4);
+  if (!getKey() || !ghTok() || store.get('dg_pushed') === sig) return;
+  try { await secretPush('ch_key', 'DATAGO_API_KEY', 'data.go.kr'); store.set('dg_pushed', sig); } catch(e){ toast(e.message); }
+  if (home) hRows.forEach(homeRowView);
+}
+// when each section updates by itself (Korea time); none = only with the Update button
+const H_AUTO = {krx: 'Daily, 14:40', search: {beauty: 'Daily, 06:07', kpop: 'Daily, 06:37', kgame: 'Daily, 07:07'}, steam: '4 times a day', appstore: '4 times a day'};
+const hAuto = r => { const a = H_AUTO[r.sec], t = a && (a[r.I.id] || a);
+  return !t ? '<span class="hst q">–</span>' : r.sec === 'krx' && !store.get('dg_pushed') ? `<span class="hst q" title="The daily update needs the data.go.kr key on GitHub. Save the data.go.kr key and the GitHub token below; it is stored there by itself.">${t} · key not on GitHub yet</span>` : esc(t); };
 async function homeScan(){
+  datagoPush();
   hRows.forEach(r => { // what this browser has, then the files other PCs saved
     if (r.sec === 'krx') hNote(r, r.I === ind ? KX : store.json(KI(r.I, 'kx_cache'), null));
     if (r.sec === 'trade') hNote(r, r.I === ind ? cache : store.json(KI(r.I, 'ch2_cache'), null));
@@ -3405,6 +3418,7 @@ function homeRowView(r){
   if (!home && r.I === ind && GM_TABS.includes(st.tab)) gmUpd();
   const j = HJ[r.key] || {}, m = HM[r.key], k = r.key.replace(':', '-');
   const a = j.url ? `<a class="link" href="${esc(j.url)}" target="_blank" rel="noopener">${j.s === 'run' ? 'Progress' : 'Details'} ↗</a>` : '';
+  hCell('hx-' + k, hAuto(r));
   hCell('hu-' + k, m ? kstUtc(m.at) : '<span class="hst q">Not loaded yet</span>');
   hCell('ht-' + k, m && m.to ? `<b>${esc(m.to)}</b>` : '–');
   hCell('hs-' + k, j.s === 'q' ? '<span class="hst q">Queued</span>'
@@ -3416,8 +3430,8 @@ function homeRowView(r){
 function homeView(){
   if (!home){ if (ind.id === 'kgame') gmUpd(); return ctUpd(); }
   if (!$('hCards').firstChild) $('hCards').innerHTML = IND.map(I => `<section class="card hcard ik-${I.id}"><div class="hct"><h3><button type="button" data-go="${I.id}">${esc(I.name)}</button></h3><button class="btn sm" type="button" data-all="${I.id}">Update ${esc(I.name)}</button></div>`
-    + '<div class="hscroll"><table class="htab"><thead><tr><th>Section</th><th>Last updated</th><th>Data to</th><th>Status</th><th></th></tr></thead><tbody>'
-    + hRows.filter(r => r.I === I).map(r => { const k = r.key.replace(':', '-'); return `<tr><td><button class="hs" type="button" data-go="${I.id}" data-sec="${r.sec}">${r.name}</button></td><td id="hu-${k}"></td><td id="ht-${k}"></td><td class="hc" id="hs-${k}"></td><td id="ha-${k}"></td></tr>`; }).join('')
+    + '<div class="hscroll"><table class="htab"><thead><tr><th>Section</th><th>Automatic<small>Korea time</small></th><th>Last updated</th><th>Data to</th><th>Status</th><th></th></tr></thead><tbody>'
+    + hRows.filter(r => r.I === I).map(r => { const k = r.key.replace(':', '-'); return `<tr><td><button class="hs" type="button" data-go="${I.id}" data-sec="${r.sec}">${r.name}</button></td><td id="hx-${k}"></td><td id="hu-${k}"></td><td id="ht-${k}"></td><td class="hc" id="hs-${k}"></td><td id="ha-${k}"></td></tr>`; }).join('')
     + '</tbody></table></div></section>').join('');
   hRows.forEach(homeRowView);
   const n = hRows.filter(r => hBusy(r.key)).length, bad = hRows.filter(r => HJ[r.key] && HJ[r.key].s === 'fail').length;
