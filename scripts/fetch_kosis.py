@@ -1,9 +1,10 @@
-"""Download the KOSIS (Statistics Korea) cosmetics tables the site shows and write data/kosis.json.
+"""Download the KOSIS (Statistics Korea) tables the site shows and write data/kosis.json (K-Beauty) or data/kpop/kosis.json
+(K-Pop, when the environment variable INDUSTRY is kpop).
 
 Run by .github/workflows/kosis.yml (Update button on the site). Needs the KOSIS Open API key in the
 environment variable KOSIS_API_KEY (repository secret). Standard library only.
 
-Tables (KOSIS orgId / tblId):
+K-Beauty tables (KOSIS orgId / tblId):
   101 DT_1KE10071  Online shopping by sales channel and product group (monthly, KRW mn)
   101 DT_1KE10081  Online cross-border direct sales by region / product group / duty-free (quarterly, KRW mn)
   101 DT_1K41012   Retail sales index by product group, 2020=100 (monthly)
@@ -11,12 +12,16 @@ Tables (KOSIS orgId / tblId):
   145 DT_145011_A004  Production by responsible sellers: firms, items, value (annual, MFDS)
   145 DT_145011_A005  Production of the top 10 responsible sellers, by rank (annual, MFDS)
   145 DT_145011_A013  Production by product type (annual, MFDS, KRW 100 mn)
+K-Pop tables:
+  301 DT_304Y106   Bank of Korea trade in knowledge services by content industry (quarterly, USD mn)
+  101 DT_1KE10081  the same cross-border table, product group albums, videos and musical instruments
 """
 import json, os, sys, time, urllib.parse, urllib.request
 from datetime import datetime, timezone
 
 KEY = os.environ.get('KOSIS_API_KEY', '').strip()
-OUT = os.environ.get('KOSIS_OUT', 'data/kosis.json')
+KPOP = os.environ.get('INDUSTRY', '').strip() == 'kpop'
+OUT = os.environ.get('KOSIS_OUT', 'data/kpop/kosis.json' if KPOP else 'data/kosis.json')
 BASE = 'https://kosis.kr/openapi/'
 
 
@@ -57,12 +62,50 @@ def qkey(p):  # KOSIS quarters come as YYYY0Q
     return f'{p[:4]}Q{p[-1]}'
 
 
+def cross(group, y):
+    """cross-border direct sales of one product group: ({quarter: {region: [total, duty-free, other]}}, {quarter: all goods}, region names)"""
+    cb, names, allg = {}, {}, {}
+    for r in data('101', 'DT_1KE10081', 'T10', 'Q', '201401', f'{y}04', objL1='ALL', objL2=f'B00 {group}', objL3='C0 C1 C2'):
+        q = qkey(r['PRD_DE'])
+        if r['C2'] == 'B00':
+            if r['C1'] == 'A0' and r['C3'] == 'C0':
+                allg[q] = num(r['DT'])
+            continue
+        names[r['C1']] = r['C1_NM']
+        v = cb.setdefault(q, {}).setdefault(r['C1'], [None] * 3)
+        v[['C0', 'C1', 'C2'].index(r['C3'])] = num(r['DT'])
+    return dict(sorted(cb.items())), dict(sorted(allg.items())), names
+
+
+def kpop(y):
+    # Exports and imports of the music industry (ISF0103) and performing arts (ISF0112); AA0200 = exports, AA0300 = imports
+    bok, ind, flow = {}, ['0103', '0112'], ['0200', '0300']
+    for r in data('301', 'DT_304Y106', 'ALL', 'Q', '201001', f'{y}04', objL1='ALL', objL2=' '.join('13102836579ACC_ITEM.ISF' + i for i in ind)):
+        if r['C1'][-4:] in flow:
+            bok.setdefault(qkey(r['PRD_DE']), [None] * 4)[ind.index(r['C2'][-4:]) * 2 + flow.index(r['C1'][-4:])] = num(r['DT'])
+    cb, allg, names = cross('B06', y)
+    return {'bok': dict(sorted(bok.items())), 'cb': cb, 'cb_all': allg, 'cb_regions': names}
+
+
+def save(out):
+    os.makedirs(os.path.dirname(OUT) or '.', exist_ok=True)
+    with open(OUT, 'w', encoding='utf-8') as f:
+        json.dump(out, f, ensure_ascii=False, separators=(',', ':'))
+    print('Wrote', OUT, os.path.getsize(OUT), 'bytes')
+
+
 def main():
     if not KEY:
         sys.exit('KOSIS_API_KEY is not set (save the KOSIS key on the site, then press Update).')
     now = datetime.now(timezone.utc)
     y = now.year
     out = {'v': 1, 'updated': now.strftime('%Y-%m-%dT%H:%M:%SZ')}
+
+    if KPOP:
+        out.update(kpop(y))
+        if not out['bok'] or not out['cb']:
+            sys.exit('A table came back empty; keeping the old data file.')
+        return save(out)
 
     # 1. Online shopping: all goods + cosmetics, total / mobile / internet
     on = {}
@@ -74,19 +117,7 @@ def main():
     out['online'] = dict(sorted(on.items()))
 
     # 2. Cross-border direct sales: cosmetics by region x (total, duty-free, other); all goods total
-    cb, names, allg = {}, {}, {}
-    for r in data('101', 'DT_1KE10081', 'T10', 'Q', '201401', f'{y}04', objL1='ALL', objL2='B00 B09', objL3='C0 C1 C2'):
-        q = qkey(r['PRD_DE'])
-        if r['C2'] == 'B00':
-            if r['C1'] == 'A0' and r['C3'] == 'C0':
-                allg[q] = num(r['DT'])
-            continue
-        names[r['C1']] = r['C1_NM']
-        v = cb.setdefault(q, {}).setdefault(r['C1'], [None] * 3)
-        v[['C0', 'C1', 'C2'].index(r['C3'])] = num(r['DT'])
-    out['cb'] = dict(sorted(cb.items()))
-    out['cb_all'] = dict(sorted(allg.items()))
-    out['cb_regions'] = names
+    out['cb'], out['cb_all'], out['cb_regions'] = cross('B09', y)
 
     # 3. Retail sales index: cosmetics (G33) and all retail (G0); value / volume / seasonally adjusted volume
     rs = {}
@@ -120,10 +151,7 @@ def main():
 
     if not out['online'] or not out['cb'] or not out['retail'] or not m['prod']:
         sys.exit('A table came back empty; keeping the old data file.')
-    os.makedirs(os.path.dirname(OUT) or '.', exist_ok=True)
-    with open(OUT, 'w', encoding='utf-8') as f:
-        json.dump(out, f, ensure_ascii=False, separators=(',', ':'))
-    print('Wrote', OUT, os.path.getsize(OUT), 'bytes')
+    save(out)
 
 
 if __name__ == '__main__':

@@ -1,13 +1,20 @@
 name: Update KOSIS data
+run-name: Update KOSIS data (${{ inputs.industry || 'beauty' }})
 
 on:
   workflow_dispatch:   # Update button on the KOSIS section (or "Run workflow" on the Actions tab)
+    inputs:
+      industry:
+        description: Which industry to update
+        type: choice
+        options: [beauty, kpop]
+        default: beauty
 
 permissions:
   contents: write
 
 concurrency:
-  group: kosis
+  group: kosis-${{ inputs.industry }}-${{ github.ref_name }}
   cancel-in-progress: false
 
 jobs:
@@ -22,12 +29,16 @@ jobs:
       - name: Download from KOSIS
         env:
           KOSIS_API_KEY: ${{ secrets.KOSIS_API_KEY }}
+          INDUSTRY: ${{ inputs.industry }}
         run: python scripts/fetch_kosis.py
       - name: Save data/kosis.json
+        env:
+          INDUSTRY: ${{ inputs.industry }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/kosis.json
+          D=data; if [ "$INDUSTRY" = kpop ]; then D=data/kpop; fi
+          git add $D/kosis.json
           if git diff --cached --quiet; then echo "No change"; exit 0; fi
           git commit -m "Update KOSIS data"
           for i in 1 2 3 4 5; do   # another update may be saving at the same moment
