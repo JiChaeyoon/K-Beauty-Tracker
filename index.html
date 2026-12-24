@@ -190,17 +190,17 @@ tbody tr:hover td{background:var(--hl)}
 body{font-family:"Mona Sans","Segoe UI","Malgun Gothic",sans-serif}
 table,.big,.kch,.kstat,.ishead,svg text,.tip,.stat{font-variant-numeric:tabular-nums;font-kerning:none} /* Mona Sans kerning hides the decimal point in e.g. 1.7 */
 /* One site name on a plain bar; under it the industries on a solid bar in the industry's own colour (always in view), then
-   the sections. K-Beauty is navy (the values in :root), K-Pop magenta, Games violet, K-Medical Aesthetics rust. */
-:root{--bar:#1f3a6e}
-:root[data-ind=kpop],.ik-kpop{--bar:#99286e;--navy:#99286e;--tab:#db61a2;--acc:#f08bc0;--hl:rgba(219,97,162,.18)}
-:root[data-theme=light][data-ind=kpop],:root[data-theme=light] .ik-kpop{--tab:#99286e;--acc:#99286e;--hl:rgba(153,40,110,.08)}
-:root[data-ind=games],.ik-kgame{--bar:#5a32a3;--navy:#5a32a3;--tab:#a371f7;--acc:#bd9bf9;--hl:rgba(163,113,247,.18)}
-:root[data-theme=light][data-ind=games],:root[data-theme=light] .ik-kgame{--tab:#5a32a3;--acc:#5a32a3;--hl:rgba(90,50,163,.08)}
+   the sections. Neon colours with dark text on them: K-Beauty blue, K-Pop pink, Games purple, K-Medical Aesthetics orange, Home teal green. --acc = links (readable on the page background). */
+:root[data-ind=kbeauty],.ik-beauty{--bar:#1fa8ff;--navy:#1fa8ff;--tab:#1fa8ff;--acc:#5cc0ff;--hl:rgba(31,168,255,.2)}
+:root[data-theme=light][data-ind=kbeauty],:root[data-theme=light] .ik-beauty{--tab:#0a8be0;--acc:#0067c5;--hl:rgba(31,168,255,.1)}
+:root[data-ind=kpop],.ik-kpop{--bar:#ff3fa8;--navy:#ff3fa8;--tab:#ff3fa8;--acc:#ff7cc3;--hl:rgba(255,63,168,.2)}
+:root[data-theme=light][data-ind=kpop],:root[data-theme=light] .ik-kpop{--tab:#ff3fa8;--acc:#c4006d;--hl:rgba(255,63,168,.1)}
+:root[data-ind=games],.ik-kgame{--bar:#b45cff;--navy:#b45cff;--tab:#b45cff;--acc:#cb8dff;--hl:rgba(180,92,255,.2)}
+:root[data-theme=light][data-ind=games],:root[data-theme=light] .ik-kgame{--tab:#a03df5;--acc:#7a1fd6;--hl:rgba(180,92,255,.1)}
 :root[data-ind=kmedical],.ik-kmed{--bar:#ff6a00;--navy:#ff6a00;--tab:#ff6a00;--acc:#ff8a3d;--hl:rgba(255,106,0,.2)}
-:root[data-theme=light][data-ind=kmedical],:root[data-theme=light] .ik-kmed{--acc:#c44500;--hl:rgba(255,106,0,.1)}
-:root[data-ind=home]{--bar:#0f6e6a;--navy:#0f6e6a;--tab:#3aa8a1;--acc:#5ec4bd;--hl:rgba(58,168,161,.18)}
-:root[data-theme=light][data-ind=home]{--tab:#0b615d;--acc:#0b615d;--hl:rgba(15,110,106,.08)}
-.ik-beauty{--bar:#1f3a6e;--acc:#86a8e7}:root[data-theme=light] .ik-beauty{--acc:#1f3a6e} /* K-Beauty keeps its own colour on Home */
+:root[data-theme=light][data-ind=kmedical],:root[data-theme=light] .ik-kmed{--tab:#ff6a00;--acc:#c44500;--hl:rgba(255,106,0,.1)}
+:root[data-ind=home]{--bar:#0ce6b4;--navy:#0ce6b4;--tab:#0ce6b4;--acc:#3df0c8;--hl:rgba(12,230,180,.2)}
+:root[data-theme=light][data-ind=home]{--tab:#00b38a;--acc:#00785d;--hl:rgba(12,230,180,.1)}
 /* Home: one table per industry with every section's update state */
 h1 a{color:inherit;text-decoration:none}
 .hhead{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between;margin:4px 0 14px}
@@ -282,7 +282,7 @@ nav button.on,nav button.on:hover{background:var(--navy);border-color:var(--navy
 thead th,#isTable th:first-child,#raTable th:first-child,#mfCoTable th{background:var(--card2);color:var(--ink)}
 .card h2.tttl{font-size:17px;margin:18px 0 0}
 .ishead,.kq{margin-top:18px}.ishead .big,.kq .big{font-size:30px;font-weight:600}
-:root[data-ind=kmedical] :is(.inds button:not(.on),nav button.on,nav button.on:hover,.btn.go,.gthead .btn.go,.ctl .cnt,.toast){color:#1c0d00}
+:root[data-ind] :is(.inds button:not(.on),nav button.on,nav button.on:hover,.btn.go,.gthead .btn.go,.ctl .cnt,.toast){color:#0b0f14}
 @media(max-width:1000px){.keys{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){h1{font-size:17px}.iconbtn{padding:5px 9px}.inds{gap:0}.inds button{flex:1 1 auto;font-size:14px;padding:8px 4px 9px}.inds .wide{display:none}.keys>.kf>.kl{width:100%}.secs button,.secs button.on{font-size:14px;padding:7px 12px 11px}}
 </style>
