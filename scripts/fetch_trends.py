@@ -39,9 +39,10 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-# INDUSTRY picks what to track: "" = K-Beauty (data/trends.json), "kpop" = K-Pop (data/kpop/trends.json), "kgame" = K-Game (data/kgame/trends.json)
+# INDUSTRY picks what to track: "" = K-Beauty (data/trends.json), "kpop" = K-Pop (data/kpop/trends.json), "kgame" = K-Game (data/kgame/trends.json), "kmed" = K-Medical Aesthetics (data/kmed/trends.json)
+SPELLINGS = {}  # search term -> what to ask Google for instead
 INDUSTRY = os.environ.get("INDUSTRY", "").strip().replace("beauty", "")
-if INDUSTRY not in ("", "kpop", "kgame"):
+if INDUSTRY not in ("", "kpop", "kgame", "kmed"):
     sys.exit("Unknown INDUSTRY %r" % INDUSTRY)
 OUT = os.path.join(ROOT, "data", INDUSTRY, "trends.json")
 
@@ -124,6 +125,19 @@ if INDUSTRY == "kgame":
                      "Dinkum": ["딩컴", "Dinkum game"], "Subnautica: Below Zero": ["Subnautica Below Zero", "서브노티카 빌로우 제로"],
                      "MIMESIS": ["Mimesis game", "미메시스", "미메시스 게임"], "Guild Wars Reforged": ["Guild Wars", "길드워", "길드워 리포지드"]}
     TOPIC_TYPE = re.compile(r"game", re.I)
+if INDUSTRY == "kmed":
+    # the four companies' main brands: PharmaResearch (Rejuran), Classys (Ultraformer, Volnewmer), Hugel (Botulax, Letybo), L&C Bio (Re2O)
+    REQUESTS = [
+        ("brands", ["Rejuran", "Ultraformer", "Volnewmer", "Botulax", "Letybo"], []),
+        ("brands2", ["Rejuran", "Re2O"], []),
+        ("treat", ["Skin booster", "Botulinum toxin", "Dermal filler", "Focused ultrasound"], []),
+    ]
+    # Google has topics with data for only these four (2026-12-25, run log); the ones for Ultraformer, Volnewmer and Botulax are empty, the others have none
+    TOPIC_IDS = {"Rejuran": "/g/11kc81sdfy", "Botulinum toxin": "/g/120zt_4k", "Dermal filler": "/m/0wx_40m", "Focused ultrasound": "/m/09phpf", **{t: None for t in ("Ultraformer", "Volnewmer", "Botulax", "Letybo", "Re2O", "Skin booster")}}
+    TOPIC_QUERIES = {}
+    # terms without a topic: count the Korean spelling (and the Korean brand name) too; "a + b" = searches for a or b
+    SPELLINGS = {"Ultraformer": "ultraformer + shurink + 슈링크", "Volnewmer": "volnewmer + 볼뉴머", "Botulax": "botulax + 보툴렉스", "Letybo": "letybo + 레티보",
+                 "Re2O": "re2o + 리투오", "Skin booster": "skin booster + skin boosters + 스킨부스터"}
 # interval -> periods to ask for, longest first (a date = from then to today; a number = that many days up to today).
 # If Google answers with a coarser interval than wanted, the next period is tried. Limits checked 2026-12-22: 269 days is still daily (270 weekly), 1889 still weekly (1900 monthly).
 MONTH_FROM = "2015-01-01"  # first month to show; Google has data since 2004
@@ -289,7 +303,7 @@ def main():
             print("  topic lookup %s: %s" % (t, e), file=sys.stderr)
         print("  %s -> %s" % (t, topics.get(t, {}).get("mid") and "%s (%s)" % (topics[t]["mid"], topics[t]["type"]) or "search term"))
         time.sleep(2 + random.random() * 2)
-    key = lambda t: (topics.get(t) or {}).get("mid") or t
+    key = lambda t: (topics.get(t) or {}).get("mid") or SPELLINGS.get(t, t)
     kind = lambda t: (topics.get(t) or {}).get("type") if (topics.get(t) or {}).get("mid") else "term"
     for n, (g, gran, periods, rid, terms) in enumerate(jobs):
         name = GEOS.get(g, g)

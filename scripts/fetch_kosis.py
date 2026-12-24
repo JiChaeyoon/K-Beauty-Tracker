@@ -1,5 +1,6 @@
 """Download the KOSIS (Statistics Korea) tables the site shows and write data/kosis.json (K-Beauty), data/kpop/kosis.json
-(K-Pop) or data/kgame/kosis.json (K-Game); the environment variable INDUSTRY (kpop, kgame) picks the last two.
+(K-Pop), data/kgame/kosis.json (K-Game) or data/kmed/kosis.json (K-Medical Aesthetics); the environment variable INDUSTRY
+(kpop, kgame, kmed) picks the last three.
 
 Run by .github/workflows/kosis.yml (Update button on the site). Needs the KOSIS Open API key in the
 environment variable KOSIS_API_KEY (repository secret). Standard library only.
@@ -19,13 +20,16 @@ K-Game table:
   301 DT_304Y106   the same Bank of Korea table, game industry
   101 DT_1KC2020   Index of services production, game software publishing (J5821): current, constant, seasonally adjusted (monthly, 2020=100)
   301 DT_304Y105   Bank of Korea ICT services trade: game software, online / mobile / other games (quarterly, USD mn)
+K-Medical Aesthetics tables:
+  354 DT_HIRA47    Clinics by specialty and province: dermatology, plastic surgery (quarterly, health insurance statistics)
+  101 DT_1F02001   Industrial production, shipment and inventory index, medical instruments C271 (monthly, 2020=100)
 """
 import json, os, sys, time, urllib.parse, urllib.request
 from datetime import datetime, timezone
 
 KEY = os.environ.get('KOSIS_API_KEY', '').strip()
 INDUSTRY = os.environ.get('INDUSTRY', '').strip().replace('beauty', '')
-if INDUSTRY not in ('', 'kpop', 'kgame'):
+if INDUSTRY not in ('', 'kpop', 'kgame', 'kmed'):
     sys.exit(f'Unknown INDUSTRY {INDUSTRY!r}')
 OUT = os.environ.get('KOSIS_OUT', os.path.join('data', INDUSTRY, 'kosis.json'))
 BASE = 'https://kosis.kr/openapi/'
@@ -110,6 +114,19 @@ def kpop(y):
     return {'bok': trade('ISF0103', y), 'cb': cb, 'cb_all': allg, 'cb_regions': names}
 
 
+def kmed(y):
+    """clinics {quarter: {derm|plastic: {province: number}}}; med {month: [production, shipments, inventory, then the same seasonally adjusted]}"""
+    spec = {'1535413102140060HD0.E': 'derm', '1535413102140060HD0.8': 'plastic'}
+    clin, med = {}, {}
+    itm = ['생산지수(원지수)', '생산자제품 출하지수(원지수)', '생산자제품 재고지수(원지수)', '생산지수(계절조정)', '생산자제품 출하지수(계절조정)', '생산자제품 재고지수(계절조정)']
+    for r in data('354', 'DT_HIRA47', 'ALL', 'Q', '200901', f'{y}04', objL1=' '.join(spec), objL2='ALL'):
+        clin.setdefault(qkey(r['PRD_DE']), {}).setdefault(spec[r['C1']], {})[r['C2_NM']] = num(r['DT'])
+    for r in data('101', 'DT_1F02001', 'ALL', 'M', '200001', f'{y}12', objL1='00', objL2='C271'):
+        if r['ITM_NM'] in itm:
+            med.setdefault(r['PRD_DE'][:6], [None] * 6)[itm.index(r['ITM_NM'])] = num(r['DT'])
+    return {'clinics': dict(sorted(clin.items())), 'med': dict(sorted(med.items()))}
+
+
 def save(out):
     os.makedirs(os.path.dirname(OUT) or '.', exist_ok=True)
     with open(OUT, 'w', encoding='utf-8') as f:
@@ -125,8 +142,8 @@ def main():
     out = {'v': 1, 'updated': now.strftime('%Y-%m-%dT%H:%M:%SZ')}
 
     if INDUSTRY:
-        out.update(kpop(y) if INDUSTRY == 'kpop' else kgame(y))
-        if not all(out[k] for k in ('bok', 'cb', 'svc', 'ict') if k in out):
+        out.update({'kpop': kpop, 'kgame': kgame, 'kmed': kmed}[INDUSTRY](y))
+        if not all(out[k] for k in ('bok', 'cb', 'svc', 'ict', 'clinics', 'med') if k in out):
             sys.exit('A table came back empty; keeping the old data file.')
         return save(out)
 

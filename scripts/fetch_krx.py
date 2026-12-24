@@ -25,7 +25,8 @@ BASE = os.environ.get('DATAGO_BASE', 'https://apis.data.go.kr/1160100/')  # anot
 INDUSTRIES = {
     'beauty': ('', ['278470', '090430', '483650', '192820', '161890', '241710']),
     'kpop': ('kpop', ['352820', '041510', '035900', '122870']),
-    'kgame': ('kgame', ['259960', '036570', '251270', '263750', '462870', '078340', '095660', '194480'])}
+    'kgame': ('kgame', ['259960', '036570', '251270', '263750', '462870', '078340', '095660', '194480']),
+    'kmed': ('kmed', ['214450', '214150', '145020', '290650'])}
 INDEX = [('KOSPI', '코스피'), ('KOSDAQ', '코스닥')]
 EP = {  # the service has had several addresses; the first that answers is used for the rest of the run
     's': ['GetStockSecuritiesInfoService_V3/getStockPriceInfo', 'GetStockSecuritiesInfoService_V3/getStockPriceInfo_V3', 'service/GetStockSecuritiesInfoService/getStockPriceInfo'],

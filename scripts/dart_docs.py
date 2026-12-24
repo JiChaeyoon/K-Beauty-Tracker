@@ -249,6 +249,22 @@ def rev_groups(ts, T):
         if len(d) >= 2: res['prod'] = d
     return res
 
+def parent_exports(rep, cache):
+    """{period: KRW} export revenue of the parent company alone, for reports whose sales table (in KRW mn) covers only the parent and so
+    does not add up to consolidated revenue (L&C Bio). Reads the row "total / export"; the table gives the year to date."""
+    cum = {}
+    for yk, e in rep.items():
+        for t in cache.get(e['rcept_no']) or []:
+            if 'b' not in t['k']: continue
+            v = next((next((val(x) for x in r if val(x) is not None), None) for r in t['g'] if nz(r[0]) == '합계' and '수출' in map(nz, r[1:3])), None)
+            if v is not None: cum[yk] = v * 1e6; break
+    out = {}
+    for (y, k), v in cum.items():
+        if k == 'A': out[f'{y}FY'] = v
+        if k == '1': out[f'{y}Q1'] = v
+        elif (y, {'2': '1', '3': '2', 'A': '3'}[k]) in cum: out[f'{y}Q{4 if k == "A" else k}'] = v - cum[(y, {'2': '1', '3': '2', 'A': '3'}[k])]
+    return out
+
 # ---------- depreciation & amortisation (for EBITDA) ----------
 # Some companies show D&A only in the notes, not on the face of the cash flow statement. Two kinds of note table
 # are read, consolidated notes only: (1) a cash flow / nature-of-expense table listing PPE depreciation and
