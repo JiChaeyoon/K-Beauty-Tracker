@@ -16,9 +16,9 @@ import dart_docs as docs
 
 KEY = os.environ.get('DART_API_KEY', '').strip()
 if not KEY: sys.exit('DART_API_KEY is not set')
-# INDUSTRY picks the companies: '' = K-Beauty (data/dart.json), 'kpop' = K-Pop (data/kpop/dart.json), 'kgame' = K-Game (data/kgame/dart.json)
+# INDUSTRY picks the companies: '' = K-Beauty (data/dart.json), 'kpop' = K-Pop (data/kpop/dart.json), 'kgame' = K-Game (data/kgame/dart.json), 'kmed' = K-Medical Aesthetics (data/kmed/dart.json)
 INDUSTRY = os.environ.get('INDUSTRY', '').strip().replace('beauty', '')
-if INDUSTRY not in ('', 'kpop', 'kgame'): sys.exit(f'Unknown INDUSTRY {INDUSTRY!r}')
+if INDUSTRY not in ('', 'kpop', 'kgame', 'kmed'): sys.exit(f'Unknown INDUSTRY {INDUSTRY!r}')
 DATA = os.path.join(os.path.dirname(__file__), '..', 'data', INDUSTRY)
 OUT = os.path.join(DATA, 'dart.json')
 API = 'https://opendart.fss.or.kr/api/'
@@ -33,6 +33,8 @@ if INDUSTRY == 'kpop':  # DART corp_code None = looked up by stock code
 if INDUSTRY == 'kgame':
     COMPANIES = [('Krafton', None, '259960'), ('NC', None, '036570'), ('Netmarble', None, '251270'), ('Pearl Abyss', None, '263750'), ('Shift Up', None, '462870'),
         ('Com2uS', None, '078340'), ('Neowiz', None, '095660'), ('Devsisters', None, '194480')]
+if INDUSTRY == 'kmed':
+    COMPANIES = [('PharmaResearch', None, '214450'), ('Classys', None, '214150'), ('Hugel', None, '145020'), ('L&C Bio', None, '290650')]
 REPORTS = {'1': '11013', '2': '11012', '3': '11014', 'A': '11011'}
 ITEMS = [  # key, standard account ids (without prefix), Korean name starts
     ('rev', ['Revenue'], ['매출액', '영업수익', '수익(매출액)', '매출']),

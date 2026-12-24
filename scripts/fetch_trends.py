@@ -39,9 +39,9 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-# INDUSTRY picks what to track: "" = K-Beauty (data/trends.json), "kpop" = K-Pop (data/kpop/trends.json), "kgame" = K-Game (data/kgame/trends.json)
+# INDUSTRY picks what to track: "" = K-Beauty (data/trends.json), "kpop" = K-Pop (data/kpop/trends.json), "kgame" = K-Game (data/kgame/trends.json), "kmed" = K-Medical Aesthetics (data/kmed/trends.json)
 INDUSTRY = os.environ.get("INDUSTRY", "").strip().replace("beauty", "")
-if INDUSTRY not in ("", "kpop", "kgame"):
+if INDUSTRY not in ("", "kpop", "kgame", "kmed"):
     sys.exit("Unknown INDUSTRY %r" % INDUSTRY)
 OUT = os.path.join(ROOT, "data", INDUSTRY, "trends.json")
 
@@ -124,6 +124,17 @@ if INDUSTRY == "kgame":
                      "Dinkum": ["딩컴", "Dinkum game"], "Subnautica: Below Zero": ["Subnautica Below Zero", "서브노티카 빌로우 제로"],
                      "MIMESIS": ["Mimesis game", "미메시스", "미메시스 게임"], "Guild Wars Reforged": ["Guild Wars", "길드워", "길드워 리포지드"]}
     TOPIC_TYPE = re.compile(r"game", re.I)
+if INDUSTRY == "kmed":
+    # the four companies' main brands: PharmaResearch (Rejuran), Classys (Ultraformer, Volnewmer), Hugel (Botulax, Letybo), L&C Bio (Re2O)
+    REQUESTS = [
+        ("brands", ["Rejuran", "Ultraformer", "Volnewmer", "Botulax", "Letybo"], []),
+        ("brands2", ["Rejuran", "Re2O"], []),
+        ("treat", ["Skin booster", "Botulinum toxin", "Dermal filler", "High-intensity focused ultrasound"], []),
+    ]
+    TOPIC_IDS = {}
+    TOPIC_QUERIES = {"Rejuran": ["리쥬란", "Rejuran Healer", "リジュラン"], "Ultraformer": ["Ultraformer III", "Ultraformer MPT", "Shurink", "슈링크", "울트라포머"], "Volnewmer": ["볼뉴머"],
+                     "Botulax": ["보툴렉스"], "Letybo": ["레티보", "letibotulinumtoxinA"], "Re2O": ["리투오", "Re2O skin booster", "L&C Bio"], "Skin booster": ["스킨부스터", "skin boosters"],
+                     "Botulinum toxin": ["Botox", "보톡스"], "Dermal filler": ["Injectable filler", "필러"], "High-intensity focused ultrasound": ["HIFU", "하이푸"]}
 # interval -> periods to ask for, longest first (a date = from then to today; a number = that many days up to today).
 # If Google answers with a coarser interval than wanted, the next period is tried. Limits checked 2026-12-22: 269 days is still daily (270 weekly), 1889 still weekly (1900 monthly).
 MONTH_FROM = "2015-01-01"  # first month to show; Google has data since 2004
