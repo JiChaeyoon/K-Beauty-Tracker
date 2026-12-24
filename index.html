@@ -221,6 +221,7 @@ h1 a{color:inherit;text-decoration:none}
 .htab td.hc{white-space:normal;min-width:240px}
 .gmg{display:flex;flex-wrap:wrap;gap:8px 22px;margin:2px 0 16px}.gmg div{display:flex;flex-wrap:wrap;gap:5px;align-items:center}.gmg b{font-size:12px;color:var(--mute);font-weight:600;margin-right:3px}
 .gmg button{font:inherit;font-size:12.5px;padding:3px 10px;border:1px solid var(--line);border-radius:999px;background:none;color:var(--ink);cursor:pointer}.gmg button:hover{background:var(--card2)}.gmg button.on{border-color:var(--ink);background:var(--card2);font-weight:600}
+#koTtl .about{flex-basis:100%;font-size:12.5px;color:var(--ink);background:var(--card2);border:1px solid var(--line);border-radius:6px;padding:6px 10px;margin-top:6px}
 #gmNote details{margin-top:4px}#gmNote summary{cursor:pointer;color:var(--acc)}
 #gmList tr.grp td{border-top:2px solid var(--line)}
 .hst{display:inline-flex;align-items:center;gap:8px}.hst.ok{color:var(--pos)}.hst.fail{color:var(--neg)}.hst.q{color:var(--mute)}
@@ -2961,19 +2962,21 @@ function koCross(){
 /* Trade of the industry's own content (music, games; Bank of Korea), quarterly */
 const KO_TYPES = [['mobile', 'Mobile games'], ['online', 'Online (PC) games'], ['other', 'Other games'], ['total', 'All game software']];
 function koMusic(){ koTrade(KO.data.bok, `Exports and imports of the ${ind.bok.name} industry`, 'royalties and services, USD mn', ind.bok.file,
-  `Bank of Korea trade in knowledge services, content industry view: ${ind.bok.kr} (${ind.bok.name} industry). ${ind.bok.note}`); }
+  `Bank of Korea trade in knowledge services, content industry view: ${ind.bok.kr} (${ind.bok.name} industry). ${ind.bok.note}`,
+  ind.ko.includes('kt') ? 'Content industry view: one total for the game industry. The Trade by platform tab uses the ICT industry view, which splits games into PC online, mobile and other; its total is a little lower (1 to 6% a quarter since 2021), so do not mix or add the two.' : ''); }
 function koTypes(){
   const D = KO.data.ict || {}, B = {}, nm = KO_TYPES.find(x => x[0] === st.oT)[1];
   Object.keys(D).forEach(q => { if (D[q][st.oT]) B[q] = D[q][st.oT]; });
   koTrade(B, `Game exports and imports by platform: ${nm.toLowerCase()}`, 'software development and publishing, USD mn', 'game_' + st.oT,
-    'Bank of Korea trade in knowledge services, ICT industry view: 게임소프트웨어 개발 및 공급업, split into online (유선 온라인), mobile (모바일) and other games. It counts what Korean companies earn from and pay to other countries, by the industry of the company, so "All game software" differs a little from the Game trade tab, which groups companies by content industry instead. ');
+    'Bank of Korea trade in knowledge services, ICT industry view: 게임소프트웨어 개발 및 공급업, split into online (유선 온라인), mobile (모바일) and other games. It counts what Korean companies earn from and pay to other countries, by the industry of the company, so "All game software" differs a little from the Game trade tab, which groups companies by content industry instead. ',
+    'ICT industry view: games split into PC online, mobile and other. The Game trade tab uses the content industry view, which has one total only; that total is a little higher (1 to 6% a quarter since 2021), so do not mix or add the two.');
 }
 // one industry's exports and imports: amounts as bars, year-on-year change of exports as a line
-function koTrade(B, title, sub, file, note){
+function koTrade(B, title, sub, file, note, about){
   if (!Object.keys(B).length){ $('koTtl').innerHTML = ''; $('koNote').textContent = ''; return koNone('No data yet. Press Update.'); }
   const all = koGroup(Object.keys(B), k => B[k], 2, 'sum', 4), S = all.slice(-koKeep()), labs = koLab(S);
   const ye = koYoY(all, p => p.v[0]), yi = koYoY(all, p => p.v[1]), bal = s => s.v[0] === null || s.v[1] === null ? null : s.v[0] - s.v[1];
-  $('koTtl').innerHTML = `<h2>${esc(title)} per ${koPer()}</h2><span class="sub" style="margin:0">${esc(sub)}</span>`;
+  $('koTtl').innerHTML = `<h2>${esc(title)} per ${koPer()}</h2><span class="sub" style="margin:0">${esc(sub)}</span>` + (about ? `<div class="about">${esc(about)}</div>` : '');
   $('koLeg').innerHTML = '<span><i style="background:var(--c1)"></i>Exports</span><span><i style="background:var(--c2)"></i>Imports</span><span><i class="ln" style="background:var(--yoy)"></i>Exports YoY</span>';
   chart('koFig', {labels: labs, group: true, stacks: [{color: 'var(--c1)', v: S.map(s => s.v[0])}, {color: 'var(--c2)', v: S.map(s => s.v[1])}], line: {color: 'var(--yoy)', v: S.map(s => ye.get(s.lab) ?? null), unit: 'YoY'},
     yUnit: 'USD mn', yFmt: t => t.toLocaleString('en-US', {maximumFractionDigits: 1}),
