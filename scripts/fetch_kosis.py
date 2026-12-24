@@ -115,13 +115,15 @@ def kpop(y):
 
 
 def kmed(y):
-    """clinics {quarter: {derm|plastic: {province: number}}}; med {month: {index name: value}} of the medical instruments industry"""
+    """clinics {quarter: {derm|plastic: {province: number}}}; med {month: [production, shipments, inventory, then the same seasonally adjusted]}"""
     spec = {'1535413102140060HD0.E': 'derm', '1535413102140060HD0.8': 'plastic'}
     clin, med = {}, {}
+    itm = ['생산지수(원지수)', '생산자제품 출하지수(원지수)', '생산자제품 재고지수(원지수)', '생산지수(계절조정)', '생산자제품 출하지수(계절조정)', '생산자제품 재고지수(계절조정)']
     for r in data('354', 'DT_HIRA47', 'ALL', 'Q', '200901', f'{y}04', objL1=' '.join(spec), objL2='ALL'):
         clin.setdefault(qkey(r['PRD_DE']), {}).setdefault(spec[r['C1']], {})[r['C2_NM']] = num(r['DT'])
     for r in data('101', 'DT_1F02001', 'ALL', 'M', '200001', f'{y}12', objL1='00', objL2='C271'):
-        med.setdefault(r['PRD_DE'][:6], {})[r['ITM_NM']] = num(r['DT'])
+        if r['ITM_NM'] in itm:
+            med.setdefault(r['PRD_DE'][:6], [None] * 6)[itm.index(r['ITM_NM'])] = num(r['DT'])
     return {'clinics': dict(sorted(clin.items())), 'med': dict(sorted(med.items()))}
 
 

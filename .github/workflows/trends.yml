@@ -1,11 +1,12 @@
 name: Update Google Trends
-run-name: Update Google Trends (${{ inputs.industry || (github.event.schedule == '0 21 * * *' && 'beauty') || (github.event.schedule == '30 21 * * *' && 'kpop') || (github.event.schedule == '0 22 * * *' && 'kgame') || 'beauty' }})
+run-name: Update Google Trends (${{ inputs.industry || (github.event.schedule == '0 21 * * *' && 'beauty') || (github.event.schedule == '30 21 * * *' && 'kpop') || (github.event.schedule == '0 22 * * *' && 'kgame') || (github.event.schedule == '30 22 * * *' && 'kmed') || 'beauty' }})
 
 on:
-  schedule:            # once a day, one industry at a time half an hour apart (Google refuses many requests in a row): 06:00, 06:30 and 07:00 in Korea
+  schedule:            # once a day, one industry at a time half an hour apart (Google refuses many requests in a row): 06:00, 06:30, 07:00 and 07:30 in Korea
     - cron: "0 21 * * *"    # K-Beauty
     - cron: "30 21 * * *"   # K-Pop
     - cron: "0 22 * * *"    # K-Game
+    - cron: "30 22 * * *"   # K-Medical Aesthetics
   workflow_dispatch:   # started by the Update button on the site, or "Run workflow" on the Actions tab
     inputs:
       industry:
@@ -18,7 +19,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: trends-${{ inputs.industry || (github.event.schedule == '0 21 * * *' && 'beauty') || (github.event.schedule == '30 21 * * *' && 'kpop') || (github.event.schedule == '0 22 * * *' && 'kgame') || 'beauty' }}-${{ github.ref_name }}
+  group: trends-${{ inputs.industry || (github.event.schedule == '0 21 * * *' && 'beauty') || (github.event.schedule == '30 21 * * *' && 'kpop') || (github.event.schedule == '0 22 * * *' && 'kgame') || (github.event.schedule == '30 22 * * *' && 'kmed') || 'beauty' }}-${{ github.ref_name }}
   cancel-in-progress: false
 
 jobs:
@@ -32,11 +33,11 @@ jobs:
           python-version: "3.12"
       - name: Download Google Trends
         env:
-          INDUSTRY: ${{ inputs.industry || (github.event.schedule == '0 21 * * *' && 'beauty') || (github.event.schedule == '30 21 * * *' && 'kpop') || (github.event.schedule == '0 22 * * *' && 'kgame') || 'beauty' }}
+          INDUSTRY: ${{ inputs.industry || (github.event.schedule == '0 21 * * *' && 'beauty') || (github.event.schedule == '30 21 * * *' && 'kpop') || (github.event.schedule == '0 22 * * *' && 'kgame') || (github.event.schedule == '30 22 * * *' && 'kmed') || 'beauty' }}
         run: python scripts/fetch_trends.py
       - name: Save data/trends.json
         env:
-          INDUSTRY: ${{ inputs.industry || (github.event.schedule == '0 21 * * *' && 'beauty') || (github.event.schedule == '30 21 * * *' && 'kpop') || (github.event.schedule == '0 22 * * *' && 'kgame') || 'beauty' }}
+          INDUSTRY: ${{ inputs.industry || (github.event.schedule == '0 21 * * *' && 'beauty') || (github.event.schedule == '30 21 * * *' && 'kpop') || (github.event.schedule == '0 22 * * *' && 'kgame') || (github.event.schedule == '30 22 * * *' && 'kmed') || 'beauty' }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
