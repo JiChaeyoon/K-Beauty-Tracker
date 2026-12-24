@@ -187,8 +187,40 @@ if KPOP:  # K-Pop agencies. HYBE, YG and JYP renamed lines; without one name, Q4
         '상제품': 'Goods (albums, merchandise)', '기타사업': 'Other', '음악서비스': 'Music services', '방송제작': 'TV production', 'MD': 'Merchandise'}
 en = lambda parts: ': '.join(EN.get(p, p) for p in parts)
 
+KGAME = os.environ.get('INDUSTRY', '').strip() == 'kgame'
+# K-Game: companies list revenue by game, by platform or both, and change the layout every few years. Each row gets one label, first match wins.
+GAME_CATS = [(r'^게임/쿠키런', 'Games'), (r'중단영업|내부거래|조정', 'Adjustment'), (r'^광고', 'Advertising'), (r'미디어|콘텐츠서비스|방송|공연', 'Media & content'), (r'임대', 'Rental'), (r'로열티', 'Royalties'),
+    (r'레볼루션', 'Mobile'), (r'모바일캐주얼', 'Mobile casual'), (r'리니지2M', 'Lineage 2M'), (r'리니지M', 'Lineage M'), (r'리니지W', 'Lineage W'), (r'리니지(II|2)', 'Lineage 2'), (r'리니지', 'Lineage'),
+    (r'아이온2', 'AION 2'), (r'아이온', 'AION'), (r'길드워', 'Guild Wars 2'), (r'블레이드&소울2', 'Other'), (r'블레이드(앤|&)소울', 'Blade & Soul'), (r'와일드스타', 'WildStar'), (r'기타PC', 'Other PC games'),
+    (r'니케', 'Goddess of Victory: Nikke'), (r'스텔라블레이드', 'Stellar Blade'), (r'데스티니차일드', 'Destiny Child'), (r'검은사막', 'Black Desert IP'), (r'EVE', 'EVE IP'),
+    (r'^게임사업(부문)?/온라인게임등', 'Games'), (r'PC/콘솔', 'PC & console'), (r'콘솔', 'Console'), (r'^모바일|/모바일', 'Mobile'), (r'PC|온라인|인터넷', 'PC / online'),
+    (r'^IP|라이[센선]스|^상품', 'IP & merchandise'), (r'^게임(매출)?$', 'Games')]
+GAME_GEO = [(r'^(대한민국|한국)$', 'CountryOfDomicile'), (r'^아시아$', 'Asia'), (r'^아메리카/유럽$', 'AmericaEurope'), (r'^아메리카$|^북미$', 'Americas'), (r'^유럽$', 'Europe'), (r'^기타(지역)?$', 'AllOtherGeographicalAreas')]
+GAME_DOM = {**DOM, '국외': 'exp'}
+def game_groups(ts, T):
+    """rev_groups for K-Game: prod = game or platform (the table with the most lines), dx = domestic / export, geo = region."""
+    res = {}
+    for leaf in rev_tables(ts, T):
+        geo = [next((k for rx, k in GAME_GEO if re.search(rx, l[-1])), None) for l, _ in leaf]
+        if sum(g not in (None, 'AllOtherGeographicalAreas') for g in geo) >= 2:
+            if 'geo' not in res and None not in geo:
+                d = res['geo'] = collections.OrderedDict()
+                for g, (_, v) in zip(geo, leaf): d[(g,)] = d.get((g,), 0) + v
+            continue
+        dom = [next((GAME_DOM[x] for x in l if x in GAME_DOM), None) for l, _ in leaf]
+        if None not in dom and 'dx' not in res:
+            d = res['dx'] = collections.OrderedDict()
+            for k, (_, v) in zip(dom, leaf): d[('내수',) if k == 'dom' else ('수출',)] = d.get(('내수',) if k == 'dom' else ('수출',), 0) + v
+        d = collections.OrderedDict()
+        for l, v in leaf:
+            path = '/'.join(x for x in l if x not in GAME_DOM); k = (next((n for rx, n in GAME_CATS if re.search(rx, path)), 'Other'),)
+            d[k] = d.get(k, 0) + v
+        if len(d) >= 2 and len(d) > len(res.get('prod', ())): res['prod'] = d
+    return res
+
 def rev_groups(ts, T):
     """{group: {label tuple: KRW}} for prod (product / business), dx (domestic / export) and ch (channel)."""
+    if KGAME: return game_groups(ts, T)
     res = {}
     for leaf in rev_tables(ts, T):
         dom = [next((DOM[x] for x in l if x in DOM), None) for l, _ in leaf]
@@ -369,6 +401,9 @@ if KPOP:
     N_KEYS['seg'] = [(r'조정|제거|내부거래|합계$', ['Adjustment']), (r'^엔터테인먼트', ['EntertainmentSector', 'Entertainment']), (r'^유통판매', ['DistributionAndSalesSector']), (r'^음악출판', ['MusicPublishingSector']),
                      (r'^음악', ['Music']), (r'^플랫폼', ['Platform']), (r'^테크', ['TechGrowth']), (r'^광고', ['AdvertisingAgent']), (r'^기타', ['Others'])]
     N_EN.update({'Music': 'Music', 'Platform': 'Platform', 'TechGrowth': 'Tech-based future growth'})
+if KGAME:
+    N_KEYS['seg'] = [(r'조정|제거|내부거래|합계$', ['Adjustment']), (r'온라인|PC', ['Online']), (r'모바일', ['Mobile']), (r'콘솔', ['Console']), (r'^게임', ['Game']), (r'^기타', ['AllOther'])]
+    N_EN.update({'Online': 'PC / online', 'Mobile': 'Mobile', 'Console': 'Console', 'Game': 'Games', 'AllOther': 'Other', 'Americas': 'Americas', 'AmericaEurope': 'Americas & Europe'})
 def n_key(grp, label, have):
     for g in (grp, 'geo'):  # a company whose segments are its regional units gets the region keys
         for rx, ks in N_KEYS[g]:
@@ -380,6 +415,7 @@ def note_groups(ts, T, OP, have):
     res = {}
     for kind, d, op in notes(ts, T, OP):
         if KPOP and any(l.startswith('부문') for l in d): continue  # HYBE to 2023: segment total and inter-segment sales, not segments
+        if KGAME and sum(bool(re.search(r'온라인|모바일|콘솔', l)) for l in d) >= 2: kind = 'seg'  # Pearl Abyss: platforms
         if op and kind == 'geo': kind = 'seg'   # operating segments that happen to be regions (they carry operating profit)
         nd, no = collections.OrderedDict(), (collections.OrderedDict() if op else None)
         for l, v in d.items():
@@ -392,7 +428,8 @@ GROUPS = [('prod', 'prod'), ('dx', 'dx'), ('ch', 'ch')]
 def add(P, rep, cache, have=()):
     """Add sga:* and prod:/dx:/ch: values (KRW) to the periods P. Returns the segment entries for the site."""
     labels, years, ndone, nper = {}, sorted({y for y, _ in rep}), set(), []
-    have = {e['key'] for e in have}
+    xprod = {p: {k: d.pop(k) for k in list(d) if k.startswith('prod:')} for p, d in P.items()} if KGAME else {}  # XBRL products: only used when the reports give none
+    entries, have = have, {e['key'] for e in have}
     def put(p, grp, d, total, tol):
         if p not in P or not d or total is None or abs(sum(d.values()) - total) > tol * abs(total) + 2e6: return
         for k, v in d.items(): P[p][f'{grp}:{k}'] = v
@@ -427,11 +464,13 @@ def add(P, rep, cache, have=()):
             if not ts or 'rev' not in rep[(y, k)]: continue
             v3, vc = rep[(y, k)]['rev']
             G[k] = rev_groups(ts, v3 if k in 'A1' else vc)
-        for grp, _ in GROUPS:
+        for grp, _ in GROUPS + ([('geo', 'geo')] if KGAME else []):
             if KPOP and grp == 'ch': continue  # HYBE's regional table reads like channels but is not
             c = {k: G[k].get(grp) for k in G}
             for k, prev, p in (('1', None, f'{y}Q1'), ('2', '1', f'{y}Q2'), ('3', '2', f'{y}Q3'), ('A', '3', f'{y}Q4'), ('A', None, f'{y}FY')):
                 d = c.get(k) if prev is None else diff(c.get(k), c.get(prev))
+                if KGAME and prev and d and not set(c[prev]) <= set(c[k]): continue  # the layout changed since the previous report: no comparable quarter
+                if grp == 'geo' and any(x.startswith('geo:') for x in P.get(p, ())): continue  # XBRL has it
                 if d:
                     for key in d: labels[f'{grp}:{"/".join(key)}'] = en(key)
                     put(p, grp, {'/'.join(key): v for key, v in d.items()}, P.get(p, {}).get('rev'), 0.015)
@@ -458,10 +497,19 @@ def add(P, rep, cache, have=()):
     newest = sorted(p for p in P if 'Q' in p)[-2:]
     for grp, _ in GROUPS:
         n = collections.Counter(k for d in P.values() for k in d if k.startswith(grp + ':'))
-        kept = {k for k in n if KPOP and all(k in P[p] for p in newest)}
+        kept = {k for k in n if (KPOP or KGAME) and all(k in P[p] for p in newest)}
         for d in P.values():
             if any(n[k] < 4 and k not in kept for k in d if k.startswith(grp + ':')):
                 for k in [k for k in d if k.startswith(grp + ':')]: del d[k]
+    if KGAME:
+        if any(k.startswith('prod:') for d in P.values() for k in d): entries[:] = [e for e in entries if e['group'] != 'prod']
+        else:
+            for p, d in xprod.items(): P[p].update(d)
+        # segments and products can both be the platforms (mobile, PC, console): keep the one with the longer history
+        plat = lambda g: [p for p, d in P.items() if f'{g}:Mobile' in d]
+        less = min(('seg', 'prod'), key=lambda g: len(plat(g)))
+        for p in plat(less) if set(plat('seg')) & set(plat('prod')) else ():
+            for k in [k for k in P[p] if k.startswith(less + ':')]: del P[p][k]
     for grp in ('seg', 'geo'):  # same for the note tables (XBRL periods are left alone)
         base = lambda k: k[:-3] if k.endswith(':op') else k
         n = collections.Counter(k for d in P.values() for k in d if k.startswith(grp + ':') and not k.endswith(':op'))
@@ -471,6 +519,8 @@ def add(P, rep, cache, have=()):
             if any(n[base(k)] < 3 for k in ks):
                 for k in ks: del P[p][k]
             else: ndone.update(base(k) for k in ks)
+    if KGAME: entries[:] = [e for e in entries if any(e['key'] in d for d in P.values())]
+    ndone |= {k for d in P.values() for k in d if KGAME and k.startswith('geo:')}
     used = {k for d in P.values() for k in d if k.split(':')[0] in ('sga', 'prod', 'dx', 'ch')}
     size = lambda k: -max(abs(d.get(k, 0)) for d in P.values())
     out = []

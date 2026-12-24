@@ -54,6 +54,11 @@ ITEMS = [  # key, standard account ids (without prefix), Korean name starts
 # Same segment under different XBRL member names over time -> one key
 ALIASES = {'DailyBeauty': 'HairAndBeauty', 'Canda': 'Canada', 'OtherCountries': 'AllOtherGeographicalAreas'}
 LABELS = {'CountryOfDomicile': 'Korea', 'CN': 'China', 'JP': 'Japan', 'US': 'US', 'VN': 'Vietnam', 'TW': 'Taiwan', 'HK': 'Hong Kong', 'GB': 'UK'}
+if os.environ.get('INDUSTRY', '').strip() == 'kgame':
+    ALIASES.update({'KR': 'CountryOfDomicile', 'Tw': 'TW', 'Vn': 'VN', 'De': 'DE', 'Ky': 'KY', 'Gamemember': 'Game', 'GameBusiness': 'Game', 'RentalBusiness': 'Rental', 'Pc': 'PC',
+                    'Broadcastcontentproductionmember': 'BroadcastContentProduction', 'Vfxandnewmediamember': 'VfxAndNewMedia', 'Vfxandnewmedia': 'VfxAndNewMedia'})
+    LABELS.update({'DE': 'Germany', 'KY': 'Cayman Islands', 'AmericaEurope': 'Americas & Europe', 'ForeignCountries': 'Overseas', 'Game': 'Games', 'PC': 'PC', 'Online': 'PC / online',
+                   'BroadcastContentProduction': 'Broadcast content', 'VfxAndNewMedia': 'VFX & new media', 'PerformanceAndPerformancePlanning': 'Concerts'})
 
 def get_json(ep, **p):
     p['crtfc_key'] = KEY
