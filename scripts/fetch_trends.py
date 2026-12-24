@@ -94,41 +94,27 @@ if INDUSTRY == "kpop":
                      "BTS": ["방탄소년단"], "RIIZE": ["라이즈"], "ENHYPEN": ["엔하이픈"], "aespa": ["에스파"], "BABYMONSTER": ["baby monster", "베이비몬스터"]}
     TOPIC_TYPE = re.compile(r"group|band|music|duo|artist", re.I)  # "Seventeen" is also a magazine
 if INDUSTRY == "kgame":
-    # games of the tracked companies; PUBG has its own panel because it would flatten every other game
+    # games of NC, Krafton, Pearl Abyss and Shift Up only (2026-12-25); PUBG has its own panel because it would flatten every other game
     REQUESTS = [
-        ("pc", ["Black Desert Online", "Crimson Desert", "AION 2", "Stellar Blade", "Lies of P"], []),
-        ("pc2", ["Black Desert Online", "inZOI", "Throne and Liberty", "Subnautica 2"], []),
-        ("mobile", ["Goddess of Victory: Nikke", "Lineage M", "Seven Knights Re:Birth", "Cookie Run: Kingdom", "Summoners War"], []),
-        ("mobile2", ["Goddess of Victory: Nikke", "Solo Leveling: ARISE", "The Seven Deadly Sins: Grand Cross", "Cookie Run: OvenBreak"], []),
-        ("pc3", ["Guild Wars 2", "Eternal Return", "Subnautica", "Last Epoch", "The Seven Deadly Sins: Origin"], []),
-        ("pc4", ["Guild Wars 2", "Shape of Dreams", "DJMAX RESPECT V", "Dinkum"], []),
-        ("pc5", ["Guild Wars 2", "Subnautica: Below Zero", "MIMESIS", "Solo Leveling: ARISE OVERDRIVE", "Guild Wars Reforged"], []),
-        ("mobile3", ["MARVEL Future Fight", "Vampir", "SOL: enchant", "Zeus", "MLB 9 Innings Rivals"], []),
-        ("mobile4", ["MARVEL Future Fight", "Com2uS Pro Baseball", "Tougen Anki: Crimson Inferno", "Cookie Run: Crumble", "Cookie Run"], []),
+        ("pc", ["Black Desert Online", "Crimson Desert", "AION 2", "Stellar Blade", "inZOI"], []),
+        ("pc2", ["Black Desert Online", "Throne and Liberty", "Subnautica 2", "Guild Wars 2"], []),
+        ("pc3", ["Subnautica", "Eternal Return", "Last Epoch", "Dinkum", "MIMESIS"], []),
+        ("pc4", ["Subnautica", "Subnautica: Below Zero", "Guild Wars Reforged"], []),
+        ("mobile", ["Goddess of Victory: Nikke", "Lineage M", "Lineage W", "Lineage 2M", "Black Desert Mobile"], []),
         ("pubg", ["PUBG: Battlegrounds", "PUBG Mobile"], []),
     ]
     TOPIC_IDS = {  # the game topics Google's lookup found (2026-12-24, run log)
-        "Black Desert Online": "/m/0y66zll", "Crimson Desert": "/g/11j4dtvsml", "AION 2": "/g/11ypgd1sdq", "Stellar Blade": "/g/11rxtwsnd7", "Lies of P": "/g/11nmn2vl57",
+        "Black Desert Online": "/m/0y66zll", "Crimson Desert": "/g/11j4dtvsml", "AION 2": "/g/11ypgd1sdq", "Stellar Blade": "/g/11rxtwsnd7",
         "inZOI": "/g/11vqk_cdyp", "Throne and Liberty": "/m/02qymt2", "Subnautica 2": "/g/11lvvpb915",
-        "Goddess of Victory: Nikke": "/g/11tfg54zxj", "Lineage M": "/g/11hcz1rd_y", "Seven Knights Re:Birth": "/g/11lnp43ynb", "Cookie Run: Kingdom": "/g/11h7z0vt0n",
-        "Summoners War": "/g/11ckvs09kk",  # listed as "Summoners War: Sky Arena"
-        "Solo Leveling: ARISE": "/g/11vzgmkc8k", "The Seven Deadly Sins: Grand Cross": "/g/11h0b_mtww", "Cookie Run: OvenBreak": "/g/11f_p2tvt2",
+        "Goddess of Victory: Nikke": "/g/11tfg54zxj", "Lineage M": "/g/11hcz1rd_y",
         "PUBG: Battlegrounds": "/g/11dxbkyrq3", "PUBG Mobile": "/g/11h75tcpjl"}
     TOPIC_QUERIES = {"Black Desert Online": ["Black Desert", "검은사막"], "Crimson Desert": ["붉은사막"], "AION 2": ["Aion 2", "아이온2", "아이온 2"],
-                     "Stellar Blade": ["스텔라 블레이드"], "Lies of P": ["P의 거짓"], "inZOI": ["인조이"], "Throne and Liberty": ["쓰론 앤 리버티"], "Subnautica 2": ["서브노티카 2"],
-                     "Goddess of Victory: Nikke": ["Nikke", "승리의 여신: 니케", "勝利の女神 NIKKE"], "Lineage M": ["리니지M"], "Seven Knights Re:Birth": ["세븐나이츠 리버스", "Seven Knights"],
-                     "Cookie Run: Kingdom": ["쿠키런 킹덤"], "Summoners War": ["Summoners War: Sky Arena", "서머너즈 워"], "Solo Leveling: ARISE": ["나 혼자만 레벨업 어라이즈", "Solo Leveling Arise"],
-                     "The Seven Deadly Sins: Grand Cross": ["Seven Deadly Sins Grand Cross", "일곱 개의 대죄 그랜드 크로스", "グラクロ"], "Cookie Run: OvenBreak": ["쿠키런 오븐브레이크", "Cookie Run"],
-                     "PUBG: Battlegrounds": ["PUBG", "PlayerUnknown's Battlegrounds", "배틀그라운드"], "PUBG Mobile": ["배틀그라운드 모바일"],
+                     "Stellar Blade": ["스텔라 블레이드"], "inZOI": ["인조이"], "Throne and Liberty": ["쓰론 앤 리버티"], "Subnautica 2": ["서브노티카 2"],
+                     "Goddess of Victory: Nikke": ["Nikke", "승리의 여신: 니케", "勝利の女神 NIKKE"], "Lineage M": ["리니지M"],
+                     "PUBG: Battlegrounds": ["PUBG", "PlayerUnknown's Battlegrounds", "배틀그라운드"], "PUBG Mobile": ["배틀그라운드 모바일"], "Lineage W": ["리니지W", "리니지 W"], "Lineage 2M": ["리니지2M", "리니지2 M", "Lineage2M"], "Black Desert Mobile": ["검은사막 모바일"],
                      "Guild Wars 2": ["길드워 2", "길드워2"], "Eternal Return": ["Eternal Return: Black Survival", "이터널 리턴", "Black Survival"], "Subnautica": ["서브노티카"], "Last Epoch": ["라스트 에포크"],
-                     "The Seven Deadly Sins: Origin": ["Seven Deadly Sins Origin", "일곱 개의 대죄 오리진", "일곱 개의 대죄: Origin", "七つの大罪 Origin"], "Shape of Dreams": ["셰이프 오브 드림즈"],
-                     "DJMAX RESPECT V": ["DJMAX Respect", "DJMAX", "디제이맥스 리스펙트 V", "디맥"], "Dinkum": ["딩컴", "Dinkum game"], "Subnautica: Below Zero": ["Subnautica Below Zero", "서브노티카 빌로우 제로"],
-                     "MIMESIS": ["Mimesis game", "미메시스", "미메시스 게임"], "Solo Leveling: ARISE OVERDRIVE": ["Solo Leveling Arise Overdrive", "나 혼자만 레벨업 오버드라이브"], "Guild Wars Reforged": ["Guild Wars", "길드워", "길드워 리포지드"],
-                     "MARVEL Future Fight": ["Marvel: Future Fight", "마블 퓨처파이트"], "Vampir": ["뱀피르", "Vampir Netmarble", "뱀피르 게임"], "SOL: enchant": ["SOL enchant", "솔 인챈트", "솔: 인챈트"],
-                     "Zeus": ["제우스 오만의 신", "제우스: 오만의 신", "Zeus game", "Zeus: Arrogance of the Gods", "제우스 게임"], "MLB 9 Innings Rivals": ["MLB 9이닝스 라이벌", "MLB 9 Innings", "MLB 라이벌"],
-                     "Com2uS Pro Baseball": ["컴투스프로야구", "컴프야", "컴투스프로야구V26", "컴투스프로야구 V", "Com2uS Pro Baseball V26"],
-                     "Tougen Anki: Crimson Inferno": ["Tougen Anki Crimson Inferno", "도원암귀 크림슨 인페르노", "桃源暗鬼 Crimson Inferno", "桃源暗鬼 ゲーム"],
-                     "Cookie Run: Crumble": ["쿠키런 크럼블", "CookieRun Crumble"], "Cookie Run": ["쿠키런", "CookieRun"]}
+                     "Dinkum": ["딩컴", "Dinkum game"], "Subnautica: Below Zero": ["Subnautica Below Zero", "서브노티카 빌로우 제로"],
+                     "MIMESIS": ["Mimesis game", "미메시스", "미메시스 게임"], "Guild Wars Reforged": ["Guild Wars", "길드워", "길드워 리포지드"]}
     TOPIC_TYPE = re.compile(r"game", re.I)
 # interval -> periods to ask for, longest first (a date = from then to today; a number = that many days up to today).
 # If Google answers with a coarser interval than wanted, the next period is tried. Limits checked 2026-12-22: 269 days is still daily (270 weekly), 1889 still weekly (1900 monthly).
@@ -267,6 +253,8 @@ def main():
         with open(OUT, encoding="utf-8") as f:
             old = json.load(f)
     panels = {p["id"]: p for p in old.get("panels", [])}
+    if INDUSTRY == "kgame":  # requests taken off the list
+        panels = {k: p for k, p in panels.items() if k.split("|")[-1] in {r[0] for r in REQUESTS}}
     now = datetime.now(timezone.utc)
     if not a.all:
         # a term whose topic id was changed has to be asked for again
@@ -281,7 +269,7 @@ def main():
         return
     tr, ok, failed = Trends(), 0, set()
     # look up each search term's Google topic once (kept from the last run if the lookup fails)
-    topics = dict(old.get("topics", {}))
+    topics = {t: v for t, v in old.get("topics", {}).items() if INDUSTRY != "kgame" or any(t in r[1] for r in REQUESTS)}
     for t in dict.fromkeys(t for _, terms, _ in REQUESTS for t in terms):
         if t in TOPIC_IDS:
             topics[t] = {"mid": TOPIC_IDS[t], "type": "Topic"} if TOPIC_IDS[t] else {"mid": None, "type": "term"}

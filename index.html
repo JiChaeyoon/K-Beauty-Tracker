@@ -688,7 +688,7 @@ const IND = [
     hs: [], cnTop: [], cnTopName: '', sel: {hs: [], cn: []}, view: {isC: 'Krafton', kC: '259960', gtP: 'PC & console games', gtG: 'Worldwide'},
     cos: [{k: 'Krafton', code: '259960', mkt: 'KOSPI'}, {k: 'NC', code: '036570', mkt: 'KOSPI'}, {k: 'Netmarble', code: '251270', mkt: 'KOSPI'}, {k: 'Pearl Abyss', code: '263750', mkt: 'KOSDAQ'},
       {k: 'Shift Up', code: '462870', mkt: 'KOSPI'}, {k: 'Com2uS', code: '078340', mkt: 'KOSDAQ'}, {k: 'Neowiz', code: '095660', mkt: 'KOSDAQ'}, {k: 'Devsisters', code: '194480', mkt: 'KOSPI'}],
-    gt: [['PC & console games','black desert online'],['Mobile games','goddess of victory: nikke'],['PUBG','pubg: battlegrounds']], mom: ['PC & console games','Mobile games','PUBG'], momName: 'game',
+    gt: [['PC & console games','black desert online'],['More PC games','subnautica'],['Mobile games','goddess of victory: nikke'],['PUBG','pubg: battlegrounds']], mom: ['PC & console games','More PC games','Mobile games','PUBG'], momName: 'game',
     sx: [], sxPanel: '', sxHint: ''}];
 const CN_REST = [['AU','Australia'],['BR','Brazil'],['DE','Germany'],['IN','India'],['ID','Indonesia'],['IT','Italy'],['KZ','Kazakhstan'],['KG','Kyrgyzstan'],['MY','Malaysia'],['MX','Mexico'],['MN','Mongolia'],['NL','Netherlands'],['PH','Philippines'],['SA','Saudi Arabia'],['SG','Singapore'],['ES','Spain'],['TH','Thailand'],['TR','Türkiye']];
 let ind = IND[0], HS_CAT, CN_TOP, CN_OTHER, CN_ALL, KX_COS, GT_PANELS, SX_K;
@@ -1824,7 +1824,7 @@ async function dartLoad(){
   if (DTABS.includes(st.tab) || st.tab.startsWith('k')) render(); // KRX valuation uses DART results too
 }
 const IS_ROWS = [['rev','Revenue','b'],['@seg','Revenue by segment'],['@prod','Revenue by product'],['@dx','Revenue by domestic / export'],['@ch','Revenue by channel'],['@geo','Revenue by region'],
-  ['cogs','Cost of sales'],['gp','Gross profit','b'],['gpm','Gross margin','s','%'],['sga','SG&A'],['sgar','SG&A % of revenue','s','%'],['@sga','SG&A detail'],
+  ['opex','Operating expenses'],['cogs','Cost of sales'],['gp','Gross profit','b'],['gpm','Gross margin','s','%'],['sga','SG&A'],['sgar','SG&A % of revenue','s','%'],['@sga','SG&A detail'],
   ['op','Operating profit','b'],['opm','Operating margin','s','%'],['@seg:op','Operating profit by segment'],
   ['fin_inc','Finance income'],['fin_cost','Finance costs'],['oth_inc','Other income'],['oth_exp','Other expenses'],['oth','Other non-operating, net'],['assoc','Share of associates'],
   ['pbt','Pre-tax profit','b'],['tax','Income tax'],['np_all','Net profit','b'],['np','Net profit to owners','s'],['nci','Non-controlling interests','s'],['npm','Net margin (owners)','s','%']];
@@ -3184,19 +3184,21 @@ function gmMonths(id){
   return new Map([...out].sort((a, b) => a[0] < b[0] ? -1 : 1));
 }
 const gmChg = (M, m, n) => { const a = M.get(m), b = M.get(gmBack(m, n)); return a && b && !a.part && !b.part && a.avg !== null && b.avg ? pctChg(a.avg, b.avg) : null; };
+// for now only the games of these four companies are shown (2026-12-25); the others are still collected, so adding a company here brings its games back without a gap
+const GM_COS = ['Krafton', 'NC', 'Pearl Abyss', 'Shift Up'], gmShow = list => list.filter(g => GM_COS.includes(g[2]));
 const gmSrcs = () => 'Steam' + (Object.keys(GM.sdb).length ? '; daily history from SteamDB' : '') + (Object.keys(GM.steam.hist || {}).length ? '; monthly history from SteamCharts' : '');
 function gmPlayers(){
   const D = GM.steam, src = gmSrcs(), days = Object.keys(D.days).sort(), today = days[days.length - 1];
-  const all = new Map(D.games.map(g => [g[0], gmMonths(g[0])]));
+  const all = new Map(gmShow(D.games).map(g => [g[0], gmMonths(g[0])]));
   const full = id => [...all.get(id)].filter(x => !x[1].part).map(x => x[0]).pop();
-  const lm = D.games.map(g => full(g[0])).filter(Boolean).sort().pop();
-  const rows = D.games.map(g => { const M = all.get(g[0]), t = gmDay(D.days[today][g[0]]), nw = D.now[g[0]], hi = t && Math.max(t[1], nw && new Date(+new Date(nw[1]) + 9 * 36e5).toISOString().slice(0, 10) === today ? nw[0] : 0), a = lm && M.get(lm) && !M.get(lm).part ? M.get(lm).avg : null, top = (D.hist[g[0]] || []).length || GM.sdb[g[0]] ? [...M].reduce((p, x) => !p || x[1].peak > p[1].peak ? x : p, null) : null;
+  const lm = gmShow(D.games).map(g => full(g[0])).filter(Boolean).sort().pop();
+  const rows = gmShow(D.games).map(g => { const M = all.get(g[0]), t = gmDay(D.days[today][g[0]]), nw = D.now[g[0]], hi = t && Math.max(t[1], nw && new Date(+new Date(nw[1]) + 9 * 36e5).toISOString().slice(0, 10) === today ? nw[0] : 0), a = lm && M.get(lm) && !M.get(lm).part ? M.get(lm).avg : null, top = (D.hist[g[0]] || []).length || GM.sdb[g[0]] ? [...M].reduce((p, x) => !p || x[1].peak > p[1].peak ? x : p, null) : null;
     return [g[0], g[1], g[2], gmN(nw ? nw[0] : null), gmN(hi), ...(lm ? [gmN(a), gmP(gmChg(M, lm, 1)), gmP(gmChg(M, lm, 12)), gmN(top && top[1].peak), {t: top ? top[0] : '–', x: top ? top[0] : null}] : [])]; });
   rows.sort((a, b) => (b[3].x ? b[3].x.v : 0) - (a[3].x ? a[3].x.v : 0));
-  fix('gS', D.games.map(g => g[0]));
+  fix('gS', gmShow(D.games).map(g => g[0]));
   gmPick([['Game'], ['Company'], ['Latest', 'players'], ['High of the day', today.slice(5)], ...(lm ? [['Average', lm], ['MoM', 'average'], ['YoY', 'average'], ['Highest peak', 'players'], ['Peak month']] : [])], rows, 'gS', `Steam_players_${today}`, src);
   $('gmListNote').textContent = 'Click a game to see its chart. Players in the game on Steam at the same time; players on consoles, mobile, the company\'s own launcher and other stores are not counted.';
-  const G = D.games.find(g => g[0] === st.gS), M = all.get(st.gS);
+  const G = gmShow(D.games).find(g => g[0] === st.gS), M = all.get(st.gS);
   koSeg('gF', [['M', 'Monthly'], ['D', 'Daily']]); koSeg('gP', [['1Y', '1Y'], ['3Y', '3Y'], ['All', 'All']]);
   const daily = st.gF === 'D';
   let labs, avg, peak, yoy = [], mom = [], extra = [];
@@ -3224,13 +3226,13 @@ function gmPlayers(){
 }
 function gmReviews(){
   const D = GM.steam, sum = (id, f) => (D.rev[id] || []).reduce((a, x) => a + f(x), 0), pos = (u, d) => u + d ? u / (u + d) * 100 : null;
-  const rows = D.games.map(g => { const u = sum(g[0], x => x[1]), d = sum(g[0], x => x[2]), r = D.r30[g[0]] || [0, 0];
+  const rows = gmShow(D.games).map(g => { const u = sum(g[0], x => x[1]), d = sum(g[0], x => x[2]), r = D.r30[g[0]] || [0, 0];
     return [g[0], g[1], g[2], gmN(u + d), gmN(pos(u, d), 1), gmN(r[0] + r[1]), gmN(pos(r[0], r[1]), 1), {t: ((D.rev[g[0]] || [])[0] || ['–'])[0], x: ((D.rev[g[0]] || [])[0] || [null])[0]}]; });
   rows.sort((a, b) => b[5].x.v - a[5].x.v);
-  fix('gS', D.games.map(g => g[0]));
+  fix('gS', gmShow(D.games).map(g => g[0]));
   gmPick([['Game'], ['Company'], ['Reviews', 'all time'], ['Positive', '% all time'], ['Reviews', 'last 30 days'], ['Positive', '% last 30 days'], ['First month']], rows, 'gS', `Steam_reviews_${D.updated.slice(0, 10)}`, 'Steam');
   $('gmListNote').textContent = 'Click a game to see its chart. Only people who have the game on Steam can write a review, so the number of new reviews gives a rough idea of new sales or players.';
-  const G = D.games.find(g => g[0] === st.gS), R = D.rev[st.gS] || [], now = D.updated.slice(0, 7), M = new Map(R.map(x => [x[0], x]));
+  const G = gmShow(D.games).find(g => g[0] === st.gS), R = D.rev[st.gS] || [], now = D.updated.slice(0, 7), M = new Map(R.map(x => [x[0], x]));
   koSeg('gP', [['1Y', '1Y'], ['3Y', '3Y'], ['All', 'All']]);
   const S = gmKeep(R), labs = S.map(x => x[0] + (x[0] === now ? '*' : '')), tot = S.map(x => x[1] + x[2]), pc = S.map(x => pos(x[1], x[2]));
   const mom = S.map(x => { const b = M.get(gmBack(x[0], 1)); return x[0] === now || !b ? null : pctChg(x[1] + x[2], b[1] + b[2]); });
@@ -3253,12 +3255,12 @@ function gmRank(){
   const best = (g, k) => { const v = days.map(d => at(d, k, g)).filter(x => x !== null && x <= 100); return v.length ? Math.min(...v) : null; };
   const move = (g, k) => { const a = at(today, k, g), b = at(prev, k, g); if (a === null || b === null || (a > 100 && b > 100)) return {t: '–'}; if (b > 100) return {t: 'new', c: 'pos', x: 'new'}; if (a > 100) return {t: 'out', c: 'neg', x: 'out'};
     return a === b ? {t: '0', x: {v: 0, d: 0}} : {t: (b > a ? '▲ ' : '▼ ') + Math.abs(b - a), c: b > a ? 'pos' : 'neg', x: {v: b - a, d: 0}}; };
-  const rows = D.apps.map(g => [g[0], g[1], g[2], ...GM_CTRY.map(k => cell(at(today, k[0], g[0]))), move(g[0], c), cell(best(g[0], c))]), i0 = 3 + GM_CTRY.findIndex(x => x[0] === c), rk = r => typeof r[i0].x === 'object' && r[i0].x ? r[i0].x.v : 101;
+  const rows = gmShow(D.apps).map(g => [g[0], g[1], g[2], ...GM_CTRY.map(k => cell(at(today, k[0], g[0]))), move(g[0], c), cell(best(g[0], c))]), i0 = 3 + GM_CTRY.findIndex(x => x[0] === c), rk = r => typeof r[i0].x === 'object' && r[i0].x ? r[i0].x.v : 101;
   rows.sort((a, b) => rk(a) - rk(b));
   gmPick([['Game'], ['Company'], ...GM_CTRY.map(k => [k[1], 'rank']), ['Change', `${cn}, 1 day`], ['Best', `${cn}, since ${days[0].slice(5)}`]], rows, 'gA', `AppStore_top_grossing_${today}`, 'Apple App Store');
   $('gmListNote').textContent = `Rank among top grossing games on the iPhone App Store, ${today}. Apple lists the top 100 only (100+ = outside it) and gives no revenue. Google Play is not included, so games with mostly Android players look weaker here.`;
   // chart: the best-ranked games of the country (up to 8), the picked one thicker
-  const ev = D.apps.filter(g => best(g[0], c) !== null).sort((a, b) => rk(rows.find(r => r[0] === a[0])) - rk(rows.find(r => r[0] === b[0]))), pick = ev.filter((g, i) => i < 8);
+  const ev = gmShow(D.apps).filter(g => best(g[0], c) !== null).sort((a, b) => rk(rows.find(r => r[0] === a[0])) - rk(rows.find(r => r[0] === b[0]))), pick = ev.filter((g, i) => i < 8);
   if (st.gA && ev.some(g => g[0] === st.gA) && !pick.some(g => g[0] === st.gA)) pick[pick.length - 1] = ev.find(g => g[0] === st.gA);
   $('gmTtl').innerHTML = `<h2>Top grossing rank by day: ${cn}</h2><span class="sub" style="margin:0">iPhone games, 1 = highest</span>`;
   $('gmLeg').innerHTML = pick.map((g, i) => `<span><i class="ln" style="background:var(--c${i + 1})"></i>${esc(g[1])}</span>`).join('');

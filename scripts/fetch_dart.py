@@ -424,8 +424,18 @@ def build(name, code, stock):
                 elif prev in cum and (m in cum[prev] or m in ('c_div', 'c_intang')): P[pk][m] = v - cum[prev].get(m, 0)
     da_fill(P, rep, years)
     per = {p: {k: round(v / 1e9, 2) for k, v in d.items()} for p, d in sorted(P.items())}
+    if INDUSTRY == 'kgame': tidy_game(per)
     FULL[name] = dict(full_statements(rep, sorted(P)), periods=sorted(P))
     return {'name': name, 'corp_code': code, 'stock_code': stock, 'basis': 'separate' if fs_used == {'OFS'} else 'consolidated', 'segments': segs, 'periods': per}
+
+def tidy_game(P):
+    """K-Game: these companies report one line of operating expenses, read above as cost of sales (NC with a minus sign in 2019-2020).
+    Operating expenses = revenue - operating profit; cost of sales, gross profit and SG&A stay only where they were really reported."""
+    for d in P.values():
+        if 'rev' not in d or 'op' not in d: continue
+        d['opex'] = round(d['rev'] - d['op'], 2)
+        if 'gp' not in d or abs(d['gp'] - d['rev']) < 0.02:
+            for k in ('cogs', 'gp', 'sga'): d.pop(k, None)
 
 FULL = {}
 DOCS = docs.load_cache()
