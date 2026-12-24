@@ -30,7 +30,7 @@ jobs:
         env:
           KOSIS_API_KEY: ${{ secrets.KOSIS_API_KEY }}
           INDUSTRY: ${{ inputs.industry }}
-        run: python scripts/fetch_kosis.py || echo "::warning::test run failed"
+        run: python scripts/fetch_kosis.py
       - name: Save data/kosis.json
         env:
           INDUSTRY: ${{ inputs.industry }}

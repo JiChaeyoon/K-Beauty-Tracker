@@ -2989,7 +2989,7 @@ function koGameIdx(){
   const R = KO.data.svc || {}, it = {T1: 0, T2: 1, T3: 2}[st.oI], keys = Object.keys(R).filter(k => R[k][it] !== null);
   if (!keys.length){ $('koTtl').innerHTML = ''; $('koNote').textContent = ''; return koNone('No data yet. Press Update.'); }
   const all = koGroup(keys, k => [R[k][it]], 1, 'avg', 12), S = all.slice(-koKeep()), yy = koYoY(all, p => p.v[0]), labs = koLab(S);
-  const nm = {T1: 'value (current prices)', T2: 'volume (constant prices)', T3: 'volume, seasonally adjusted'}[st.oI];
+  const nm = {T1: 'value (current prices)', T2: 'volume (constant prices)'}[st.oI];
   $('koTtl').innerHTML = `<h2>Game software production index</h2><span class="sub" style="margin:0">2020 = 100 · ${nm}${koF() === 'M' ? '' : ` · average per ${koPer()}`}</span>`;
   $('koLeg').innerHTML = '<span><i style="background:var(--c1)"></i>Index</span><span><i class="ln" style="background:var(--yoy)"></i>YoY</span>';
   chart('koFig', {labels: labs, stacks: [{color: 'var(--c1)', v: S.map(s => s.v[0])}], line: {color: 'var(--yoy)', v: S.map(s => yy.get(s.lab) ?? null), unit: 'YoY'}, yUnit: '2020=100', yFmt: t => t.toFixed(0),
@@ -3075,7 +3075,7 @@ function renderKo(){
   document.querySelector('#koBarF .seg').hidden = t === 'oa'; document.querySelector('.seg[data-s="oP"]').hidden = t === 'oa'; document.querySelector('.seg[data-s="oS"]').hidden = ['or','km','kt','ki'].includes(t);
   koSeg('oA', [['prod', 'Production by type'], ['top', 'Top 10 companies'], ['firms', 'Registered firms']]);
   koSeg('oC', [['all', 'All channels'], ['df', 'Duty-free shops'], ['ex', 'Excluding duty-free']]);
-  koSeg('oI', [['T1', 'Value'], ['T2', 'Volume'], ['T3', 'Volume, seasonally adj.']]); koSeg('oT', KO_TYPES);
+  koSeg('oI', [['T1', 'Value'], ['T2', 'Volume'], ...(t === 'ki' ? [] : [['T3', 'Volume, seasonally adj.']])]); koSeg('oT', KO_TYPES); // KOSIS has no seasonally adjusted index for game software
   const fs = document.querySelector('#koBarF .seg'); const qt = t === 'ox' || t === 'km' || t === 'kt'; fs.dataset.s = qt ? 'oG' : 'oF'; // quarterly sources keep their own setting
   koSeg(fs.dataset.s, qt ? [['Q', 'Quarterly'], ['Y', 'Annual']] : [['M', 'Monthly'], ['Q', 'Quarterly'], ['Y', 'Annual']]);
   koSeg('oP', [['3Y', '3Y'], ['5Y', '5Y'], ['10Y', '10Y'], ['All', 'All']]);
