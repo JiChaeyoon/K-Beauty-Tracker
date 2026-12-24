@@ -26,6 +26,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}   # the newest version, also when this run had to wait for another one
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -47,7 +49,7 @@ jobs:
           if git diff --cached --quiet; then echo "No change"; exit 0; fi
           git commit -m "Update stock prices"
           for i in 1 2 3 4 5; do   # another update may be saving at the same moment
-            git pull --rebase origin "${GITHUB_REF_NAME}" && git push && exit 0
+            git pull --rebase -X theirs origin "${GITHUB_REF_NAME}" && git push && exit 0
             sleep $((i * 5))
           done
           echo "Could not save the data"; exit 1
