@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TMT &amp; Consumer Tracker</title>
-<script>try{var t=localStorage.getItem('ch_theme');if(t)document.documentElement.dataset.theme=t;document.documentElement.dataset.ind=location.hash==='#kpop'||location.hash==='#kbeauty'?location.hash.slice(1):localStorage.getItem('ch_ind')==='kpop'?'kpop':'kbeauty';}catch(e){}</script>
+<script>try{var t=localStorage.getItem('ch_theme');if(t)document.documentElement.dataset.theme=t;document.documentElement.dataset.ind=location.hash==='#kpop'||location.hash==='#kbeauty'?location.hash.slice(1):'home';}catch(e){}</script>
 <style>
 :root{--bg:#0d1117;--card:#0d1117;--card2:#151b23;--ink:#f0f6fc;--mute:#9198a1;--line:#3d444d;--acc:#86a8e7;--navy:#2c4c8f;--yoy:#d29922;--pos:#3fb950;--neg:#f85149;--tipbg:#010409;--hl:rgba(84,120,198,.2);--pop:#151b23;--track:#262c36;--knob:#656c76;--tab:#5478c6;--errbg:#2a1414;--errline:#5b2620;--warnbg:#2a2112;--warnline:#5a4520;--c1:#0576ff;--c2:#f0883e;--c3:#3fb950;--c4:#975bf1;--c5:#2aa5a9;--c6:#eb3342;--c7:#d29922;--c8:#6e7a88;color-scheme:dark}
 :root[data-theme=light]{--bg:#fff;--card:#fff;--card2:#f6f8fa;--ink:#1f2328;--mute:#59636e;--line:#d1d9e0;--acc:#1f3a6e;--navy:#1f3a6e;--yoy:#9a6700;--pos:#1a7f37;--neg:#d1242f;--tipbg:#1f2328;--hl:rgba(31,58,110,.08);--pop:#fff;--track:#e6eaef;--knob:#818b98;--tab:#1f3a6e;--errbg:#fef3f2;--errline:#fecdca;--warnbg:#fffaeb;--warnline:#fedf89;--c1:#006edb;--c2:#eb670f;--c3:#30a147;--c4:#894ceb;--c5:#179b9b;--c6:#df0c24;--c7:#b88700;--c8:#808fa3;color-scheme:light}
@@ -191,8 +191,33 @@ table,.big,.kch,.kstat,.ishead,svg text,.tip,.stat{font-variant-numeric:tabular-
 /* One site name on a plain bar; under it the industries on a solid bar in the industry's own colour (always in view), then
    the sections. K-Beauty is navy (the values in :root), K-Pop magenta. */
 :root{--bar:#1f3a6e}
-:root[data-ind=kpop]{--bar:#99286e;--navy:#99286e;--tab:#db61a2;--acc:#f08bc0;--hl:rgba(219,97,162,.18)}
-:root[data-theme=light][data-ind=kpop]{--tab:#99286e;--acc:#99286e;--hl:rgba(153,40,110,.08)}
+:root[data-ind=kpop],.ik-kpop{--bar:#99286e;--navy:#99286e;--tab:#db61a2;--acc:#f08bc0;--hl:rgba(219,97,162,.18)}
+:root[data-theme=light][data-ind=kpop],:root[data-theme=light] .ik-kpop{--tab:#99286e;--acc:#99286e;--hl:rgba(153,40,110,.08)}
+:root[data-ind=home]{--bar:#3d444d}:root[data-theme=light][data-ind=home]{--bar:#59636e}.ik-beauty{--bar:#1f3a6e}
+/* Home: one table per industry with every section's update state */
+h1 a{color:inherit;text-decoration:none}
+.hhead{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between;margin:4px 0 14px}
+.hhead h2{font-size:18px;font-weight:600;margin:0 0 3px}
+.hnote{color:var(--mute);font-size:13px;margin:0;max-width:860px}
+.hact{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.hact span{font-size:13px;color:var(--mute)}
+.hcard{padding:0;overflow:hidden}
+.hct{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 18px 9px 14px;background:var(--card2);border-bottom:1px solid var(--line);border-left:4px solid var(--bar)}
+.card .hct h3{margin:0;font-size:15px}
+.hct h3 button,.htab .hs{font:inherit;border:0;background:none;padding:0;cursor:pointer}
+.hct h3 button{color:var(--ink)}.htab .hs{color:var(--acc);font-weight:600}
+.hct h3 button:hover,.htab .hs:hover{text-decoration:underline}
+.hscroll{overflow-x:auto}
+.htab th,.htab td{text-align:left;padding:9px 10px}
+.htab thead th{background:none;color:var(--mute);font-size:12px}
+.htab th:first-child,.htab td:first-child{padding-left:18px}
+.htab td:last-child{text-align:right;padding-right:18px;width:70px}
+.htab tbody tr:last-child td{border-bottom:0}
+.htab td small{font-size:12px;color:var(--mute)}.htab td b{font-weight:600}
+.htab td.hc{white-space:normal;min-width:240px}
+.hst{display:inline-flex;align-items:center;gap:8px}.hst.ok{color:var(--pos)}.hst.fail{color:var(--neg)}.hst.q{color:var(--mute)}
+.htab .link{margin:0 0 0 8px;font-size:13px}.htab td:last-child .link{margin:0}
+.htab th:nth-child(1){width:17%}.htab th:nth-child(2){width:27%}.htab th:nth-child(3){width:11%}
+@media(max-width:700px){.htab td:nth-child(2) small{display:none}.htab td.hc{min-width:180px}}
 .top .wrap{gap:0 20px;padding-top:0;padding-bottom:0;min-height:54px}
 h1{font-size:20px;font-weight:700;margin:0 auto 0 0;white-space:nowrap}
 .htools{display:flex;gap:8px}
@@ -241,11 +266,11 @@ thead th,#isTable th:first-child,#raTable th:first-child,#mfCoTable th{backgroun
 </head>
 <body>
 <header class="top"><div class="wrap">
-  <h1>TMT &amp; Consumer Tracker</h1>
+  <h1><a href="#home">TMT &amp; Consumer Tracker</a></h1>
   <div class="htools"><button class="iconbtn" id="keysBtn" type="button" aria-expanded="false" aria-controls="keysCard">API keys</button><button class="iconbtn" id="themeBtn" type="button">Light</button></div>
 </div></header>
 <div class="indbar"><div class="wrap inds" id="inds" role="group" aria-label="Industry"></div></div>
-<div class="secbar"><div class="wrap">
+<div class="secbar" id="secbar"><div class="wrap">
   <div class="secs" id="secs"><button type="button" data-sec="krx">Stocks</button><button type="button" data-sec="dart">DART</button><button type="button" data-sec="trade">Exports / Imports</button><button type="button" data-sec="search">Google Search</button><button type="button" data-sec="mfds">MFDS</button><button type="button" data-sec="kosis">KOSIS</button></div>
 </div></div>
 
@@ -257,6 +282,13 @@ thead th,#isTable th:first-child,#raTable th:first-child,#mfCoTable th{backgroun
     <div class="kf"><span class="kl">GitHub token</span><span id="tokBox" class="kf"></span></div>
     <span class="knote">Saved in this browser only</span>
     <div class="khelp" id="tokHelp" hidden>The GitHub token lets this page update Google Trends, DART and KOSIS (the DART and KOSIS keys are saved, encrypted, as GitHub secrets) and share loaded customs data with other PCs. <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Create a token</a>: Repository access → Only select repositories → this repository; Permissions → Actions: Read and write, Contents: Read and write, and Secrets: Read and write (for the DART and KOSIS keys). Then paste it above. GitHub shows the token only once; if you lost it, open the token on GitHub and press Regenerate token.</div>
+  </section>
+  <section id="v-home" hidden>
+    <div class="hhead">
+      <div><h2>Data updates</h2><p class="hnote">Update all starts every section at once. DART, Google Search and KOSIS run on GitHub and take a few minutes. Stocks, Exports / Imports and MFDS download in this page one after another, so keep it open until they finish. MFDS reads every report since 2008 (15–20 minutes) and runs last.</p></div>
+      <div class="hact"><span id="hSum"></span><button class="btn go" id="hAll" type="button">Update all</button></div>
+    </div>
+    <div id="hCards"></div>
   </section>
   <nav id="tabs">
     <button data-tab="kp" data-sec="krx" class="on" type="button">Price</button><button data-tab="kf" data-sec="krx" type="button">Performance</button><button data-tab="ks" data-sec="krx" type="button">Snapshot</button>
@@ -642,12 +674,13 @@ const loadedCn = () => [...new Set(Object.keys(cache.s).map(k => k.split('|')[1]
 const ymIdx = ym => +ym.slice(0,4) * 12 + (+ym.slice(5,7) - 1);
 const idxYm = i => `${Math.floor(i/12)}-${String(i%12 + 1).padStart(2,'0')}`;
 function monthRange(a, b){ const out = []; for (let i = ymIdx(a); i <= ymIdx(b); i++) out.push(idxYm(i)); return out; }
-function trimMonths(){
+function dataMonths(C){
   // drop trailing months that have no data yet in any series (customs publishes with a lag)
-  const n = cache.months.length; let last = -1;
-  Object.values(cache.s).forEach(s => { for (let i = n - 1; i > last; i--) if (s[0][i] || s[1][i]){ last = i; break; } });
-  M = cache.months.slice(0, last + 1);
+  const n = C.months.length; let last = -1;
+  Object.values(C.s).forEach(s => { for (let i = n - 1; i > last; i--) if (s[0][i] || s[1][i]){ last = i; break; } });
+  return C.months.slice(0, last + 1);
 }
+function trimMonths(){ M = dataMonths(cache); }
 
 /* ---------- data access ---------- */
 function viewCountries(withRow = true){
@@ -1095,50 +1128,60 @@ function yearChunks(from, to){
 }
 let busy = false;
 // Update rolls the period on to last month, but only when it reached the then-latest month at the last load (a chosen past range stays put)
-function rollTo(to){
+function rollTo(to, C = cache){
   const lastMonth = t => { const d = new Date(t); return d.getFullYear() * 12 + d.getMonth() - 1; };
-  if (!to || !cache.at || cache.to !== to || ymIdx(to) < lastMonth(cache.at)) return to;
+  if (!to || !C.at || C.to !== to || ymIdx(to) < lastMonth(C.at)) return to;
   return idxYm(Math.max(ymIdx(to), lastMonth(Date.now())));
+}
+// What one update of the selection S over from..to has to fetch, given the data C already loaded, and run() to fetch it.
+// Nothing on the screen is touched, so Home can update an industry that is not the one showing.
+function custPlan(key, S, C, from, to){
+  const samePeriod = C.from === from && C.to === to;
+  const added = S.hs.some(h => S.cn.some(c => !C.s[h + '|' + c])), today = new Date(C.at || 0).toDateString() === new Date().toDateString();
+  const keep = samePeriod && added && today ? C.s : {};
+  const pairs = [];
+  S.hs.forEach(h => S.cn.forEach(c => { if (!keep[h + '|' + c]) pairs.push({hs: h, cn: c}); }));
+  const months = monthRange(from, to), idx = Object.fromEntries(months.map((m,i) => [m, i]));
+  const next = {from, to, months, s: {}, names: Object.assign({}, C.names), at: Date.now()};
+  Object.keys(keep).forEach(k => { const [h, c] = k.split('|'); if (S.hs.includes(h) && S.cn.includes(c)) next.s[k] = keep[k]; });
+  const chunks = yearChunks(from, to), tasks = [];
+  pairs.forEach(p => chunks.forEach(([s, e]) => tasks.push({...p, s, e})));
+  const run = async prog => {
+    const acc = {}, failed = new Set(), errors = [];
+    let i = 0, done = 0;
+    const worker = async () => {
+      while (i < tasks.length){
+        const t = tasks[i++], k = t.hs + '|' + t.cn;
+        try {
+          const rows = await fetchOne(key, t);
+          const a = acc[k] || (acc[k] = [months.map(() => 0), months.map(() => 0)]);
+          rows.forEach(r => { const j = idx[r.ym]; if (j === undefined) return; a[0][j] += r.exp / 1000; a[1][j] += r.imp / 1000; if (r.name && (!r.hsCd || r.hsCd === t.hs) && !next.names[t.hs]) next.names[t.hs] = r.name; });
+        } catch(err){ failed.add(k); errors.push({t, err}); }
+        done++; prog(done, tasks.length);
+      }
+    };
+    await Promise.all(Array.from({length: Math.min(CONCURRENCY, tasks.length)}, worker));
+    Object.keys(acc).forEach(k => { if (!failed.has(k)) next.s[k] = acc[k].map(a => a.map(v => Math.round(v * 1000) / 1000)); });
+    if (samePeriod) failed.forEach(k => { if (C.s[k]) next.s[k] = C.s[k]; }); // keep old data when a refresh fails
+    return {next, failed, errors};
+  };
+  return {tasks, pairs, run};
 }
 // The Update button. Everything selected is fetched again, up to last month; if the rest was already fetched today, only products or countries added since are fetched.
 async function load(){
   if (busy) return;
+  if (hBusy('trade:' + ind.id)) return toast('Already updating from Home');
   hsSugg.hidden = true; cnSugg.hidden = true; showAlert(null);
   const key = getKey(), from = $('pFrom').value, to = rollTo($('pTo').value), rolled = to !== $('pTo').value;
   if (!key){ keyEditView(); return showAlert('err', 'Enter your data.go.kr API key first (API keys panel).'); }
   if (!sel.hs.length || !sel.cn.length) return showAlert('err', 'Pick at least one product and one country.');
   if (!from || !to || ymIdx(from) > ymIdx(to)) return showAlert('err', 'Check the period — the start must be before the end.');
   if (!rolled) store.set(K('ch2_period'), JSON.stringify({from, to}));
-  const samePeriod = cache.from === from && cache.to === to;
-  const added = sel.hs.some(h => sel.cn.some(c => !cache.s[h + '|' + c])), today = new Date(cache.at || 0).toDateString() === new Date().toDateString();
-  const keep = samePeriod && added && today ? cache.s : {};
-  const pairs = [];
-  sel.hs.forEach(h => sel.cn.forEach(c => { if (!keep[h + '|' + c]) pairs.push({hs: h, cn: c}); }));
-  const months = monthRange(from, to), idx = Object.fromEntries(months.map((m,i) => [m, i]));
-  const next = {from, to, months, s: {}, names: Object.assign({}, cache.names), at: Date.now()};
-  Object.keys(keep).forEach(k => { const [h, c] = k.split('|'); if (sel.hs.includes(h) && sel.cn.includes(c)) next.s[k] = keep[k]; });
-  const chunks = yearChunks(from, to), tasks = [];
-  pairs.forEach(p => chunks.forEach(([s, e]) => tasks.push({...p, s, e})));
+  const plan = custPlan(key, sel, cache, from, to), tasks = plan.tasks, pairs = plan.pairs;
   if (tasks.length > 1500 && !confirm(`This needs ${tasks.length} API calls (daily limit is 10,000). Continue?`)) return;
   busy = true; $('tradeUpd').disabled = true; $('tradeUpd').textContent = 'Updating…';
   const p = $('prog'), bar = p.firstElementChild; p.hidden = !tasks.length; bar.style.width = '0';
-  const acc = {}, failed = new Set(), errors = [];
-  let i = 0, done = 0;
-  const worker = async () => {
-    while (i < tasks.length){
-      const t = tasks[i++], k = t.hs + '|' + t.cn;
-      try {
-        const rows = await fetchOne(key, t);
-        const a = acc[k] || (acc[k] = [months.map(() => 0), months.map(() => 0)]);
-        rows.forEach(r => { const j = idx[r.ym]; if (j === undefined) return; a[0][j] += r.exp / 1000; a[1][j] += r.imp / 1000; if (r.name && (!r.hsCd || r.hsCd === t.hs) && !next.names[t.hs]) next.names[t.hs] = r.name; });
-      } catch(err){ failed.add(k); errors.push({t, err}); }
-      done++; bar.style.width = (done / tasks.length * 100).toFixed(1) + '%';
-      $('qStat').textContent = `Loading ${done} / ${tasks.length}`;
-    }
-  };
-  await Promise.all(Array.from({length: Math.min(CONCURRENCY, tasks.length)}, worker));
-  Object.keys(acc).forEach(k => { if (!failed.has(k)) next.s[k] = acc[k].map(a => a.map(v => Math.round(v * 1000) / 1000)); });
-  if (samePeriod) failed.forEach(k => { if (cache.s[k]) next.s[k] = cache.s[k]; }); // keep old data when a refresh fails
+  const {next, failed, errors} = await plan.run((done, n) => { bar.style.width = (done / n * 100).toFixed(1) + '%'; $('qStat').textContent = `Loading ${done} / ${n}`; });
   const finish = () => { busy = false; $('tradeUpd').disabled = false; $('tradeUpd').textContent = 'Update'; p.hidden = true; };
   if (rolled && failed.size){ finish(); footer(); return reportErrors(errors); } // a longer period needs every series, so keep the old data as it was
   if (rolled){ $('pTo').value = to; store.set(K('ch2_period'), JSON.stringify({from, to})); }
@@ -1375,11 +1418,14 @@ function updView(){
   $('gtUpdBtn').onclick = updStart;
 }
 const authMsg = r => r.status === 401 || r.status === 403 || r.status === 404 ? 'Token rejected: it needs Actions read and write on this repository.' : `GitHub error ${r.status}.`;
-async function latestRun(){
-  const r = await ghFetch('/actions/workflows/trends.yml/runs?per_page=1');
+// the newest runs of one workflow; a run's title ends with its industry in brackets (older runs have none: K-Beauty)
+async function wfRuns(file){
+  const r = await ghFetch(`/actions/workflows/${file}/runs?per_page=10`);
   if (!r.ok) throw Object.assign(new Error(authMsg(r)), {auth: true});
-  return (await r.json()).workflow_runs[0] || null;
+  return (await r.json()).workflow_runs || [];
 }
+const runInd = run => (/\((\w+)\)\s*$/.exec(run.display_title || '') || [])[1] || 'beauty';
+const latestRun = async () => (await wfRuns('trends.yml')).find(r => runInd(r) === ind.id) || null;
 async function updStart(){
   if (!ghTok()) return tokOpen();
   upd.msg = ''; $('gtUpdBtn').disabled = true;
@@ -1398,8 +1444,10 @@ async function updStart(){
 }
 async function updPoll(){
   clearTimeout(upd.timer);
+  const at0 = ind;
   try {
     const r = await ghFetch(`/actions/runs/${upd.run.id}`);
+    if (ind !== at0) return; // switched industry meanwhile
     if (!r.ok) throw new Error(authMsg(r));
     const run = await r.json(); upd.run = run;
     if (run.status !== 'completed'){ updView(); upd.timer = setTimeout(updPoll, 8000); return; }
@@ -1411,7 +1459,7 @@ async function updPoll(){
       if (f.ok){ const j = await f.json(); if (ind === at){ GT.json = j; GT.err = ''; gtBuild(); render(); } }
       upd.msg = ''; toast('Google Trends updated');
     } else upd.msg = `Update failed (Google may have refused the requests). <a href="${esc(run.html_url)}" target="_blank" rel="noopener" style="color:var(--acc)">Details</a>`;
-  } catch(e){ upd.state = 'idle'; upd.msg = esc(e.message); }
+  } catch(e){ if (ind !== at0) return; upd.state = 'idle'; upd.msg = esc(e.message); }
   updView();
 }
 async function updResume(){ // a run started earlier (maybe from another page) is still going
@@ -1524,11 +1572,7 @@ function dupdView(){
   el.innerHTML = (dupd.msg ? `<span style="color:var(--yoy)">${dupd.msg}</span>` : '') + '<button class="btn go" id="isUpdBtn" type="button" style="height:32px;padding:0 18px">Update</button>';
   $('isUpdBtn').onclick = dupdStart;
 }
-async function dLatestRun(){
-  const r = await ghFetch('/actions/workflows/dart.yml/runs?per_page=1');
-  if (!r.ok) throw Object.assign(new Error(authMsg(r)), {auth: true});
-  return (await r.json()).workflow_runs[0] || null;
-}
+const dLatestRun = async () => (await wfRuns('dart.yml')).find(r => runInd(r) === ind.id) || null;
 async function dupdStart(){
   if (!ghTok()) return tokOpen();
   dupd.msg = ''; $('isUpdBtn').disabled = true;
@@ -1548,8 +1592,10 @@ async function dupdStart(){
 }
 async function dupdPoll(){
   clearTimeout(dupd.timer);
+  const at0 = ind;
   try {
     const r = await ghFetch(`/actions/runs/${dupd.run.id}`);
+    if (ind !== at0) return; // switched industry meanwhile
     if (!r.ok) throw new Error(authMsg(r));
     const run = await r.json(); dupd.run = run;
     if (run.status !== 'completed'){ dupdView(); dupd.timer = setTimeout(dupdPoll, 20000); return; }
@@ -1562,7 +1608,7 @@ async function dupdPoll(){
       FULL.data = null; if (st.isV === 'F') fullLoad(true);
       dupd.msg = ''; toast('DART data updated');
     } else dupd.msg = `Update failed (check the DART key under API keys). <a href="${esc(run.html_url)}" target="_blank" rel="noopener" style="color:var(--acc)">Details</a>`;
-  } catch(e){ dupd.state = 'idle'; dupd.msg = esc(e.message); }
+  } catch(e){ if (ind !== at0) return; dupd.state = 'idle'; dupd.msg = esc(e.message); }
   dupdView();
 }
 async function dupdResume(){ // a run started earlier (maybe from another page) is still going
@@ -1584,31 +1630,34 @@ function shareView(){
   else if (share.state === 'err') h = `<span style="color:var(--yoy)">${share.msg}</span><button class="link" id="qShareRetry" type="button">Retry</button>`;
   el.innerHTML = h;
   if ($('qShareTok')) $('qShareTok').onclick = tokOpen;
-  if ($('qShareRetry')) $('qShareRetry').onclick = shareSave;
+  if ($('qShareRetry')) $('qShareRetry').onclick = () => shareSave();
 }
 const b64 = str => { const b = new TextEncoder().encode(str); let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); };
-async function shareSave(){
-  if (!cache.at) return;
-  if (!ghTok()){ share.state = 'off'; return shareView(); }
-  const at = ind, path = ind.dir + 'customs.json', done = state => { if (ind === at){ share.state = state; shareView(); } };
-  share.state = 'saving'; shareView();
-  const body = JSON.stringify({v: 1, sel: {hs: sel.hs.slice(), cn: sel.cn.slice()}, cache});
+// save one file in the repository for other PCs; '' when saved, otherwise why not
+async function ghPut(path, text, message){
   try {
-    for (let k = 0; k < 3; k++){
+    for (let k = 0; k < 5; k++){
+      if (k) await new Promise(res => setTimeout(res, 1500 * k));
       const g = await ghFetch(`/contents/${path}?ref=main`);
       if (g.status !== 200 && g.status !== 404) throw g;
       const sha = g.status === 200 ? (await g.json()).sha : undefined;
-      const r = await ghFetch(`/contents/${path}`, {method: 'PUT', headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({message: `Save ${ind.name} customs data (${M[0] || cache.from} – ${M[M.length-1] || cache.to})`, content: b64(body), branch: 'main', ...(sha ? {sha} : {})})});
-      if (r.ok) return done('ok');
-      if (r.status !== 409 && r.status !== 422) throw r; // 409/422: someone saved at the same time, try again
+      const r = await ghFetch(`/contents/${path}`, {method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({message, content: b64(text), branch: 'main', ...(sha ? {sha} : {})})});
+      if (r.ok) return '';
+      if (r.status !== 409 && r.status !== 422) throw r; // 409/422: something else was saved at the same time, try again
     }
-    throw new Error('Could not save — try again.');
+    return 'Not shared: GitHub was busy, try again';
   } catch(e){
-    share.msg = e instanceof Response ? (e.status === 401 || e.status === 403 || e.status === 404 ? 'Not shared: the token needs Contents: Read and write' : `Not shared (GitHub error ${e.status})`)
-      : esc(e.message === 'Failed to fetch' ? 'Not shared: could not reach GitHub' : e.message);
-    done('err');
+    return e instanceof Response ? (e.status === 401 || e.status === 403 || e.status === 404 ? 'Not shared: the token needs Contents: Read and write' : `Not shared (GitHub error ${e.status})`) : 'Not shared: could not reach GitHub';
   }
+}
+async function shareSave(I = ind, S = sel, C = cache){ // -> 'ok' | 'off' (no token) | 'err' | '' (nothing to save)
+  if (!C.at) return '';
+  const done = state => { if (ind === I){ share.state = state; shareView(); } return state; };
+  if (!ghTok()) return done('off');
+  done('saving');
+  const ms = dataMonths(C), msg = await ghPut(I.dir + 'customs.json', JSON.stringify({v: 1, sel: {hs: S.hs.slice(), cn: S.cn.slice()}, cache: C}), `Save ${I.name} customs data (${ms[0] || C.from} – ${ms[ms.length-1] || C.to})`);
+  if (msg && ind === I) share.msg = esc(msg);
+  return done(msg ? 'err' : 'ok');
 }
 async function shareLoad(){
   const at = ind; let d;
@@ -2053,28 +2102,34 @@ async function kxGet(kind, params){
 const kxNum = v => { const n = parseFloat(String(v ?? '').replace(/,/g, '')); return isFinite(n) ? n : null; };
 const kxNext = d => { if (!d) return KX_START; const t = new Date(Date.UTC(+d.slice(0,4), +d.slice(4,6) - 1, +d.slice(6,8) + 1)); return t.toISOString().slice(0,10).replace(/-/g, ''); };
 function kxMerge(old, add){ const m = new Map((old || []).map(r => [r[0], r])); add.forEach(r => m.set(r[0], r)); return [...m.values()].sort((a, b) => a[0] < b[0] ? -1 : 1); }
-async function kxUpdate(){
-  if (kx.busy) return;
-  if (!getKey()){ toast('Add your data.go.kr key first'); return keyEditView(); }
-  kx.busy = true; kx.err = ''; kx.done = 0; kx.total = KX_COS.length + KX_IDX.length; render();
-  const jobs = [...KX_COS.map(c => async () => {
-      const rows = await kxGet('s', {likeSrtnCd: c.code, beginBasDt: kxNext(kxLast(KX.s[c.code]))});
+// downloads what is new for the companies `cos` and the indices into D (same shape as KX); returns the errors
+async function kxFetch(D, cos, step){
+  const jobs = [...cos.map(c => async () => {
+      const rows = await kxGet('s', {likeSrtnCd: c.code, beginBasDt: kxNext(kxLast(D.s[c.code]))});
       const add = rows.filter(r => String(r.srtnCd || '').endsWith(c.code) && /^\d{8}$/.test(r.basDt))
         .map(r => [r.basDt, kxNum(r.mkp), kxNum(r.hipr), kxNum(r.lopr), kxNum(r.clpr), kxNum(r.trqu), kxNum(r.trPrc), kxNum(r.mrktTotAmt), kxNum(r.lstgStCnt)])
         .filter(r => r[4]);
-      if (add.length) KX.s[c.code] = kxMerge(KX.s[c.code], add);
+      if (add.length) D.s[c.code] = kxMerge(D.s[c.code], add);
     }), ...KX_IDX.map(x => async () => {
-      const rows = await kxGet('i', {idxNm: x.nm, beginBasDt: kxNext(kxLast(KX.i[x.k]))});
+      const rows = await kxGet('i', {idxNm: x.nm, beginBasDt: kxNext(kxLast(D.i[x.k]))});
       const add = rows.filter(r => r.idxNm === x.nm && /^\d{8}$/.test(r.basDt)).map(r => [r.basDt, kxNum(r.mkp), kxNum(r.hipr), kxNum(r.lopr), kxNum(r.clpr)]).filter(r => r[4]);
-      if (add.length) KX.i[x.k] = kxMerge(KX.i[x.k], add);
+      if (add.length) D.i[x.k] = kxMerge(D.i[x.k], add);
     })];
   const errs = [];
   for (const job of jobs){ // one at a time: few calls, and data.go.kr dislikes bursts
     try { await job(); } catch(e){ errs.push(e); if (e.kind === 'network' || e.kind === 'limit') break; }
-    kx.done++; kxProgress();
+    step();
   }
+  return errs;
+}
+async function kxUpdate(){
+  if (kx.busy) return;
+  if (hBusy('krx:' + ind.id)) return toast('Already updating from Home');
+  if (!getKey()){ toast('Add your data.go.kr key first'); return keyEditView(); }
+  kx.busy = true; kx.err = ''; kx.done = 0; kx.total = KX_COS.length + KX_IDX.length; render();
+  const errs = await kxFetch(KX, KX_COS, () => { kx.done++; kxProgress(); });
   kx.busy = false;
-  if (errs.length < jobs.length){ KX.at = Date.now(); kxSave(); kx.sig = ''; }
+  if (errs.length < kx.total){ KX.at = Date.now(); kxSave(); kx.sig = ''; }
   if (errs.length){
     const e = errs[0];
     kx.err = e.kind === 'network' ? 'Could not reach data.go.kr from this page. Check the internet connection and try again.'
@@ -2083,27 +2138,15 @@ async function kxUpdate(){
       : `Some data could not be loaded (${esc(e.message)}).`;
   } else toast('Stock data updated');
   render();
-  if (errs.length < jobs.length) kxShareSave();
+  if (errs.length < kx.total) kxShareSave();
 }
 function kxProgress(){ const p = $('kxProg'); p.hidden = !kx.busy; p.firstElementChild.style.width = (kx.total ? kx.done / kx.total * 100 : 0) + '%'; }
-async function kxShareSave(){
-  if (!ghTok()){ kx.share = 'off'; return kxHead(); }
-  const at = ind, path = ind.dir + 'krx.json', body = JSON.stringify(KX), last = KX_COS.map(c => kxLast(KX.s[c.code])).sort().pop() || '00000000', done = msg => { if (ind === at){ kx.share = msg; kxHead(); } };
-  kx.share = 'saving'; kxHead();
-  try {
-    for (let k = 0; k < 3; k++){
-      const g = await ghFetch(`/contents/${path}?ref=main`);
-      if (g.status !== 200 && g.status !== 404) throw g;
-      const sha = g.status === 200 ? (await g.json()).sha : undefined;
-      const r = await ghFetch(`/contents/${path}`, {method: 'PUT', headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({message: `Save ${at.name} stock data (to ${kxDate(last)})`, content: b64(body), branch: 'main', ...(sha ? {sha} : {})})});
-      if (r.ok) return done('ok');
-      if (r.status !== 409 && r.status !== 422) throw r;
-    }
-    throw new Error('Could not save — try again.');
-  } catch(e){
-    done(e instanceof Response ? (e.status === 401 || e.status === 403 || e.status === 404 ? 'Not shared: the token needs Contents: Read and write' : `Not shared (GitHub error ${e.status})`) : 'Not shared: could not reach GitHub');
-  }
+async function kxShareSave(I = ind, D = KX){ // -> 'ok' | 'off' (no token) | why it was not saved
+  const set = m => { if (ind === I){ kx.share = m; kxHead(); } return m; };
+  if (!ghTok()) return set('off');
+  set('saving');
+  const last = I.cos.map(c => kxLast(D.s[c.code])).sort().pop() || '00000000';
+  return set(await ghPut(I.dir + 'krx.json', JSON.stringify(D), `Save ${I.name} stock data (to ${kxDate(last)})`) || 'ok');
 }
 async function kxShareLoad(){
   const at = ind;
@@ -2156,7 +2199,7 @@ function kxHead(){
   $('kxUpd').innerHTML = kx.busy ? `<button class="btn sm" type="button" disabled>Updating… ${kx.done}/${kx.total}</button>` : '<button class="btn go" id="kxUpdBtn" type="button" style="height:32px;padding:0 18px">Update</button>';
   if ($('kxUpdBtn')) $('kxUpdBtn').onclick = kxUpdate;
   if ($('kxTok')) $('kxTok').onclick = tokOpen;
-  if ($('kxRetry')) $('kxRetry').onclick = kxShareSave;
+  if ($('kxRetry')) $('kxRetry').onclick = () => kxShareSave();
   const a = $('kxAlert'); a.hidden = !kx.err; if (kx.err){ a.className = 'alert err'; a.innerHTML = kx.err; }
   kxProgress();
 }
@@ -2430,8 +2473,9 @@ async function mfPages(kind, from, to, first){
   await Promise.all(Array.from({length: Math.min(4, out.length)}, work));
   return out.flat();
 }
-async function mfUpdate(){
+async function mfUpdate(fromHome){
   if (mf.busy) return;
+  if (fromHome !== true && hBusy('mfds:beauty')) return toast('Already updating from Home');
   if (!getKey()){ toast('Add your data.go.kr key first'); return keyEditView(); }
   mf.busy = true; mf.err = ''; mf.done = 0; mf.total = 2; mf.what = 'firms'; render();
   const errs = [];
@@ -2518,7 +2562,7 @@ function mfHead(){
   $('mfStat').innerHTML = any ? `<span>Last updated ${kstUtc(MF.at)}</span>${ld ? `<span>Reports to <b>${kxDate(ld)}</b></span>` : ''}${MF.f && st.tab === 'mn' ? `<span>${mfFmt(MF.f.n)} firms registered</span>` : ''}<span>${sh}</span>`
     : '<span>No MFDS data yet. Press Update to load it (every report since 2008 is read, which takes 15–20 minutes).</span>';
   $('mfUpd').innerHTML = mf.busy ? `<span class="stat">Takes 15–20 min; keep this tab open</span> <button class="btn sm" type="button" disabled>Updating ${mf.what}… ${mf.done}/${mf.total}</button>` : '<button class="btn go" id="mfUpdBtn" type="button" style="height:32px;padding:0 18px">Update</button>';
-  if ($('mfUpdBtn')) $('mfUpdBtn').onclick = mfUpdate;
+  if ($('mfUpdBtn')) $('mfUpdBtn').onclick = () => mfUpdate();
   if ($('mfTok')) $('mfTok').onclick = tokOpen;
   if ($('mfRetry')) $('mfRetry').onclick = mfShareSave;
   const a = $('mfAlert'); a.hidden = !mf.err; if (a.hidden === false){ a.className = 'alert err'; a.innerHTML = mf.err; }
@@ -2884,15 +2928,18 @@ $('keysBtn').onclick = () => keysShow($('keysCard').hidden);
 function qOpen(on){ $('qCard').classList.toggle('open', on); $('qEdit').textContent = on ? 'Done' : 'Edit products, countries, period'; $('qEdit').setAttribute('aria-expanded', on); }
 $('qEdit').onclick = () => qOpen(!$('qCard').classList.contains('open'));
 function applyTheme(){ $('themeBtn').textContent = document.documentElement.dataset.theme === 'light' ? 'Dark' : 'Light'; }
-$('themeBtn').onclick = () => { const r = document.documentElement; r.dataset.theme = r.dataset.theme === 'light' ? 'dark' : 'light'; store.set('ch_theme', r.dataset.theme); applyTheme(); Object.keys(charts).forEach(drawChart); if (KX_TABS.includes(st.tab)) renderKx(); };
+$('themeBtn').onclick = () => { const r = document.documentElement; r.dataset.theme = r.dataset.theme === 'light' ? 'dark' : 'light'; store.set('ch_theme', r.dataset.theme); applyTheme(); Object.keys(charts).forEach(drawChart); if (!home && KX_TABS.includes(st.tab)) renderKx(); };
 const secOf = t => ['gt','sx'].includes(t) ? 'search' : DTABS.includes(t) ? 'dart' : KX_TABS.includes(t) ? 'krx' : MF_TABS.includes(t) ? 'mfds' : KO_TABS.includes(t) ? 'kosis' : 'trade';
 $('tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; st.tab = b.dataset.tab; st['last_' + secOf(st.tab)] = st.tab; saveView(); render(); };
+const secTab = sec => st['last_' + sec] || (sec === 'search' ? 'gt' : sec === 'dart' ? 'is' : sec === 'krx' ? 'kp' : sec === 'mfds' ? 'mn' : sec === 'kosis' ? 'oo' : 'trend');
 $('secs').onclick = e => { const b = e.target.closest('button'); if (!b) return; const sec = b.dataset.sec; if (secOf(st.tab) === sec) return;
-  st.tab = st['last_' + sec] || (sec === 'search' ? 'gt' : sec === 'dart' ? 'is' : sec === 'krx' ? 'kp' : sec === 'mfds' ? 'mn' : sec === 'kosis' ? 'oo' : 'trend'); saveView(); render(); };
+  st.tab = secTab(sec); saveView(); render(); };
 function render(){
   const sec = secOf(st.tab);
-  $('inds').innerHTML = segHtml(IND.map(x => [x.id, x.name]), ind.id);
-  document.title = `${ind.name} – TMT & Consumer Tracker`; document.documentElement.dataset.ind = ind.hash;
+  $('inds').innerHTML = segHtml([['home', 'Home'], ...IND.map(x => [x.id, x.name])], home ? 'home' : ind.id);
+  document.title = home ? 'TMT & Consumer Tracker' : `${ind.name} – TMT & Consumer Tracker`; document.documentElement.dataset.ind = home ? 'home' : ind.hash;
+  $('secbar').hidden = $('tabs').hidden = home; $('v-home').hidden = !home;
+  if (home){ ['trend','compare','data','gt','sx','is','kx','mf','ko'].forEach(t => $('v-' + t).hidden = true); $('qCard').hidden = true; return homeView(); }
   document.querySelectorAll('#secs button').forEach(b => { b.classList.toggle('on', b.dataset.sec === sec); b.hidden = !ind.secs.includes(b.dataset.sec); });
   document.querySelectorAll('#tabs button').forEach(b => { b.classList.toggle('on', b.dataset.tab === st.tab); b.hidden = b.dataset.sec !== sec; });
   ['trend','compare','data','gt','sx'].forEach(t => $('v-' + t).hidden = t !== st.tab); $('v-is').hidden = !DTABS.includes(st.tab); $('v-kx').hidden = !KX_TABS.includes(st.tab); $('v-mf').hidden = !MF_TABS.includes(st.tab); $('v-ko').hidden = !KO_TABS.includes(st.tab);
@@ -2910,6 +2957,209 @@ function render(){
   requestAnimationFrame(() => Object.keys(charts).forEach(drawChart));
 }
 
+/* ---------- Home: every section's update state, and Update all ---------- */
+// One row per section of each industry. Sections that download in this page ('br': data.go.kr, with the key saved in this
+// browser) run one after another; sections that run on GitHub ('gh') all start at once. Each row shows its own result as soon as it has one.
+let home = !hashInd();
+const H_SECS = [['krx','Stocks','br'],['dart','DART','gh'],['trade','Exports / Imports','br'],['search','Google Search','gh'],['mfds','MFDS','br'],['kosis','KOSIS','gh']];
+const H_EST = {dart: 'about 5 min', search: '1–4 min', kosis: '2–5 min'};
+const H_NEED = {key: 'the data.go.kr API key is missing', tok: 'the GitHub token is missing', kosis: 'the KOSIS API key is missing'};
+const H_POLL = window.H_POLL_T || 10000; // ms between looks at a GitHub run
+const hRows = IND.flatMap(I => H_SECS.filter(s => I.secs.includes(s[0])).map(s => ({key: s[0] + ':' + I.id, sec: s[0], name: s[1], kind: s[2], I})));
+const HJ = {};                               // key -> {s: 'q' queued | 'run' | 'ok' | 'fail', msg, note, url, need}
+const HM = store.json('home_meta', {});      // key -> {at, to}: the newest state seen of each section
+const HF = store.json('home_fail', {});      // key -> the last failure, kept until the section updates
+const HQ = [], HB = {total: 0, done: 0};     // waiting in-page jobs; counts of the current batch
+Object.keys(HF).forEach(k => { HJ[k] = {s: 'fail', ...HF[k]}; });
+const hBusy = k => !!HJ[k] && (HJ[k].s === 'q' || HJ[k].s === 'run');
+const sleep = ms => new Promise(res => setTimeout(res, ms));
+const KI = (I, k) => I.id === 'beauty' ? k : `${k}_${I.id}`; // K() for any industry
+const hGet = async path => { try { const r = await fetch(path, {cache: 'no-cache'}); return r.ok ? await r.json() : null; } catch(e){ return null; } };
+const hFile = r => r.sec === 'mfds' ? MF_PATH : r.sec === 'kosis' ? KO_PATH : r.I.dir + {krx: 'krx', trade: 'customs', search: 'trends', dart: 'dart'}[r.sec] + '.json';
+const hAt = {krx: d => d.at, trade: d => d.at, mfds: d => d.at, dart: d => d.updated, kosis: d => d.updated, search: d => d.updated && d.updated.replace(' UTC', 'Z').replace(' ', 'T')};
+const hTo = {
+  krx: (d, I) => { const l = I.cos.map(c => kxLast((d.s || {})[c.code])).sort().pop(); return l ? kxDate(l) : ''; },
+  trade: d => dataMonths(d).pop() || '',
+  search: d => (d.panels || []).map(p => p.asof || '').sort().pop() || '',
+  dart: d => { const q = (d.companies || []).flatMap(c => Object.keys(c.periods || {})).filter(p => /^\d{4}Q\d$/.test(p)).sort().pop(); return q ? isLab(q) : ''; },
+  mfds: d => d.r && d.r.last ? kxDate(d.r.last) : '',
+  kosis: d => { const m = Object.keys(d.online || {}).pop(); return m ? koYm(m) : ''; }};
+function hNote(r, d){ // remember d's time and "data to" when it is newer than what was seen
+  try {
+    const at = +new Date(hAt[r.sec](d)) || 0;
+    if (!at || (HM[r.key] && at < HM[r.key].at)) return false;
+    HM[r.key] = {at, to: hTo[r.sec](d, r.I)}; return true;
+  } catch(e){ return false; }
+}
+async function homeScan(){
+  hRows.forEach(r => { // what this browser has, then the files other PCs saved
+    if (r.sec === 'krx') hNote(r, r.I === ind ? KX : store.json(KI(r.I, 'kx_cache'), null));
+    if (r.sec === 'trade') hNote(r, r.I === ind ? cache : store.json(KI(r.I, 'ch2_cache'), null));
+    if (r.sec === 'mfds') hNote(r, MF);
+  });
+  homeView();
+  await Promise.all(hRows.map(async r => { const d = await hGet(hFile(r)); if (hNote(r, r.sec === 'trade' ? d && d.cache : d)) homeRowView(r); }));
+  store.set('home_meta', JSON.stringify(HM));
+}
+function hCell(id, html){ const el = $(id); if (el && el._h !== html){ el._h = html; el.innerHTML = html; } } // untouched when nothing changed, so a click is never lost
+function homeRowView(r){
+  const j = HJ[r.key] || {}, m = HM[r.key], k = r.key.replace(':', '-');
+  const a = j.url ? `<a class="link" href="${esc(j.url)}" target="_blank" rel="noopener">${j.s === 'run' ? 'Progress' : 'Details'} ↗</a>` : '';
+  hCell('hu-' + k, m ? kstUtc(m.at) : '<span class="hst q">Not loaded yet</span>');
+  hCell('ht-' + k, m && m.to ? `<b>${esc(m.to)}</b>` : '–');
+  hCell('hs-' + k, j.s === 'q' ? '<span class="hst q">Queued</span>'
+    : j.s === 'run' ? `<span class="hst"><span class="spin"></span>${esc(j.msg || 'Updating…')}</span>${a}`
+    : j.s === 'ok' ? '<span class="hst ok">✓ Updated</span>' + (j.note ? ` <small>${esc(j.note)}</small>` : '')
+    : j.s === 'fail' ? `<span class="hst fail">${j.need ? 'Not updated' : 'Failed'}: ${esc(j.msg)}</span>${a}` + (j.need ? `<button class="link" type="button" data-need="${j.need}">Add it</button>` : '') : '');
+  hCell('ha-' + k, hBusy(r.key) ? '' : `<button class="link" type="button" data-run="${r.key}">${j.s === 'fail' ? 'Retry' : 'Update'}</button>`);
+}
+function homeView(){
+  if (!home) return;
+  if (!$('hCards').firstChild) $('hCards').innerHTML = IND.map(I => `<section class="card hcard ik-${I.id}"><div class="hct"><h3><button type="button" data-go="${I.id}">${esc(I.name)}</button></h3><button class="btn sm" type="button" data-all="${I.id}">Update ${esc(I.name)}</button></div>`
+    + '<div class="hscroll"><table class="htab"><thead><tr><th>Section</th><th>Last updated</th><th>Data to</th><th>Status</th><th></th></tr></thead><tbody>'
+    + hRows.filter(r => r.I === I).map(r => { const k = r.key.replace(':', '-'); return `<tr><td><button class="hs" type="button" data-go="${I.id}" data-sec="${r.sec}">${r.name}</button></td><td id="hu-${k}"></td><td id="ht-${k}"></td><td class="hc" id="hs-${k}"></td><td id="ha-${k}"></td></tr>`; }).join('')
+    + '</tbody></table></div></section>').join('');
+  hRows.forEach(homeRowView);
+  const n = hRows.filter(r => hBusy(r.key)).length, bad = hRows.filter(r => HJ[r.key] && HJ[r.key].s === 'fail').length;
+  $('hAll').disabled = n > 0; $('hAll').textContent = n ? `Updating… ${HB.done} / ${HB.total}` : 'Update all';
+  $('hSum').textContent = n || !HB.total ? '' : bad ? `Finished: ${bad} of ${hRows.length} sections need another try` : 'All sections are up to date';
+  IND.forEach(I => { document.querySelector(`[data-all="${I.id}"]`).disabled = hRows.filter(r => r.I === I).every(r => hBusy(r.key)); });
+}
+function hDone(r, s, o){
+  HJ[r.key] = {s, ...o}; HB.done++;
+  if (s === 'fail') HF[r.key] = o; else delete HF[r.key];
+  store.set('home_fail', JSON.stringify(HF)); store.set('home_meta', JSON.stringify(HM));
+  homeView();
+}
+async function hStart(r){
+  const j = HJ[r.key] = {s: 'run', msg: 'Starting…'}; homeView();
+  const say = (msg, url) => { j.msg = msg; if (url) j.url = url; homeRowView(r); };
+  try { hDone(r, 'ok', {note: await H_JOB[r.sec](r, say) || ''}); }
+  catch(e){ hDone(r, 'fail', {msg: e.message === 'Failed to fetch' ? 'could not reach GitHub from this network' : e.message, ...(e.url ? {url: e.url} : {})}); }
+}
+async function hPump(){ if (HQ.on) return; HQ.on = true; while (HQ.length) await hStart(HQ.shift()); HQ.on = false; }
+function homeRun(keys){
+  const rows = hRows.filter(r => keys.includes(r.key) && !hBusy(r.key)); if (!rows.length) return;
+  if (!hRows.some(r => hBusy(r.key))) HB.total = HB.done = 0;
+  HB.total += rows.length;
+  let need = '';
+  rows.forEach(r => {
+    const miss = r.kind === 'br' ? (getKey() ? '' : 'key') : !ghTok() ? 'tok' : r.sec === 'kosis' && !store.get('kosis_key') ? 'kosis' : '';
+    if (miss){ need = need || miss; return hDone(r, 'fail', {msg: H_NEED[miss], need: miss}); }
+    HJ[r.key] = {s: 'q'};
+    if (r.kind === 'gh') hStart(r); else HQ.push(r);
+  });
+  const ord = r => ['krx','trade','mfds'].indexOf(r.sec) * 10 + IND.indexOf(r.I); // the long MFDS download last
+  HQ.sort((a, b) => ord(a) - ord(b));
+  homeView(); hPump();
+  if (need) hNeed(need);
+}
+function hNeed(n){ if (n === 'key') keyEditView(); else if (n === 'tok') tokOpen(); else { OKEY.edit = true; keyBox(OKEY); keysShow(true); $('okeyBox').querySelector('input').focus(); } }
+const hWhy = e => e.kind === 'network' ? 'could not reach data.go.kr from this page' : e.kind === 'limit' ? 'the daily call limit of this key is used up, try again tomorrow'
+  : e.kind === 'auth' || e.kind === 'key' || /SERVICE_KEY|UNREGISTERED|Unauthorized|Forbidden/i.test(e.message) ? `the key was refused (${e.message}); check that this API is approved for the key on data.go.kr` : e.message;
+const hShared = s => s === 'ok' || !s ? '' : s === 'off' ? 'Not shared with other PCs (no GitHub token)' : s === 'err' ? 'Not shared with other PCs' : s;
+// a section that runs on GitHub: start the workflow (or follow a run that is already going), wait, then read the new file
+async function hWorkflow(r, say, file, inputs, prep){
+  const mine = x => !inputs || runInd(x) === inputs.industry;
+  const before = await wfRuns(file);
+  let run = before.find(x => mine(x) && x.status !== 'completed');
+  if (!run){
+    if (prep) await prep();
+    const d = await ghFetch(`/actions/workflows/${file}/dispatches`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ref: 'main', ...(inputs ? {inputs} : {})})});
+    if (d.status !== 204) throw new Error(authMsg(d));
+    const seen = new Set(before.map(x => x.id));
+    for (let k = 0; k < 12 && !run; k++){ await sleep(H_POLL / 4); run = (await wfRuns(file)).find(x => mine(x) && !seen.has(x.id)); }
+    if (!run) throw new Error('the update did not start, try again in a minute');
+  }
+  while (run.status !== 'completed'){
+    say(['queued','waiting','pending','requested'].includes(run.status) ? 'Waiting to start on GitHub…' : `Updating on GitHub (${H_EST[r.sec]})`, run.html_url);
+    await sleep(H_POLL);
+    const x = await ghFetch(`/actions/runs/${run.id}`); if (!x.ok) throw new Error(authMsg(x));
+    run = await x.json();
+  }
+  if (run.conclusion !== 'success') throw Object.assign(new Error(run.conclusion === 'cancelled' ? 'the run was cancelled' : r.sec === 'search' ? 'Google may have refused the requests' : `the run failed on GitHub (check the ${r.name} API key)`), {url: run.html_url});
+  // read the new file straight from the repository; the public page takes a minute or two to catch up
+  const f = await ghFetch(`/contents/${hFile(r)}?ref=main`, {headers: {Accept: 'application/vnd.github.raw+json'}});
+  if (!f.ok) return;
+  const d = await f.json(); hNote(r, d);
+  if (r.sec === 'kosis'){ KO.data = d; KO.err = ''; }
+  else if (r.I === ind && r.sec === 'dart'){ DART.data = d; DART.err = ''; FULL.data = null; }
+  else if (r.I === ind){ GT.json = d; GT.err = ''; gtBuild(); }
+  if (!home) render();
+}
+const H_JOB = {
+  dart: (r, say) => hWorkflow(r, say, 'dart.yml', {industry: r.I.id}, dartKeyPush),
+  search: (r, say) => hWorkflow(r, say, 'trends.yml', {industry: r.I.id}),
+  kosis: (r, say) => hWorkflow(r, say, 'kosis.yml', null, () => secretPush('kosis_key', 'KOSIS_API_KEY', 'KOSIS')),
+  async krx(r, say){
+    const I = r.I, live = () => ind === I, total = I.cos.length + KX_IDX.length;
+    while (live() && kx.busy) await sleep(500);
+    let D = live() ? KX : store.json(KI(I, 'kx_cache'), null); if (!D || !D.s) D = kxEmpty();
+    const f = await hGet(I.dir + 'krx.json'); if (f && f.s && f.at > (D.at || 0)) D = f; // another PC saved newer data
+    let n = 0; say(`Updating 0 / ${total}`);
+    const errs = await kxFetch(D, I.cos, () => say(`Updating ${++n} / ${total}`));
+    if (errs.length >= total || (errs.length && !n)) throw new Error(hWhy(errs[0]));
+    D.at = Date.now();
+    if (!store.set(KI(I, 'kx_cache'), JSON.stringify(D))) store.del(KI(I, 'kx_cache'));
+    if (live()){ KX = D; kx.sig = ''; if (!home) render(); }
+    hNote(r, D);
+    const sh = await kxShareSave(I, D);
+    if (errs.length) throw new Error('some prices could not be loaded: ' + hWhy(errs[0]));
+    return hShared(sh);
+  },
+  async trade(r, say){
+    const I = r.I, live = () => ind === I, blank = () => ({from: '', to: '', months: [], s: {}, names: {}, at: 0});
+    while (live() && busy) await sleep(500);
+    let S = sel, C = cache;
+    if (!live()){ // the other industry: what this browser remembers for it, or newer data another PC saved
+      const s = store.json(KI(I, 'ch2_sel'), null); S = s && Array.isArray(s.hs) && Array.isArray(s.cn) ? s : JSON.parse(JSON.stringify(I.sel));
+      C = store.json(KI(I, 'ch2_cache'), null); if (!C || !C.s) C = blank();
+      const f = await hGet(I.dir + 'customs.json');
+      if (f && f.cache && f.cache.s && Array.isArray(f.cache.months) && f.cache.at > (C.at || 0)){
+        C = Object.assign(blank(), f.cache);
+        if (f.sel && Array.isArray(f.sel.hs) && Array.isArray(f.sel.cn)) S = {hs: f.sel.hs.slice(), cn: f.sel.cn.slice()};
+      }
+    }
+    const per = live() ? {from: $('pFrom').value, to: $('pTo').value} : store.json(KI(I, 'ch2_period'), null) || {}, d = new Date(), lastM = idxYm(d.getFullYear() * 12 + d.getMonth() - 1);
+    const from = per.from || C.from || idxYm(ymIdx(lastM) - 119), to0 = per.to || C.to || lastM, to = rollTo(to0, C);
+    if (!S.hs.length || !S.cn.length || ymIdx(from) > ymIdx(to)) throw new Error('check the products, countries and period in Exports / Imports');
+    const plan = custPlan(getKey(), S, C, from, to); say(`Updating 0 / ${plan.tasks.length}`);
+    const {next, failed, errors} = await plan.run((a, b) => say(`Updating ${a} / ${b}`));
+    if (errors.length && (errors.length === plan.tasks.length || to !== to0)) throw new Error((errors.length < plan.tasks.length ? `${errors.length} of ${plan.tasks.length} calls failed, so the earlier data was kept: ` : '') + hWhy(errors[0].err));
+    store.set(KI(I, 'ch2_period'), JSON.stringify({from, to})); store.set(KI(I, 'ch2_sel'), JSON.stringify(S));
+    const cu = Object.assign({hs: [], cn: []}, store.json(KI(I, 'ch2_custom'), {})), kh = new Set(I.hs.flatMap(g => g.items.map(i => i[0]))), kc = new Set(['ALL', ...[...CN_REST, ...IND.flatMap(x => x.cnTop)].map(x => x[0])]);
+    S.hs.forEach(h => { if (!kh.has(h) && !cu.hs.includes(h)) cu.hs.push(h); }); S.cn.forEach(c => { if (!kc.has(c) && !cu.cn.includes(c)) cu.cn.push(c); });
+    store.set(KI(I, 'ch2_custom'), JSON.stringify(cu));
+    if (!store.set(KI(I, 'ch2_cache'), JSON.stringify(next))) store.del(KI(I, 'ch2_cache'));
+    if (live()){
+      if (S !== sel){ sel = {hs: S.hs.slice(), cn: S.cn.slice()}; custom = cu; }
+      cache = next; $('pFrom').value = from; $('pTo').value = to; trimMonths(); hsChips(); cnChips(); footer(); if (!home) render();
+    }
+    hNote(r, next);
+    const sh = await shareSave(I, S, next);
+    if (errors.length) throw new Error(`${errors.length} of ${plan.tasks.length} calls failed (the rest was updated): ` + hWhy(errors[0].err));
+    return hShared(sh);
+  },
+  async mfds(r, say){
+    if (!mf.busy) mfUpdate(true); // the section's own update; a download that is already running is followed instead
+    while (mf.busy){ say(`Updating ${mf.what} ${mf.done} / ${mf.total} (15–20 min)`); await sleep(1000); }
+    while (mf.share === 'saving') await sleep(500);
+    hNote(r, MF);
+    if (mf.err){ const t = document.createElement('div'); t.innerHTML = mf.err; throw new Error(t.textContent.replace(/\.$/, '')); }
+    return hShared(mf.share);
+  }};
+$('hAll').onclick = () => homeRun(hRows.map(r => r.key));
+$('v-home').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.run) homeRun([b.dataset.run]);
+  else if (b.dataset.all) homeRun(hRows.filter(r => r.I.id === b.dataset.all).map(r => r.key));
+  else if (b.dataset.need) hNeed(b.dataset.need);
+  else if (b.dataset.go && navGo(b.dataset.go)){ // a section name opens that screen
+    if (b.dataset.sec){ st.tab = secTab(b.dataset.sec); saveView(); render(); }
+    navHash(); scrollTo(0, 0);
+  }
+};
+
 /* ---------- init ---------- */
 let beautyLoaded = false;
 function indEnter(){ // show the industry set by indSet(): remembered state first, then the newest data files
@@ -2917,7 +3167,7 @@ function indEnter(){ // show the industry set by indSet(): remembered state firs
   $('pFrom').value = per && per.from || cache.from || idxYm(ymIdx(last) - 119); // default: last 10 years
   $('pTo').value = per && per.to || cache.to || last;
   trimMonths(); hsChips(); cnChips(); footer(); render();
-  gtLoad(); shareLoad(); dartLoad(); kxShareLoad();
+  gtLoad(); shareLoad(); dartLoad(); kxShareLoad(); dupdResume();
   if (ind.id === 'beauty' && !beautyLoaded){ beautyLoaded = true; mfShareLoad(); koLoad(); }
 }
 function indGo(id){ // switch industry; false while a download into the current one is still running
@@ -2928,15 +3178,25 @@ function indGo(id){ // switch industry; false while a download into the current 
   if (ind.secs.includes(sec)) st.tab = tab; // stay on the same screen where the other industry has it
   GT.json = null; GT.err = ''; GT.panels = []; DART.data = null; DART.err = ''; FULL.data = null; FULL.err = ''; FULL.busy = false;
   Object.assign(kx, {err: '', share: '', view: null, sig: ''}); share.state = share.msg = '';
+  [upd, dupd].forEach(u => { clearTimeout(u.timer); u.state = 'idle'; u.run = null; u.msg = ''; });
   [charts, grids].forEach(o => Object.keys(o).forEach(k => delete o[k]));
   hsSugg.hidden = cnSugg.hidden = true; showAlert(null); qOpen(false); indEnter();
   return true;
 }
-const indHash = () => { if (location.hash !== '#' + ind.hash) location.hash = ind.hash; };
-$('inds').onclick = e => { const b = e.target.closest('button'); if (b && indGo(b.dataset.v)) indHash(); };
-window.addEventListener('hashchange', () => { const x = hashInd(); if (x && !indGo(x.id)) indHash(); });
+// Home and the industries each have an address (#home, #kbeauty, #kpop)
+function navGo(v){ // false when the switch has to wait for a running update
+  if (v === 'home'){ if (!home){ saveView(); home = true; render(); homeScan(); } return true; }
+  const was = home; home = false;
+  if (v !== ind.id){ if (!indGo(v)){ home = was; return false; } }
+  else if (was) render();
+  return true;
+}
+const navHash = () => { const x = home ? 'home' : ind.hash; if (location.hash !== '#' + x) location.hash = x; };
+$('inds').onclick = e => { const b = e.target.closest('button'); if (b && navGo(b.dataset.v)) navHash(); };
+window.addEventListener('hashchange', () => { const x = hashInd(); if (!navGo(x ? x.id : 'home')) navHash(); });
+window.addEventListener('beforeunload', e => { if (hRows.some(r => r.kind === 'br' && hBusy(r.key))){ e.preventDefault(); e.returnValue = ''; } });
 keyView(); keyBox(DKEY); keyBox(OKEY); keyBox(TOK); applyTheme(); indEnter();
-updView(); dupdResume(); oupdResume();
+updView(); oupdResume(); if (home) homeScan();
 
 
 /*XLSX-START*/

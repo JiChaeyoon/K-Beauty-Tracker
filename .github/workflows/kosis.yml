@@ -30,5 +30,8 @@ jobs:
           git add data/kosis.json
           if git diff --cached --quiet; then echo "No change"; exit 0; fi
           git commit -m "Update KOSIS data"
-          git pull --rebase origin "${GITHUB_REF_NAME}"
-          git push
+          for i in 1 2 3 4 5; do   # another update may be saving at the same moment
+            git pull --rebase origin "${GITHUB_REF_NAME}" && git push && exit 0
+            sleep $((i * 5))
+          done
+          echo "Could not save the data"; exit 1
