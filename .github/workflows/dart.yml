@@ -39,6 +39,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           D=data; case "$INDUSTRY" in kpop|kgame|kmed) D=data/$INDUSTRY;; esac
           git add $D/dart.json $D/dart_full.json $D/dart_docs.json.gz
+          if [ -f $D/dart_rows.json.gz ]; then git add $D/dart_rows.json.gz; fi
           if git diff --cached --quiet; then echo "No change"; exit 0; fi
           git commit -m "Update DART earnings data"
           for i in 1 2 3 4 5; do   # another update may be saving at the same moment

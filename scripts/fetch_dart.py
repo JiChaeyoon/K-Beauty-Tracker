@@ -7,7 +7,7 @@ Run by .github/workflows/dart.yml with the DART_API_KEY secret. Standard library
 - Segment and region revenue / operating profit: XBRL notes (fnlttXbrl.xml), which DART
   has in machine-readable form only for recent reports (about 2023 on).
 """
-import io, json, os, re, sys, time, zipfile, urllib.parse, urllib.request
+import gzip, io, json, os, re, sys, time, zipfile, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
@@ -248,14 +248,39 @@ def full_statements(rep, periods):
         out[st] = [{'id': info[k][0], 'ko': info[k][1], 'v': vals[k]} for k in keep]
     return out
 
+def filed(code):
+    """{(year, report key): (receipt number, filing date)} of the newest version of every periodic report, from one list per company; {} if DART does not give it."""
+    out, n, pages = {}, 1, 1
+    try:
+        while n <= pages:
+            d = get_json('list.json', corp_code=code, bgn_de=f'{FIRST_YEAR}0101', end_de=datetime.now().strftime('%Y%m%d'), pblntf_ty='A', last_reprt_at='Y', page_count=100, page_no=n)
+            if d.get('status') != '000': return {}
+            for x in d['list']:
+                m = re.search(r'(사업|반기|분기)보고서\s*\((\d{4})\.(\d{2})\)', x['report_nm'])
+                k = m and ('A' if m[1] == '사업' else '2' if m[1] == '반기' else {'03': '1', '09': '3'}.get(m[3]))
+                if k and x['rcept_no'] > out.get((int(m[2]), k), ('',))[0]: out[(int(m[2]), k)] = (x['rcept_no'], x['rcept_dt'])
+            pages = int(d.get('total_page') or 1); n += 1
+    except Exception as e: print('  report list failed', type(e).__name__, flush=True); return {}
+    return out if len(out) >= 4 else {}
+
 def statements(code):
     jobs = [(y, k) for y in range(FIRST_YEAR, datetime.now().year + 1) for k in REPORTS]
+    have = {} if RAW_IN else filed(code)
+    if have: jobs = [j for j in jobs if j in have]  # the others are not filed yet
     def one(j):
+        # a report already read is not asked for again until a corrected version (new receipt number) is filed
+        key, no = f'{code}|{j[0]}-{j[1]}', have.get(j, ('', ''))
+        if no[0] and ROWS.get(key, [None])[0] == no[0]: return j, ROWS[key][1], ROWS[key][2]
+        res = ask(j)
+        if no[0] and res[1] != 'error' and (res[2] or (datetime.now() - datetime.strptime(no[1], '%Y%m%d')).days > 60):  # no statements soon after filing can still change
+            ROWS[key] = [no[0], res[1], res[2] and [{f: r.get(f) for f in RAW_F} for r in res[2]]]; NEWROWS.append(key)
+        return res
+    def ask(j):
         y, k = j
         for fs in ('CFS', 'OFS'):
             d = get_json('fnlttSinglAcntAll.json', corp_code=code, bsns_year=y, reprt_code=REPORTS[k], fs_div=fs)
             if d.get('status') == '000': return j, fs, d['list']
-            if d.get('status') != '013': break
+            if d.get('status') != '013': return j, 'error', None  # e.g. the daily limit: not remembered
         return j, None, None
     if RAW_IN: res = [((int(j.split('-')[0]), j.split('-')[1]), fs, rows) for j, (fs, rows) in RAW_IN[code].items()]
     else:
@@ -478,12 +503,14 @@ def fill_owner_profit(P, full):
 FULL = {}
 DOCS = docs.load_cache()
 DIRTY = []
+ROWS_F, NEWROWS = os.path.join(DATA, 'dart_rows.json.gz'), []  # statement rows of every report read so far: 'corp code|year-report' -> [receipt number, CFS or OFS, rows]
+try: ROWS = json.loads(gzip.open(ROWS_F, 'rt', encoding='utf-8').read())
+except Exception: ROWS = {}
 # Development aid: DART_RAW_OUT=file saves the statement rows DART returned (gzip JSON); DART_RAW_IN=file builds from such a file instead of calling DART.
 RAW_F = ('rcept_no', 'sj_div', 'account_id', 'account_nm', 'thstrm_amount', 'thstrm_add_amount', 'ord')
 RAW_OUT = {} if os.environ.get('DART_RAW_OUT') else None
 RAW_IN = None
 if os.environ.get('DART_RAW_IN'):
-    import gzip
     RAW_IN = json.load(gzip.open(os.environ['DART_RAW_IN'], 'rt', encoding='utf-8'))
 def main():
     out = {'updated': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), 'unit': 'KRW bn', 'companies': []}
@@ -500,9 +527,11 @@ def main():
         if c: out['companies'].append(c)
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     if DIRTY or len(DOCS) != ndocs: docs.save_cache(DOCS); print('report documents cached:', len(DOCS), flush=True)
+    if NEWROWS:
+        with gzip.GzipFile(ROWS_F, 'wb', mtime=0) as z: z.write(json.dumps(ROWS, ensure_ascii=False, separators=(',', ':'), sort_keys=True).encode('utf-8'))
+        print('statements read:', len(NEWROWS), 'new,', len(ROWS), 'kept', flush=True)
     with open(OUT, 'w', encoding='utf-8') as f: json.dump(out, f, ensure_ascii=False, separators=(',', ':'))
     if RAW_OUT is not None:
-        import gzip
         with gzip.open(os.environ['DART_RAW_OUT'], 'wt', encoding='utf-8') as f: json.dump(RAW_OUT, f, ensure_ascii=False, separators=(',', ':'))
     # every line as filed, for the "As reported" view; a company that failed this time keeps its old lines
     full = {}
