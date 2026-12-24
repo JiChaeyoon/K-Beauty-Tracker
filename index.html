@@ -577,7 +577,7 @@ thead th,#isTable th:first-child,#raTable th:first-child,#mfCoTable th{backgroun
       <div class="run" id="koRun" hidden></div>
       <div class="gthead"><span class="stat" id="koStat">Loading KOSIS data…</span><span id="koUpd" class="upd"></span></div>
       <div class="bar" id="koBarA"><div class="seg" data-s="oA"></div></div>
-      <div class="bar" id="koBarC"><div class="seg" data-s="oB"></div><div class="seg" data-s="oC"></div><div class="seg" data-s="oI"></div></div>
+      <div class="bar" id="koBarC"><div class="seg" data-s="oC"></div><div class="seg" data-s="oI"></div></div>
       <div class="bar" id="koBarF"><div class="seg" data-s="oF"></div><div class="seg" data-s="oP"></div><div class="seg" data-s="oS"></div></div>
       <div class="kq" id="koTtl"></div>
       <div class="legend" id="koLeg"></div>
@@ -682,7 +682,7 @@ let M = [];
 const ST_DEF = Object.assign({tab:'kp', flow:'exp', cn:'ALL', hs:'3304', per:'3Y', freq:'M', unit:'mn', cby:'cn', cmode:'amt', cpickHs:'3304', cpickCn:'ALL', metric:'exp', dby:'hs', dpickCn:'ALL', dpickHs:'3304', order:'desc', isC:'Amorepacific', isF:'Q', isP:'All', isK:'rev', bsK:'b_assets', cfK:'c_cfo', isV:'S', isN:'en', raC:'cmp', raK:'roe', raF:'Q', raP:'All'},
   {gtP:'K-beauty brands', gtG:'US', gtR:'month', gtN:'All', gtS:'raw', gtM:'y', sxC:'US', sxK:'kb', sxH:'3304', sxP:'All'},
   {kC: '090430', kV: 'P', kI: 'D', kR: '1Y', kU: 'kr', kFR: '1Y', kSort: ''},
-  {mV: 'claim', mF: 'Q', mP: '10Y', mS: 'n'}, {oF: 'M', oG: 'Q', oP: '5Y', oS: 'n', oC: 'all', oI: 'T1', oA: 'prod', oB: 'mu'}, {pM: 'a', pF: 'M', pP: 'All', pR: 'd30', pRm: '', pS: '1000'});
+  {mV: 'claim', mF: 'Q', mP: '10Y', mS: 'n'}, {oF: 'M', oG: 'Q', oP: '5Y', oS: 'n', oC: 'all', oI: 'T1', oA: 'prod'}, {pM: 'a', pF: 'M', pP: 'All', pR: 'd30', pRm: '', pS: '1000'});
 const st = {};
 // what this browser remembers for the industry set by indSet(): view, selection and loaded customs data
 function stLoad(){
@@ -2886,21 +2886,20 @@ function koCross(){
     + 'Quarterly, from 2014; published with the online shopping survey in Feb, May, Aug and Nov. Other = all regions minus the five shown. * = period to date.';
 }
 
-/* Trade of the music industry and performing arts (Bank of Korea), quarterly */
+/* Trade of the music industry (Bank of Korea), quarterly */
 function koMusic(){
-  const B = KO.data.bok, o = st.oB === 'mu' ? 0 : 2, nm = o ? 'performing arts' : 'music industry';
-  const all = koGroup(Object.keys(B), k => [B[k][o], B[k][o + 1]], 2, 'sum', 4), S = all.slice(-koKeep()), labs = koLab(S);
+  const B = KO.data.bok;
+  const all = koGroup(Object.keys(B), k => B[k], 2, 'sum', 4), S = all.slice(-koKeep()), labs = koLab(S);
   const ye = koYoY(all, p => p.v[0]), yi = koYoY(all, p => p.v[1]), bal = s => s.v[0] === null || s.v[1] === null ? null : s.v[0] - s.v[1];
-  $('koTtl').innerHTML = `<h2>Exports and imports of the ${nm} per ${koPer()}</h2><span class="sub" style="margin:0">royalties and services, USD mn</span>`;
+  $('koTtl').innerHTML = `<h2>Exports and imports of the music industry per ${koPer()}</h2><span class="sub" style="margin:0">royalties and services, USD mn</span>`;
   $('koLeg').innerHTML = '<span><i class="ln" style="background:var(--c1)"></i>Exports</span><span><i class="ln" style="background:var(--c2)"></i>Imports</span>';
   chart('koFig', {labels: labs, stacks: [], lines: [{color: 'var(--c1)', v: S.map(s => s.v[0]), w: 2.2}, {color: 'var(--c2)', v: S.map(s => s.v[1])}], yUnit: 'USD mn', yFmt: t => t.toLocaleString('en-US', {maximumFractionDigits: 1}),
     tipRows: j => [`Exports: ${koN(S[j].v[0], 1)} (YoY ${fmtP(ye.get(S[j].lab))})`, `Imports: ${koN(S[j].v[1], 1)} (YoY ${fmtP(yi.get(S[j].lab))})`, `Balance: ${koN(bal(S[j]), 1)}`]});
   koTable([[{Q: 'Quarter', Y: 'Year'}[koF()]], ['Exports', 'USD mn'], ['YoY', 'exports'], ['Imports', 'USD mn'], ['YoY', 'imports'], ['Balance', 'USD mn']],
     S.map((s, j) => [labs[j], tdN(s.v[0], 1), tdP(ye.get(s.lab)), tdN(s.v[1], 1), tdP(yi.get(s.lab)), tdN(bal(s), 1)]).reverse());
-  grids.ko = {src: KO_SRC_BK, file: `KOSIS_${o ? 'performing_arts' : 'music'}_trade_${koF() === 'Y' ? 'annual' : 'quarterly'}`, head: [koF() === 'Y' ? 'Year' : 'Quarter', 'Exports (USD mn)', 'YoY % (exports)', 'Imports (USD mn)', 'YoY % (imports)', 'Balance (USD mn)'],
+  grids.ko = {src: KO_SRC_BK, file: `KOSIS_music_trade_${koF() === 'Y' ? 'annual' : 'quarterly'}`, head: [koF() === 'Y' ? 'Year' : 'Quarter', 'Exports (USD mn)', 'YoY % (exports)', 'Imports (USD mn)', 'YoY % (imports)', 'Balance (USD mn)'],
     rows: S.map((s, j) => [labs[j], koC(s.v[0]), pctCell(ye.get(s.lab) ?? null), koC(s.v[1]), pctCell(yi.get(s.lab) ?? null), koC(bal(s))])};
-  $('koNote').textContent = `Bank of Korea trade in knowledge services, content industry view: ${o ? '공연산업 (performing arts)' : '음악산업 (music industry)'}. Physical albums cleared by customs are in Exports / Imports. `
-    + (o ? 'The amounts are very small, often below USD 1 mn, so overseas K-Pop tours do not show up here and YoY swings a lot. ' : '')
+  $('koNote').textContent = 'Bank of Korea trade in knowledge services, content industry view: 음악산업 (music industry). Physical albums cleared by customs are in Exports / Imports. '
     + 'Quarterly values from 2010, published twice a year (first half in September, full year in March); the last two years are provisional. * = period to date.';
 }
 
@@ -2973,11 +2972,10 @@ function koAnnual(){
 function renderKo(){
   koHead();
   const t = st.tab;
-  $('koBarA').hidden = t !== 'oa'; $('koBarC').hidden = !(t === 'km' || t === 'or' || (t === 'ox' && ind.ox.df));
-  document.querySelector('.seg[data-s="oC"]').hidden = t !== 'ox'; document.querySelector('.seg[data-s="oI"]').hidden = t !== 'or'; document.querySelector('.seg[data-s="oB"]').hidden = t !== 'km';
+  $('koBarA').hidden = t !== 'oa'; $('koBarC').hidden = !(t === 'or' || (t === 'ox' && ind.ox.df));
+  document.querySelector('.seg[data-s="oC"]').hidden = t !== 'ox'; document.querySelector('.seg[data-s="oI"]').hidden = t !== 'or';
   document.querySelector('#koBarF .seg').hidden = t === 'oa'; document.querySelector('.seg[data-s="oP"]').hidden = t === 'oa'; document.querySelector('.seg[data-s="oS"]').hidden = t === 'or' || t === 'km';
   koSeg('oA', [['prod', 'Production by type'], ['top', 'Top 10 companies'], ['firms', 'Registered firms']]);
-  koSeg('oB', [['mu', 'Music industry'], ['pa', 'Performing arts']]);
   koSeg('oC', [['all', 'All channels'], ['df', 'Duty-free shops'], ['ex', 'Excluding duty-free']]);
   koSeg('oI', [['T1', 'Value'], ['T2', 'Volume'], ['T3', 'Volume, seasonally adj.']]);
   const fs = document.querySelector('#koBarF .seg'); const qt = t === 'ox' || t === 'km'; fs.dataset.s = qt ? 'oG' : 'oF'; // quarterly sources keep their own setting

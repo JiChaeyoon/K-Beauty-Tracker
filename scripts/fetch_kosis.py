@@ -78,11 +78,11 @@ def cross(group, y):
 
 
 def kpop(y):
-    # Exports and imports of the music industry (ISF0103) and performing arts (ISF0112); AA0200 = exports, AA0300 = imports
-    bok, ind, flow = {}, ['0103', '0112'], ['0200', '0300']
-    for r in data('301', 'DT_304Y106', 'ALL', 'Q', '201001', f'{y}04', objL1='ALL', objL2=' '.join('13102836579ACC_ITEM.ISF' + i for i in ind)):
+    # Exports and imports of the music industry (ISF0103); AA0200 = exports, AA0300 = imports
+    bok, flow = {}, ['0200', '0300']
+    for r in data('301', 'DT_304Y106', 'ALL', 'Q', '201001', f'{y}04', objL1='ALL', objL2='13102836579ACC_ITEM.ISF0103'):
         if r['C1'][-4:] in flow:
-            bok.setdefault(qkey(r['PRD_DE']), [None] * 4)[ind.index(r['C2'][-4:]) * 2 + flow.index(r['C1'][-4:])] = num(r['DT'])
+            bok.setdefault(qkey(r['PRD_DE']), [None] * 2)[flow.index(r['C1'][-4:])] = num(r['DT'])
     cb, allg, names = cross('B06', y)
     return {'bok': dict(sorted(bok.items())), 'cb': cb, 'cb_all': allg, 'cb_regions': names}
 
