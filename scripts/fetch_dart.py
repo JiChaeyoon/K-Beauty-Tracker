@@ -525,7 +525,8 @@ def main():
     try: old = {c['name']: c for c in json.load(open(OUT))['companies']}
     except Exception: pass
     ndocs = len(DOCS)
-    codes = corp_codes() if any(c is None for _, c, _ in COMPANIES) else {}
+    codes = {c['stock_code']: c['corp_code'] for c in old.values()}  # DART's own company list is a large, sometimes very slow download: only for a new company
+    if any(c is None and k not in codes for _, c, k in COMPANIES): codes = corp_codes()
     for name, code, stock in COMPANIES:
         try:
             c = build(name, code or codes[stock], stock); print(name, len(c['periods']), 'periods', len(c['segments']), 'segments', flush=True)
