@@ -11,7 +11,7 @@ Steam gives only the current number of players and Apple only the current rankin
 be filled in later. Steam's review history goes back to the release of each game and is read again on every run.
 
 steam.json:    now {app: [players, UTC time]}
-               days {day (Korea time): {app: [reading 00-06h, 06-12h, 12-18h, 18-24h]}}   first reading of each quarter of the day
+               days {day (Korea time): {app: [24 readings, one per hour from 00h]}}   first reading of each hour; days to 2026-12-25 have 4 (one per six hours)
                hist {app: [[month, average players, peak players], ...]}   months before our own readings, never changed here
                rev {app: [[month, positive, negative], ...]}, r30 {app: [positive, negative]} (last 30 days)
 appstore.json: days {day (Korea time): {country: {game: rank}}}   the last run of the day; a game not listed was outside the top 100
@@ -53,6 +53,7 @@ APPS = [  # key, name on the site, company, App Store ids (some games have one i
     ('oven', 'Cookie Run: OvenBreak', 'Devsisters', [963067330]), ('crumble', 'Cookie Run: Crumble', 'Devsisters', [6749251466]),
     ('kingdom', 'Cookie Run: Kingdom', 'Devsisters', [1509450845]), ('cookie', 'Cookie Run (original)', 'Devsisters', [608808713])]
 COUNTRIES = ['kr', 'jp', 'us']
+LIGHT = os.environ.get('LIGHT') == '1'
 NOW = datetime.now(timezone.utc)
 KST = NOW + timedelta(hours=9)
 DAY = KST.strftime('%Y-%m-%d')
@@ -109,11 +110,15 @@ def steam():
                 raise RuntimeError(f'no player count for {app}')
             n = r['player_count']
             now[k] = [n, d['updated']]
-            slot = day.setdefault(k, [None] * 4)
-            if slot[KST.hour // 6] is None:
-                slot[KST.hour // 6] = n
+            slot = day.setdefault(k, [None] * 24)
+            if len(slot) == 4:  # the day the readings went from 4 to 24: keep what was read, in the hour that starts its quarter
+                slot = day[k] = [slot[i // 6] if i % 6 == 0 else None for i in range(24)]
+            if slot[KST.hour] is None:
+                slot[KST.hour] = n
         except Exception as e:
             bad.append(f'{name} players: {e}')
+        if LIGHT:  # hourly run: players only; reviews change slowly and are read with the App Store ranks
+            continue
         try:
             r = get(f'https://store.steampowered.com/appreviewhistogram/{app}?l=english')['results']
             if not r['rollups']:

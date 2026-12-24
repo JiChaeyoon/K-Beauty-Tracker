@@ -303,7 +303,7 @@ thead th,#isTable th:first-child,#raTable th:first-child,#mfCoTable th{backgroun
   </section>
   <section id="v-home" hidden>
     <div class="hhead">
-      <div><h2>Data updates</h2><p class="hnote">Stocks and Google Search update by themselves once a day, Steam and App Store four times a day (column “Automatic”); the other sections update when you press Update. Update all starts every section at once. DART, Google Search, KOSIS, KOPIS, Steam and App Store run on GitHub and take a few minutes. Stocks, Exports / Imports and MFDS download in this page one after another, so keep it open until they finish. MFDS reads every report since 2008 (15–20 minutes) and runs last.</p></div>
+      <div><h2>Data updates</h2><p class="hnote">Stocks and Google Search update by themselves once a day, Steam every hour and App Store four times a day (column “Automatic”); the other sections update when you press Update. Update all starts every section at once. DART, Google Search, KOSIS, KOPIS, Steam and App Store run on GitHub and take a few minutes. Stocks, Exports / Imports and MFDS download in this page one after another, so keep it open until they finish. MFDS reads every report since 2008 (15–20 minutes) and runs last.</p></div>
       <div class="hact"><span id="hSum"></span><button class="btn go" id="hAll" type="button">Update all</button></div>
     </div>
     <div id="hCards"></div>
@@ -3229,8 +3229,9 @@ function gmPick(cols, rows, key, file, src){
 }
 const gmN = (v, d = 0) => ({t: koN(v, d), x: koC(v, d)}), gmP = v => ({t: fmtP(v), c: cls(v), x: pctCell(v)});
 const gmBack = (ym, n) => idxYm(ymIdx(ym) - n), gmKeep = a => a.slice(-({'1Y': 12, '3Y': 36}[st.gP] || 1e9));
-// readings of one day -> [average (only with all four: a single evening reading is far above the average), highest, number of readings]
-const gmDay = r => { const v = (r || []).filter(x => x !== null); return v.length ? [v.length === 4 ? v.reduce((a, b) => a + b, 0) / 4 : null, Math.max(...v), v.length] : null; };
+// readings of one day -> [average, highest, number of readings, readings a full day has]. 24 a day (4 until 2026-12-25); the average needs 20 of 24 (all 4 of 4):
+// a few evening readings alone are far above the day's average, but GitHub sometimes skips a run
+const gmDay = r => { const v = (r || []).filter(x => x !== null), n = (r || []).length; return v.length ? [v.length >= (n === 4 ? 4 : Math.ceil(n * 5 / 6)) ? v.reduce((a, b) => a + b, 0) / v.length : null, Math.max(...v), v.length, n] : null; };
 // daily players of a game, date -> [average, high, number of readings]: past days from SteamDB files (true average and peak, readings null), then our own readings
 function gmDays(id){
   const out = new Map(), h = GM.sdb[id], t0 = h && Date.parse(h.from);
@@ -3267,10 +3268,10 @@ function gmPlayers(){
   const G = gmShow(D.games).find(g => g[0] === st.gS), M = all.get(st.gS);
   koSeg('gF', [['M', 'Monthly'], ['D', 'Daily']]); koSeg('gP', [['1Y', '1Y'], ['3Y', '3Y'], ['All', 'All']]);
   const daily = st.gF === 'D';
-  let labs, avg, peak, yoy = [], mom = [], extra = [];
+  let labs, avg, peak, yoy = [], mom = [], extra = [], slots = [];
   if (daily){
     const ds = [...gmDays(st.gS)].slice(-({'1Y': 365, '3Y': 1095}[st.gP] || 1e9)), x = ds.map(d => d[1]);
-    labs = ds.map(d => d[0] + (d[1][2] !== null && d[1][2] < 4 ? '*' : '')); avg = x.map(v => v[0]); peak = x.map(v => v[1]); extra = x.map(v => v[2]);
+    labs = ds.map(d => d[0] + (d[1][2] !== null && d[1][0] === null ? '*' : '')); avg = x.map(v => v[0]); peak = x.map(v => v[1]); extra = x.map(v => v[2]); slots = x.map(v => v[3]);
   } else {
     const ks = gmKeep([...M.keys()]); labs = ks.map(k => k + (M.get(k).part ? '*' : '')); avg = ks.map(k => M.get(k).avg); peak = ks.map(k => M.get(k).peak); mom = ks.map(k => gmChg(M, k, 1)); yoy = ks.map(k => gmChg(M, k, 12));
   }
@@ -3280,13 +3281,13 @@ function gmPlayers(){
   if (!labs.length) koNone('No readings of this game yet.', 'gm');
   else {
     chart('gmFig', {labels: labs, stacks: thin ? [] : [{color: 'var(--c1)', v: avg}], lines: [...(thin ? [{color: 'var(--c1)', v: avg, w: 1.4}] : []), {color: 'var(--c2)', v: peak, w: thin ? 1.4 : 2}], yUnit: 'players', yFmt: t => t >= 1e4 ? `${(t / 1e3).toLocaleString('en-US')}k` : t.toLocaleString('en-US'),
-      tipRows: j => [`${daily ? 'High' : 'Peak'}: ${koN(peak[j])}`, `Average: ${koN(avg[j])}`, ...(daily ? extra[j] === null ? [] : [`Read ${extra[j]} of 4 times`] : [`MoM ${fmtP(mom[j])} · YoY ${fmtP(yoy[j])}`])]});
+      tipRows: j => [`${daily ? 'High' : 'Peak'}: ${koN(peak[j])}`, `Average: ${koN(avg[j])}`, ...(daily ? extra[j] === null ? [] : [`Read ${extra[j]} of ${slots[j]} times`] : [`MoM ${fmtP(mom[j])} · YoY ${fmtP(yoy[j])}`])]});
     const head = daily ? [['Date'], ['Average', 'players'], ['High', 'players'], ['Readings', 'times read that day']] : [['Month'], ['Average', 'players'], ['MoM', 'average'], ['YoY', 'average'], ['Peak', 'players']];
-    const row = j => daily ? [gmN(avg[j]), gmN(peak[j]), extra[j] === null ? {t: '–', x: null} : {t: `${extra[j]} / 4`, x: {v: extra[j], d: 0}}] : [gmN(avg[j]), gmP(mom[j]), gmP(yoy[j]), gmN(peak[j])];
+    const row = j => daily ? [gmN(avg[j]), gmN(peak[j]), extra[j] === null ? {t: '–', x: null} : {t: `${extra[j]} / ${slots[j]}`, x: {v: extra[j], d: 0}}] : [gmN(avg[j]), gmP(mom[j]), gmP(yoy[j]), gmN(peak[j])];
     koTable(head, labs.map((l, j) => [l, ...row(j)]).reverse(), 12, 'gm');
     grids.gm = {src, file: `Steam_players_${G[1].replace(/[^\w]+/g, '_')}_${daily ? 'daily' : 'monthly'}`, head: head.map(c => c[0] + (c[1] ? ` (${c[1]})` : '')), rows: labs.map((l, j) => [l, ...row(j).map(c => c.x ?? null)])};
   }
-  gmNoteSet(`Players in the game on Steam at the same time. ${daily ? 'Readings = how many of the four daily readings were taken (– = day from the SteamDB file); * = fewer than four, so no average.' : '* = month not complete (no MoM or YoY).'}`, `Steam gives only the current number of players, so it is read up to four times a day (one reading per quarter of the day, Korea time). The high is the highest of those readings, so the true peak of a day can be higher. The average needs all four readings of a day, and at least five such days for a month. Our own readings start on ${days[0]}.`
+  gmNoteSet(`Players in the game on Steam at the same time. ${daily ? 'Readings = how many of the 24 hourly readings were taken (– = day from the SteamDB file); * = fewer than 20, so no average.' : '* = month not complete (no MoM or YoY).'}`, `Steam gives only the current number of players, so it is read every hour, 24 times a day (Korea time; 4 times a day until 2026-12-25). The high is the highest of those readings, so the true peak of a day can be a little higher. The average needs at least 20 of the 24 readings of a day (all 4 on the earlier days), and at least five such days for a month. Our own readings start on ${days[0]}.`
     + (hd ? ` Days to ${hd.to} are from a chart file downloaded from SteamDB: the real average and peak of each day (UTC); ${hd.avg[0] === null ? `it has no daily averages before ${new Date(Date.parse(hd.from) + hd.avg.findIndex(v => v !== null) * 864e5).toISOString().slice(0, 10)}, so earlier monthly averages are from SteamCharts` : 'monthly numbers are worked out from them'}.${st.gS === '29720' ? ' Before December 2025 this is the original Guild Wars, which had the same Steam page.' : ''}${hd.peak.includes(null) ? ' Gaps: SteamDB has no numbers for those days.' : ''}` : '')
     + (hd ? '' : D.hist && (D.hist[st.gS] || []).length ? ` Months to ${D.hist[st.gS][D.hist[st.gS].length - 1][0]} are the monthly average and peak published by SteamCharts, which reads the same Steam number every hour.` : ' SteamCharts has no earlier months for this game.') + '');
 }
@@ -3463,7 +3464,7 @@ async function datagoPush(){
   if (home) hRows.forEach(homeRowView);
 }
 // when each section updates by itself (Korea time); none = only with the Update button
-const H_AUTO = {krx: 'Daily, 14:40', search: {beauty: 'Daily, 06:00', kpop: 'Daily, 06:30', kgame: 'Daily, 07:00'}, steam: '4 times a day', appstore: '4 times a day'};
+const H_AUTO = {krx: 'Daily, 14:40', search: {beauty: 'Daily, 06:00', kpop: 'Daily, 06:30', kgame: 'Daily, 07:00'}, steam: 'Every hour', appstore: '4 times a day'};
 const hAuto = r => { const a = H_AUTO[r.sec], t = a && (a[r.I.id] || a);
   return !t ? '<span class="hst q">–</span>' : r.sec === 'krx' && !store.get('dg_pushed') ? `<span class="hst q" title="The daily update needs the data.go.kr key on GitHub. Save the data.go.kr key and the GitHub token below; it is stored there by itself.">${t} · key not on GitHub yet</span>` : esc(t); };
 // result of the latest scheduled run of each section that updates by itself (GitHub's run list; read without a token too, the repository is public)
@@ -3475,7 +3476,7 @@ async function hAutoScan(){
       if (!r.ok) return;
       const runs = (await r.json()).workflow_runs || [];
       hRows.filter(x => H_WF[x.sec] === file).forEach(x => {
-        const run = runs.find(u => file !== 'trends.yml' || runInd(u) === x.I.id);
+        const run = runs.find(u => file === 'trends.yml' ? runInd(u) === x.I.id : x.sec !== 'appstore' || /\(all\)\s*$/.test(u.display_title || '')); // hourly game runs read Steam players only
         if (run) HA[x.key] = {s: run.status !== 'completed' ? 'run' : run.conclusion === 'success' ? 'ok' : 'fail', at: run.run_started_at, url: run.html_url};
       });
     } catch(e){}
