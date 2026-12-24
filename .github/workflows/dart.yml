@@ -7,7 +7,7 @@ on:
       industry:
         description: Which industry to update
         type: choice
-        options: [beauty, kpop]
+        options: [beauty, kpop, kgame]
         default: beauty
 
 permissions:
@@ -37,7 +37,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          D=data; if [ "$INDUSTRY" = kpop ]; then D=data/kpop; fi
+          D=data; case "$INDUSTRY" in kpop|kgame) D=data/$INDUSTRY;; esac
           git add $D/dart.json $D/dart_full.json $D/dart_docs.json.gz
           if git diff --cached --quiet; then echo "No change"; exit 0; fi
           git commit -m "Update DART earnings data"

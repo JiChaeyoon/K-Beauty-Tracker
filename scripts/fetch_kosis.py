@@ -1,5 +1,5 @@
-"""Download the KOSIS (Statistics Korea) tables the site shows and write data/kosis.json (K-Beauty) or data/kpop/kosis.json
-(K-Pop, when the environment variable INDUSTRY is kpop).
+"""Download the KOSIS (Statistics Korea) tables the site shows and write data/kosis.json (K-Beauty), data/kpop/kosis.json
+(K-Pop) or data/kgame/kosis.json (K-Game); the environment variable INDUSTRY (kpop, kgame) picks the last two.
 
 Run by .github/workflows/kosis.yml (Update button on the site). Needs the KOSIS Open API key in the
 environment variable KOSIS_API_KEY (repository secret). Standard library only.
@@ -15,13 +15,17 @@ K-Beauty tables (KOSIS orgId / tblId):
 K-Pop tables:
   301 DT_304Y106   Bank of Korea trade in knowledge services by content industry (quarterly, USD mn)
   101 DT_1KE10081  the same cross-border table, product group albums, videos and musical instruments
+K-Game table:
+  301 DT_304Y106   the same Bank of Korea table, game industry
 """
 import json, os, sys, time, urllib.parse, urllib.request
 from datetime import datetime, timezone
 
 KEY = os.environ.get('KOSIS_API_KEY', '').strip()
-KPOP = os.environ.get('INDUSTRY', '').strip() == 'kpop'
-OUT = os.environ.get('KOSIS_OUT', 'data/kpop/kosis.json' if KPOP else 'data/kosis.json')
+INDUSTRY = os.environ.get('INDUSTRY', '').strip().replace('beauty', '')
+if INDUSTRY not in ('', 'kpop', 'kgame'):
+    sys.exit(f'Unknown INDUSTRY {INDUSTRY!r}')
+OUT = os.environ.get('KOSIS_OUT', os.path.join('data', INDUSTRY, 'kosis.json'))
 BASE = 'https://kosis.kr/openapi/'
 
 
@@ -77,14 +81,18 @@ def cross(group, y):
     return dict(sorted(cb.items())), dict(sorted(allg.items())), names
 
 
-def kpop(y):
-    # Exports and imports of the music industry (ISF0103); AA0200 = exports, AA0300 = imports
+def trade(item, y):
+    """Bank of Korea exports and imports of one content industry: {quarter: [exports, imports]}; AA0200 = exports, AA0300 = imports"""
     bok, flow = {}, ['0200', '0300']
-    for r in data('301', 'DT_304Y106', 'ALL', 'Q', '201001', f'{y}04', objL1='ALL', objL2='13102836579ACC_ITEM.ISF0103'):
+    for r in data('301', 'DT_304Y106', 'ALL', 'Q', '201001', f'{y}04', objL1='ALL', objL2=f'13102836579ACC_ITEM.{item}'):
         if r['C1'][-4:] in flow:
             bok.setdefault(qkey(r['PRD_DE']), [None] * 2)[flow.index(r['C1'][-4:])] = num(r['DT'])
+    return dict(sorted(bok.items()))
+
+
+def kpop(y):
     cb, allg, names = cross('B06', y)
-    return {'bok': dict(sorted(bok.items())), 'cb': cb, 'cb_all': allg, 'cb_regions': names}
+    return {'bok': trade('ISF0103', y), 'cb': cb, 'cb_all': allg, 'cb_regions': names}
 
 
 def save(out):
@@ -101,9 +109,9 @@ def main():
     y = now.year
     out = {'v': 1, 'updated': now.strftime('%Y-%m-%dT%H:%M:%SZ')}
 
-    if KPOP:
-        out.update(kpop(y))
-        if not out['bok'] or not out['cb']:
+    if INDUSTRY:
+        out.update(kpop(y) if INDUSTRY == 'kpop' else {'bok': trade('ISF0105', y)})
+        if not all(out[k] for k in ('bok', 'cb') if k in out):
             sys.exit('A table came back empty; keeping the old data file.')
         return save(out)
 

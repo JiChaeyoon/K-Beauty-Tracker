@@ -7,7 +7,7 @@ on:
       industry:
         description: Which industry to update
         type: choice
-        options: [beauty, kpop]
+        options: [beauty, kpop, kgame]
         default: beauty
 
 permissions:
@@ -36,7 +36,8 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add $([ "$INDUSTRY" = kpop ] && echo data/kpop/trends.json || echo data/trends.json)
+          D=data; case "$INDUSTRY" in kpop|kgame) D=data/$INDUSTRY;; esac
+          git add $D/trends.json
           if git diff --cached --quiet; then echo "No change"; exit 0; fi
           git commit -m "Update Google Trends data"
           for i in 1 2 3 4 5; do   # another update may be saving at the same moment
