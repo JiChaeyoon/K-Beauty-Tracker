@@ -3190,7 +3190,7 @@ function gmPlayers(){
   const all = new Map(D.games.map(g => [g[0], gmMonths(g[0])]));
   const full = id => [...all.get(id)].filter(x => !x[1].part).map(x => x[0]).pop();
   const lm = D.games.map(g => full(g[0])).filter(Boolean).sort().pop();
-  const rows = D.games.map(g => { const M = all.get(g[0]), t = gmDay(D.days[today][g[0]]), nw = D.now[g[0]], hi = t && Math.max(t[1], nw && new Date(+new Date(nw[1]) + 9 * 36e5).toISOString().slice(0, 10) === today ? nw[0] : 0), a = lm && M.get(lm) && !M.get(lm).part ? M.get(lm).avg : null, top = (D.hist[g[0]] || []).length ? [...M].reduce((p, x) => !p || x[1].peak > p[1].peak ? x : p, null) : null;
+  const rows = D.games.map(g => { const M = all.get(g[0]), t = gmDay(D.days[today][g[0]]), nw = D.now[g[0]], hi = t && Math.max(t[1], nw && new Date(+new Date(nw[1]) + 9 * 36e5).toISOString().slice(0, 10) === today ? nw[0] : 0), a = lm && M.get(lm) && !M.get(lm).part ? M.get(lm).avg : null, top = (D.hist[g[0]] || []).length || GM.sdb[g[0]] ? [...M].reduce((p, x) => !p || x[1].peak > p[1].peak ? x : p, null) : null;
     return [g[0], g[1], g[2], gmN(nw ? nw[0] : null), gmN(hi), ...(lm ? [gmN(a), gmP(gmChg(M, lm, 1)), gmP(gmChg(M, lm, 12)), gmN(top && top[1].peak), {t: top ? top[0] : '–', x: top ? top[0] : null}] : [])]; });
   rows.sort((a, b) => (b[3].x ? b[3].x.v : 0) - (a[3].x ? a[3].x.v : 0));
   fix('gS', D.games.map(g => g[0]));
