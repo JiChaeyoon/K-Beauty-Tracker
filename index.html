@@ -216,8 +216,8 @@ h1 a{color:inherit;text-decoration:none}
 .htab td.hc{white-space:normal;min-width:240px}
 .hst{display:inline-flex;align-items:center;gap:8px}.hst.ok{color:var(--pos)}.hst.fail{color:var(--neg)}.hst.q{color:var(--mute)}
 .htab .link{margin:0 0 0 8px;font-size:13px}.htab td:last-child .link{margin:0}
-.hapi .htab td{white-space:normal;vertical-align:top;text-align:left;width:auto}.hapi .htab td[rowspan]:last-child{min-width:400px}.hapi .htab td .kf{flex-wrap:nowrap}.hapi .htab .link{margin:0;white-space:nowrap}.hapi .htab td.u{white-space:nowrap}.hapi .htab tr:not(.cont) td:nth-child(2),.hapi .htab .cont td:first-child{min-width:200px}
-.hapi tr.cont td{padding-left:10px}.hapi .khelp{padding:0 18px 14px}.hapi .hct{flex-wrap:wrap}.hapi{scroll-margin-top:64px}
+.hapi .htab th:nth-child(1){width:17%}.hapi .htab th:nth-child(2){width:38%}.hapi .htab td{text-align:left;width:auto;vertical-align:middle}.hapi .htab .link{margin:0}.hapi .htab td .kf{flex-wrap:nowrap}
+.hapi .khelp{padding:0 18px 14px}.hapi .hct{flex-wrap:wrap}.hapi{scroll-margin-top:64px}
 #ctTable.txt td,#ctTable.txt th{text-align:left}#ctTable.txt .n{text-align:right}#ctTable.txt .w{white-space:normal;min-width:240px}#ctTable.txt .w2{white-space:normal;min-width:150px}
 #hCards .htab th:nth-child(1){width:17%}.htab th:nth-child(2){width:27%}.htab th:nth-child(3){width:11%}
 @media(max-width:700px){.htab td:nth-child(2) small{display:none}.htab td.hc{min-width:180px}}
@@ -274,7 +274,7 @@ thead th,#isTable th:first-child,#raTable th:first-child,#mfCoTable th{backgroun
 </div></header>
 <div class="indbar"><div class="wrap inds" id="inds" role="group" aria-label="Industry"></div></div>
 <div class="secbar" id="secbar"><div class="wrap">
-  <div class="secs" id="secs"><button type="button" data-sec="krx">Stocks</button><button type="button" data-sec="dart">DART</button><button type="button" data-sec="trade">Exports / Imports</button><button type="button" data-sec="search">Google Search</button><button type="button" data-sec="mfds">MFDS</button><button type="button" data-sec="kosis">KOSIS</button><button type="button" data-sec="concert">Concerts</button></div>
+  <div class="secs" id="secs"><button type="button" data-sec="krx">Stocks</button><button type="button" data-sec="dart">DART</button><button type="button" data-sec="trade">Exports / Imports</button><button type="button" data-sec="search">Google Search</button><button type="button" data-sec="mfds">MFDS</button><button type="button" data-sec="kosis">KOSIS</button><button type="button" data-sec="concert">KOPIS</button></div>
 </div></div>
 
 <main class="wrap">
@@ -289,13 +289,13 @@ thead th,#isTable th:first-child,#raTable th:first-child,#mfCoTable th{backgroun
   </section>
   <section id="v-home" hidden>
     <div class="hhead">
-      <div><h2>Data updates</h2><p class="hnote">Update all starts every section at once. DART, Google Search, KOSIS and Concerts run on GitHub and take a few minutes. Stocks, Exports / Imports and MFDS download in this page one after another, so keep it open until they finish. MFDS reads every report since 2008 (15–20 minutes) and runs last.</p></div>
+      <div><h2>Data updates</h2><p class="hnote">Update all starts every section at once. DART, Google Search, KOSIS and KOPIS run on GitHub and take a few minutes. Stocks, Exports / Imports and MFDS download in this page one after another, so keep it open until they finish. MFDS reads every report since 2008 (15–20 minutes) and runs last.</p></div>
       <div class="hact"><span id="hSum"></span><button class="btn go" id="hAll" type="button">Update all</button></div>
     </div>
     <div id="hCards"></div>
     <section class="card hcard hapi" id="hApi">
-      <div class="hct"><h3>Data sources and API keys</h3><span class="hnote">Keys are saved in this browser only. The DART, KOSIS and KOPIS keys are also stored encrypted on GitHub, which runs those updates.</span></div>
-      <div class="hscroll"><table class="htab"><thead><tr><th>API</th><th>Data</th><th>Used in</th><th>Key</th></tr></thead><tbody id="hApiRows"></tbody></table></div>
+      <div class="hct"><h3>Data sources</h3><span class="hnote">Keys are saved in this browser. DART, KOSIS and KOPIS keys are also stored encrypted on GitHub.</span></div>
+      <div class="hscroll"><table class="htab"><thead><tr><th>API</th><th>Source</th><th>Key</th></tr></thead><tbody id="hApiRows"></tbody></table></div>
       <div id="hApiHelp"></div>
     </section>
   </section>
@@ -2794,7 +2794,7 @@ const koQk = q => `${q.slice(-1)}Q${q.slice(2, 4)}`;                            
 const koYm = ym => `${ym.slice(0, 4)}-${ym.slice(4, 6)}`;
 const koN = (v, d = 0) => v === null || v === undefined || !isFinite(v) ? '–' : v.toLocaleString('en-US', {minimumFractionDigits: d, maximumFractionDigits: d});
 const koC = (v, d = 1) => v === null || v === undefined || !isFinite(v) ? null : {v, d};
-const koF = () => st.tab === 'ct' ? st.pF : ['ox','km'].includes(st.tab) ? st.oG : st.oF; // Concerts uses these helpers too
+const koF = () => st.tab === 'ct' ? st.pF : ['ox','km'].includes(st.tab) ? st.oG : st.oF; // KOPIS uses these helpers too
 const koPer = () => ({M: 'month', Q: 'quarter', Y: 'year'})[koF()];
 // group monthly (or quarterly) rows into the chosen frequency; how = 'sum' | 'avg'; returns [{lab, v[], n, part}] for the whole series
 function koGroup(keys, get, width, how, perYear){
@@ -2986,7 +2986,7 @@ function renderKo(){
 }
 $('koMore').onclick = () => { st.more = !st.more; renderKo(); };
 
-/* ---------- Concerts (K-Pop): ticket sales, booking ranking and coming shows of popular music in Korea, from KOPIS ---------- */
+/* ---------- KOPIS section (K-Pop concerts): ticket sales, booking ranking and coming shows of popular music in Korea, from KOPIS ---------- */
 // KOPIS blocks calls from web pages, so Update runs .github/workflows/kopis.yml (repository secret KOPIS_API_KEY,
 // scripts/fetch_kopis.py -> data/kpop/kopis.json). The run itself is the Home page's job (homeRun), so both show the same state.
 const CT_TABS = ['ct','cr','cs'], CT_KEY = 'concert:kpop', CT_SRC = 'Korea Performing Arts Box Office Information System (KOPIS)';
@@ -3085,17 +3085,14 @@ function renderCt(){
 $('ctMore').onclick = () => { st.more = !st.more; renderCt(); };
 
 /* ---------- theme, tabs ---------- */
-// The key fields exist once: in the panel under the header, and on Home inside the "Data sources and API keys" table.
+// The key fields exist once: in the panel under the header, and on Home inside the "Data sources" table.
 const KEY_BOX = ['keyBox','dkeyBox','okeyBox','pkeyBox','tokBox'], KEY_HOLD = {};
 function keysPlace(){
   if (!KEY_HOLD.keyBox){
     [...KEY_BOX, 'tokHelp'].forEach(b => { KEY_HOLD[b] = $(b).parentNode; });
-    $('hApiRows').innerHTML = H_API.map(a => a.data.map((d, i) => {
-      const rows = hRows.filter(r => r.sec === d.sec && (!d.ind || r.I.id === d.ind)), span = `rowspan="${a.data.length}"`;
-      return `<tr${i ? ' class="cont"' : ''}>${i ? '' : `<td ${span}><a class="link" href="${a.url}" target="_blank" rel="noopener">${a.name}</a></td>`}<td>${esc(d.txt)}</td>`
-        + `<td class="u">${rows.length ? esc(rows[0].name) + '<br>' + rows.map(r => `<button class="link" type="button" data-go="${r.I.id}" data-sec="${r.sec}">${esc(r.I.name)}</button>`).join(' · ') : 'All updates'}</td>`
-        + (i ? '' : `<td ${span}${a.box ? ` data-slot="${a.box}"` : ''}>${a.box ? '' : 'No key needed'}</td>`) + '</tr>';
-    }).join('')).join('');
+    $('hApiRows').innerHTML = H_API.map(a => `<tr><td><a class="link" href="${a.url}" target="_blank" rel="noopener">${a.name}</a></td>`
+      + `<td>${a.src.map(x => esc(x[0]) + (x[1] ? ` <small>(${esc(x[1])})</small>` : '')).join('<br>')}</td>`
+      + `<td${a.box ? ` data-slot="${a.box}"` : ''}>${a.box ? '' : 'No key needed'}</td></tr>`).join('');
   }
   const move = (el, to) => { if (el.parentNode !== to) to.appendChild(el); };
   KEY_BOX.forEach(b => move($(b), home ? document.querySelector(`[data-slot="${b}"]`) : KEY_HOLD[b]));
@@ -3145,19 +3142,15 @@ function render(){
 // One row per section of each industry. Sections that download in this page ('br': data.go.kr, with the key saved in this
 // browser) run one after another; sections that run on GitHub ('gh') all start at once. Each row shows its own result as soon as it has one.
 let home = !hashInd();
-const H_SECS = [['krx','Stocks','br'],['dart','DART','gh'],['trade','Exports / Imports','br'],['search','Google Search','gh'],['mfds','MFDS','br'],['kosis','KOSIS','gh'],['concert','Concerts','gh']];
-// every API the site uses: where its key comes from, what it gives, and the field its key is typed into (none = no key)
+const H_SECS = [['krx','Stocks','br'],['dart','DART','gh'],['trade','Exports / Imports','br'],['search','Google Search','gh'],['mfds','MFDS','br'],['kosis','KOSIS','gh'],['concert','KOPIS','gh']];
+// every API the site uses: where its data comes from (with the section, when the API serves several) and the field its key is typed into (none = no key)
 const H_API = [
-  {name: 'data.go.kr', url: 'https://www.data.go.kr', box: 'keyBox', data: [
-    {sec: 'krx', txt: 'Share prices and market indices (Financial Services Commission)'}, {sec: 'trade', txt: 'Exports and imports by product and country (Korea Customs Service)'},
-    {sec: 'mfds', txt: 'Cosmetics firm registrations and functional cosmetics reports (Ministry of Food and Drug Safety)'}]},
-  {name: 'OpenDART', url: 'https://opendart.fss.or.kr', box: 'dkeyBox', data: [{sec: 'dart', txt: 'Company financial statements (Financial Supervisory Service)'}]},
-  {name: 'KOSIS', url: 'https://kosis.kr/openapi/', box: 'okeyBox', data: [
-    {sec: 'kosis', ind: 'beauty', txt: 'Online sales, cross-border online sales, retail sales index, cosmetics production (Statistics Korea, MFDS)'},
-    {sec: 'kosis', ind: 'kpop', txt: 'Music and performing arts trade, cross-border online album sales (Bank of Korea, Statistics Korea)'}]},
-  {name: 'KOPIS', url: 'https://www.kopis.or.kr', box: 'pkeyBox', data: [{sec: 'concert', txt: 'Concert ticket sales, booking ranking and schedule (Korea Arts Management Service)'}]},
-  {name: 'Google Trends', url: 'https://trends.google.com', box: '', data: [{sec: 'search', txt: 'Search interest by country'}]},
-  {name: 'GitHub', url: 'https://github.com/settings/personal-access-tokens', box: 'tokBox', data: [{sec: '', txt: 'Runs the DART, Google Search, KOSIS and Concerts updates, and shares downloaded data with other PCs'}]}];
+  {name: 'data.go.kr', url: 'https://www.data.go.kr', box: 'keyBox', src: [['Financial Services Commission', 'Stocks'], ['Korea Customs Service', 'Exports / Imports'], ['Ministry of Food and Drug Safety', 'MFDS']]},
+  {name: 'OpenDART', url: 'https://opendart.fss.or.kr', box: 'dkeyBox', src: [['Financial Supervisory Service']]},
+  {name: 'KOSIS', url: 'https://kosis.kr/openapi/', box: 'okeyBox', src: [['Statistics Korea'], ['Bank of Korea'], ['Ministry of Food and Drug Safety']]},
+  {name: 'KOPIS', url: 'https://www.kopis.or.kr', box: 'pkeyBox', src: [['Korea Arts Management Service']]},
+  {name: 'Google Trends', url: 'https://trends.google.com', box: '', src: [['Google']]},
+  {name: 'GitHub', url: 'https://github.com/settings/personal-access-tokens', box: 'tokBox', src: [['Not a source', 'runs the updates']]}];
 const H_EST = {dart: 'about 5 min', search: '1–4 min', kosis: '2–5 min', concert: '1–4 min'};
 const H_NEED = {key: 'the data.go.kr API key is missing', tok: 'the GitHub token is missing', kosis: 'the KOSIS API key is missing', kopis: 'the KOPIS API key is missing'};
 const H_POLL = window.H_POLL_T || 10000; // ms between looks at a GitHub run
@@ -3275,7 +3268,7 @@ async function hWorkflow(r, say, file, inputs, prep){
     const x = await ghFetch(`/actions/runs/${run.id}`); if (!x.ok) throw new Error(authMsg(x));
     run = await x.json();
   }
-  if (run.conclusion !== 'success') throw Object.assign(new Error(run.conclusion === 'cancelled' ? 'the run was cancelled' : r.sec === 'search' ? 'Google may have refused the requests' : `the run failed on GitHub (check the ${r.sec === 'concert' ? 'KOPIS' : r.name} API key)`), {url: run.html_url});
+  if (run.conclusion !== 'success') throw Object.assign(new Error(run.conclusion === 'cancelled' ? 'the run was cancelled' : r.sec === 'search' ? 'Google may have refused the requests' : `the run failed on GitHub (check the ${r.name} API key)`), {url: run.html_url});
   // read the new file straight from the repository; the public page takes a minute or two to catch up
   const f = await ghFetch(`/contents/${hFile(r)}?ref=main`, {headers: {Accept: 'application/vnd.github.raw+json'}});
   if (!f.ok) return;

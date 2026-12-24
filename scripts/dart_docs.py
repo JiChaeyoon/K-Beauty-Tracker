@@ -179,12 +179,12 @@ EN = {'화장품': 'Cosmetics', '뷰티': 'Beauty', '뷰티디바이스': 'Beaut
     'H&B스토어': 'H&B stores', '백화점': 'Department stores', '면세점': 'Duty free', '홈쇼핑': 'Home shopping', '해외B2B': 'Overseas B2B', '온라인': 'Online', '오프라인': 'Offline',
     'H&B등': 'H&B stores etc.', '벤더등': 'Vendors etc.', '내수': 'Domestic', '수출': 'Export', '국내': 'Domestic', '해외': 'Overseas', '건강기능식품': 'Health supplements'}
 KPOP = os.environ.get('INDUSTRY', '').strip() == 'kpop'
-if KPOP:  # K-Pop agencies. HYBE and YG renamed lines; without one name, Q4 (full year minus nine months) would come out wrong
-    SEG_ALIAS = [(r'^(상제품|기타사업|공연|음악서비스)매출$', lambda m: m.group(1)), (r'^앨범$', '음반/음원'), (r'^광고,출연료,매니지먼트$', '광고,출연료')]
+if KPOP:  # K-Pop agencies. HYBE, YG and JYP renamed lines; without one name, Q4 (full year minus nine months) would come out wrong
+    SEG_ALIAS = [(r'^(상제품|기타사업|공연|음악서비스)매출$', lambda m: m.group(1)), (r'^앨범$', '음반/음원'), (r'^광고,출연료,매니지먼트$', '광고,출연료'), (r'^매니지먼트사업및기타$', '매니지먼트사업')]
     EN = {**EN, '음반/음원': 'Recorded music (albums, streaming)', '음반': 'Albums', '음원': 'Streaming', '음반사업': 'Recorded music', '공연': 'Concerts', 'MD및라이선싱': 'Merchandise & licensing',
         '콘텐츠': 'Content', '광고,출연료': 'Ads & appearances', '팬클럽등기타': 'Fan club & other', '엔터테인먼트': 'Entertainment',
         '매니지먼트': 'Artist management', '매니지먼트사업': 'Artist management', '콘서트': 'Concerts', '출연료': 'Appearance fees', '광고': 'Advertising', '광고사업': 'Advertising', '여행': 'Travel',
-        '상제품': 'Goods (albums, merchandise)', '기타사업': 'Other', '음악서비스': 'Music services', '방송제작': 'TV production'}
+        '상제품': 'Goods (albums, merchandise)', '기타사업': 'Other', '음악서비스': 'Music services', '방송제작': 'TV production', 'MD': 'Merchandise'}
 en = lambda parts: ': '.join(EN.get(p, p) for p in parts)
 
 def rev_groups(ts, T):
@@ -454,10 +454,13 @@ def add(P, rep, cache, have=()):
                 if o and op is not None and abs(sum(o.values()) - op) <= 0.02 * abs(op) + 2e6:
                     for key, v in o.items(): P[p][f'{grp}:{key}:op'] = v
     # a line seen in fewer than 4 periods is a one-off layout: drop that breakdown for those periods so the rows stay comparable
+    # (K-Pop: a line in both of the newest two quarters is a new layout, not a one-off; JYP shows merchandise on its own since 2026)
+    newest = sorted(p for p in P if 'Q' in p)[-2:]
     for grp, _ in GROUPS:
         n = collections.Counter(k for d in P.values() for k in d if k.startswith(grp + ':'))
+        kept = {k for k in n if KPOP and all(k in P[p] for p in newest)}
         for d in P.values():
-            if any(n[k] < 4 for k in d if k.startswith(grp + ':')):
+            if any(n[k] < 4 and k not in kept for k in d if k.startswith(grp + ':')):
                 for k in [k for k in d if k.startswith(grp + ':')]: del d[k]
     for grp in ('seg', 'geo'):  # same for the note tables (XBRL periods are left alone)
         base = lambda k: k[:-3] if k.endswith(':op') else k

@@ -1,7 +1,7 @@
 name: Update KOPIS data
 
 on:
-  workflow_dispatch:   # Update button on K-Pop > Concerts (or "Run workflow" on the Actions tab)
+  workflow_dispatch:   # Update button on K-Pop > KOPIS (or "Run workflow" on the Actions tab)
 
 permissions:
   contents: write

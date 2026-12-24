@@ -1,6 +1,6 @@
 """Download concert data of Korea (ticket sales, booking ranking, coming shows) from KOPIS and write data/kpop/kopis.json.
 
-Run by .github/workflows/kopis.yml (Update button on K-Pop > Concerts). Needs the KOPIS Open API key in the environment
+Run by .github/workflows/kopis.yml (Update button on K-Pop > KOPIS). Needs the KOPIS Open API key in the environment
 variable KOPIS_API_KEY (repository secret). Standard library only.
 
 prfstsCate = statistics by genre for shows held between stdate and eddate (31 days at most, so one call per month).
