@@ -231,7 +231,7 @@ thead th,#isTable th:first-child,#raTable th:first-child,#mfCoTable th{backgroun
 <header><div class="wrap">
   <h1>K-Beauty Tracker</h1>
   <div class="htools"><button class="iconbtn" id="keysBtn" type="button" aria-expanded="false" aria-controls="keysCard">API keys</button><button class="iconbtn" id="themeBtn" type="button">Light</button></div>
-  <div class="secs" id="secs"><button type="button" data-sec="trade">Exports / Imports</button><button type="button" data-sec="search">Google Search</button><button type="button" data-sec="dart">DART</button><button type="button" data-sec="krx">Stocks</button><button type="button" data-sec="mfds">MFDS</button><button type="button" data-sec="kosis">KOSIS</button></div>
+  <div class="secs" id="secs"><button type="button" data-sec="krx">Stocks</button><button type="button" data-sec="trade">Exports / Imports</button><button type="button" data-sec="search">Google Search</button><button type="button" data-sec="dart">DART</button><button type="button" data-sec="mfds">MFDS</button><button type="button" data-sec="kosis">KOSIS</button></div>
 </div></header>
 
 <main class="wrap">
@@ -244,13 +244,13 @@ thead th,#isTable th:first-child,#raTable th:first-child,#mfCoTable th{backgroun
     <div class="khelp" id="tokHelp" hidden>The GitHub token lets this page update Google Trends, DART and KOSIS (the DART and KOSIS keys are saved, encrypted, as GitHub secrets) and share loaded customs data with other PCs. <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Create a token</a>: Repository access → Only select repositories → this repository; Permissions → Actions: Read and write, Contents: Read and write, and Secrets: Read and write (for the DART and KOSIS keys). Then paste it above. GitHub shows the token only once; if you lost it, open the token on GitHub and press Regenerate token.</div>
   </section>
   <nav id="tabs">
-    <button data-tab="trend" data-sec="trade" class="on" type="button">Trend</button>
+    <button data-tab="kp" data-sec="krx" class="on" type="button">Price</button><button data-tab="kf" data-sec="krx" type="button">Performance</button><button data-tab="ks" data-sec="krx" type="button">Snapshot</button>
+    <button data-tab="trend" data-sec="trade" type="button">Trend</button>
     <button data-tab="compare" data-sec="trade" type="button">Compare</button>
     <button data-tab="data" data-sec="trade" type="button">Table</button>
     <button data-tab="gt" data-sec="search" type="button">Search interest</button>
     <button data-tab="sx" data-sec="search" type="button">Search vs exports</button>
     <button data-tab="is" data-sec="dart" type="button">Income statement</button><button data-tab="bs" data-sec="dart" type="button">Balance sheet</button><button data-tab="cf" data-sec="dart" type="button">Cash flow</button><button data-tab="ra" data-sec="dart" type="button">Ratios</button>
-    <button data-tab="kp" data-sec="krx" type="button">Price</button><button data-tab="kf" data-sec="krx" type="button">Performance</button><button data-tab="ks" data-sec="krx" type="button">Snapshot</button>
     <button data-tab="mn" data-sec="mfds" type="button">New registrations</button><button data-tab="ml" data-sec="mfds" type="button">Functional launches</button><button data-tab="mc" data-sec="mfds" type="button">By company</button>
     <button data-tab="oo" data-sec="kosis" type="button">Online sales</button><button data-tab="ox" data-sec="kosis" type="button">Cross-border online</button><button data-tab="or" data-sec="kosis" type="button">Retail sales</button><button data-tab="oa" data-sec="kosis" type="button">Industry (annual)</button>
   </nav>
@@ -571,7 +571,7 @@ const sel = saved && Array.isArray(saved.hs) && Array.isArray(saved.cn) ? saved 
 let cache = store.json('ch2_cache', null);
 if (!cache || !cache.s) cache = {from: '', to: '', months: [], s: {}, names: {}, at: 0};
 let M = [];
-const st = Object.assign({tab:'trend', flow:'exp', cn:'ALL', hs:'3304', per:'3Y', freq:'M', unit:'mn', cby:'cn', cmode:'amt', cpickHs:'3304', cpickCn:'ALL', metric:'exp', dby:'hs', dpickCn:'ALL', dpickHs:'3304', order:'desc', isC:'Amorepacific', isF:'Q', isP:'All', isK:'rev', bsK:'b_assets', cfK:'c_cfo', isV:'S', isN:'en', raC:'cmp', raK:'roe', raF:'Q', raP:'All'}, store.json('ch2_view', {}), {more:false});
+const st = Object.assign({tab:'kp', flow:'exp', cn:'ALL', hs:'3304', per:'3Y', freq:'M', unit:'mn', cby:'cn', cmode:'amt', cpickHs:'3304', cpickCn:'ALL', metric:'exp', dby:'hs', dpickCn:'ALL', dpickHs:'3304', order:'desc', isC:'Amorepacific', isF:'Q', isP:'All', isK:'rev', bsK:'b_assets', cfK:'c_cfo', isV:'S', isN:'en', raC:'cmp', raK:'roe', raF:'Q', raP:'All'}, store.json('ch2_view', {}), {more:false});
 // one-time switch to the new defaults (Table tab newest first, Ratios all years)
 if (!st.v2){ st.order = 'desc'; st.raP = 'All'; st.v2 = 1; }
 const saveSel = () => { store.set('ch2_sel', JSON.stringify(sel)); store.set('ch2_custom', JSON.stringify(custom)); };
