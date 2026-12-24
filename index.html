@@ -219,6 +219,9 @@ h1 a{color:inherit;text-decoration:none}
 .htab tbody tr:last-child td{border-bottom:0}
 .htab td small{font-size:12px;color:var(--mute)}.htab td b{font-weight:600}
 .htab td.hc{white-space:normal;min-width:240px}
+.gmg{display:flex;flex-wrap:wrap;gap:8px 22px;margin:2px 0 16px}.gmg div{display:flex;flex-wrap:wrap;gap:5px;align-items:center}.gmg b{font-size:12px;color:var(--mute);font-weight:600;margin-right:3px}
+.gmg button{font:inherit;font-size:12.5px;padding:3px 10px;border:1px solid var(--line);border-radius:999px;background:none;color:var(--ink);cursor:pointer}.gmg button:hover{background:var(--card2)}.gmg button.on{border-color:var(--ink);background:var(--card2);font-weight:600}
+#gmNote details{margin-top:4px}#gmNote summary{cursor:pointer;color:var(--acc)}
 #gmList tr.grp td{border-top:2px solid var(--line)}
 .hst{display:inline-flex;align-items:center;gap:8px}.hst.ok{color:var(--pos)}.hst.fail{color:var(--neg)}.hst.q{color:var(--mute)}
 .htab .link{margin:0 0 0 8px;font-size:13px}.htab td:last-child .link{margin:0}
@@ -625,21 +628,29 @@ thead th,#isTable th:first-child,#raTable th:first-child,#mfCoTable th{backgroun
     <div class="card">
       <div class="run" id="gmRun" hidden></div>
       <div class="gthead"><span class="stat" id="gmStat">Loading…</span><span id="gmUpd" class="upd"></span></div>
+      <div class="bar" id="gmBarV"><div class="seg" data-s="gV"></div></div>
       <div class="bar" id="gmBarC"><div class="seg" data-s="gC"></div></div>
-      <div class="kq" id="gmTtl"></div>
-      <div class="bar" id="gmBarF"><div class="seg" data-s="gF"></div><div class="seg" data-s="gP"></div></div>
-      <div class="legend" id="gmLeg"></div>
-      <div class="fig" id="gmFig"><svg></svg><div class="nodata" hidden></div><div class="tip"></div></div>
-      <div class="scroll" style="margin-top:14px"><table id="gmList"></table></div>
-      <div class="note" id="gmListNote"></div>
-      <div class="tools" style="margin-top:8px;padding-top:8px"><button class="btn sm" data-copy="gml" type="button">Copy table</button><button class="btn sm" data-xlsx="gml" type="button">Download Excel</button></div>
-      <div class="scroll" style="margin-top:14px"><table id="gmTable"></table></div>
-      <button class="btn sm morebtn" id="gmMore" type="button" hidden></button>
-      <div class="note" id="gmNote"></div>
-      <div class="tools">
-        <button class="btn sm" data-copy="gm" type="button">Copy table</button>
-        <button class="btn sm" data-xlsx="gm" type="button">Download Excel</button>
-        <span class="src" id="gmSrc"></span>
+      <div id="gmOne">
+        <div class="gmg" id="gmGames"></div>
+        <div class="kq" id="gmTtl"></div>
+        <div class="bar" id="gmBarF"><div class="seg" data-s="gF"></div><div class="seg" data-s="gP"></div></div>
+        <div class="legend" id="gmLeg"></div>
+        <div class="fig" id="gmFig"><svg></svg><div class="nodata" hidden></div><div class="tip"></div></div>
+      </div>
+      <div id="gmAll">
+        <div class="scroll" style="margin-top:14px"><table id="gmList"></table></div>
+        <div class="note" id="gmListNote"></div>
+        <div class="tools" style="margin-top:8px;padding-top:8px"><button class="btn sm" data-copy="gml" type="button">Copy table</button><button class="btn sm" data-xlsx="gml" type="button">Download Excel</button><span class="src" id="gmSrcL"></span></div>
+      </div>
+      <div id="gmOne2">
+        <div class="scroll" style="margin-top:14px"><table id="gmTable"></table></div>
+        <button class="btn sm morebtn" id="gmMore" type="button" hidden></button>
+        <div class="note" id="gmNote"></div>
+        <div class="tools">
+          <button class="btn sm" data-copy="gm" type="button">Copy table</button>
+          <button class="btn sm" data-xlsx="gm" type="button">Download Excel</button>
+          <span class="src" id="gmSrc"></span>
+        </div>
       </div>
     </div>
   </section>
@@ -724,7 +735,7 @@ let M = [];
 const ST_DEF = Object.assign({tab:'kp', flow:'exp', cn:'ALL', hs:'3304', per:'3Y', freq:'M', unit:'mn', cby:'cn', cmode:'amt', cpickHs:'3304', cpickCn:'ALL', metric:'exp', dby:'hs', dpickCn:'ALL', dpickHs:'3304', order:'desc', isC:'Amorepacific', isF:'Q', isP:'All', isK:'rev', bsK:'b_assets', cfK:'c_cfo', isV:'S', isN:'en', raC:'cmp', raK:'roe', raF:'Q', raP:'All'},
   {gtP:'K-beauty brands', gtG:'US', gtR:'month', gtN:'All', gtS:'raw', gtM:'y', sxC:'US', sxK:'kb', sxH:'3304', sxP:'All'},
   {kC: '090430', kV: 'P', kI: 'D', kR: '1Y', kU: 'kr', kFR: '1Y', kSort: ''},
-  {mV: 'claim', mF: 'Q', mP: '10Y', mS: 'n'}, {oF: 'M', oG: 'Q', oP: '5Y', oS: 'n', oC: 'all', oI: 'T1', oA: 'prod'}, {pM: 'a', pF: 'M', pP: 'All', pR: 'd30', pRm: '', pS: '1000'}, {gS: '578080', gA: '', gC: 'kr', gF: 'M', gP: '3Y'});
+  {mV: 'claim', mF: 'Q', mP: '10Y', mS: 'n'}, {oF: 'M', oG: 'Q', oP: '5Y', oS: 'n', oC: 'all', oI: 'T1', oA: 'prod'}, {pM: 'a', pF: 'M', pP: 'All', pR: 'd30', pRm: '', pS: '1000'}, {gS: '578080', gA: '', gC: 'kr', gF: 'M', gP: '3Y', gV: 'g'});
 const st = {};
 // what this browser remembers for the industry set by indSet(): view, selection and loaded customs data
 function stLoad(){
@@ -3182,11 +3193,14 @@ function gmUpd(){ // status line, Update button and progress, from the state of 
   $('gmUpd').querySelector('button').onclick = () => homeRun([gmKey()]);
 }
 // the list of games; a click picks the game shown in the chart below. cols: [name, unit], rows: [id, cells...]
+const gmNoteSet = (short, long) => { const open = !!($('gmNote').querySelector('details') || {}).open; $('gmNote').innerHTML = `${esc(short)}<details${open ? ' open' : ''}><summary>How these numbers are made</summary>${esc(long)}</details>`; };
 function gmPick(cols, rows, key, file, src){
   rows = gmByCo(rows);
   $('gmList').innerHTML = `<thead><tr>${cols.map(c => `<th>${c[0]}${c[1] ? `<small>${esc(c[1])}</small>` : ''}</th>`).join('')}</tr></thead><tbody>`
     + rows.map((r, i) => `<tr class="it${r[0] === st[key] ? ' on' : ''}${i && rows[i - 1][2] !== r[2] ? ' grp' : ''}" data-g="${esc(r[0])}">${r.slice(1).map((c, i) => i < 2 ? `<td>${esc(c)}</td>` : `<td class="${c.c || ''}">${c.t}</td>`).join('')}</tr>`).join('') + '</tbody>';
-  $('gmList').onclick = e => { const tr = e.target.closest('tr[data-g]'); if (!tr) return; st[key] = tr.dataset.g; st.more = false; saveView(); renderGm(); };
+  const go = e => { const el = e.target.closest('[data-g]'); if (!el) return; st[key] = el.dataset.g; st.gV = 'g'; st.more = false; saveView(); renderGm(); };
+  $('gmList').onclick = go; $('gmGames').onclick = go;
+  $('gmGames').innerHTML = GM_COS.map(c => [c, rows.filter(r => r[2] === c)]).filter(x => x[1].length).map(x => `<div><b>${esc(x[0])}</b>${x[1].map(r => `<button type="button" data-g="${esc(r[0])}"${r[0] === st[key] ? ' class="on"' : ''}>${esc(r[1])}</button>`).join('')}</div>`).join('');
   grids.gml = {src, file, head: cols.map(c => c[0] + (c[1] ? ` (${c[1]})` : '')), rows: rows.map(r => r.slice(1).map((c, i) => i < 2 ? c : c.x ?? null))};
 }
 const gmN = (v, d = 0) => ({t: koN(v, d), x: koC(v, d)}), gmP = v => ({t: fmtP(v), c: cls(v), x: pctCell(v)});
@@ -3225,14 +3239,14 @@ function gmPlayers(){
   rows.sort((a, b) => (b[3].x ? b[3].x.v : 0) - (a[3].x ? a[3].x.v : 0));
   fix('gS', gmShow(D.games).map(g => g[0]));
   gmPick([['Game'], ['Company'], ['Latest', 'players'], ['High of the day', today.slice(5)], ...(lm ? [['Average', lm], ['MoM', 'average'], ['YoY', 'average'], ['Highest peak', 'players'], ['Peak month']] : [])], rows, 'gS', `Steam_players_${today}`, src);
-  $('gmListNote').textContent = 'Click a game to see its chart above. Players in the game on Steam at the same time; players on consoles, mobile, the company\'s own launcher and other stores are not counted.';
+  $('gmListNote').textContent = 'Click a game to open its chart. Players in the game on Steam at the same time; players on consoles, mobile, the company\'s own launcher and other stores are not counted.';
   const G = gmShow(D.games).find(g => g[0] === st.gS), M = all.get(st.gS);
   koSeg('gF', [['M', 'Monthly'], ['D', 'Daily']]); koSeg('gP', [['1Y', '1Y'], ['3Y', '3Y'], ['All', 'All']]);
   const daily = st.gF === 'D';
   let labs, avg, peak, yoy = [], mom = [], extra = [];
   if (daily){
     const ds = [...gmDays(st.gS)].slice(-({'1Y': 365, '3Y': 1095}[st.gP] || 1e9)), x = ds.map(d => d[1]);
-    labs = ds.map(d => d[0]); avg = x.map(v => v[0]); peak = x.map(v => v[1]); extra = x.map(v => v[2]);
+    labs = ds.map(d => d[0] + (d[1][2] !== null && d[1][2] < 4 ? '*' : '')); avg = x.map(v => v[0]); peak = x.map(v => v[1]); extra = x.map(v => v[2]);
   } else {
     const ks = gmKeep([...M.keys()]); labs = ks.map(k => k + (M.get(k).part ? '*' : '')); avg = ks.map(k => M.get(k).avg); peak = ks.map(k => M.get(k).peak); mom = ks.map(k => gmChg(M, k, 1)); yoy = ks.map(k => gmChg(M, k, 12));
   }
@@ -3242,15 +3256,15 @@ function gmPlayers(){
   if (!labs.length) koNone('No readings of this game yet.', 'gm');
   else {
     chart('gmFig', {labels: labs, stacks: thin ? [] : [{color: 'var(--c1)', v: avg}], lines: [...(thin ? [{color: 'var(--c1)', v: avg, w: 1.4}] : []), {color: 'var(--c2)', v: peak, w: thin ? 1.4 : 2}], yUnit: 'players', yFmt: t => t >= 1e4 ? `${(t / 1e3).toLocaleString('en-US')}k` : t.toLocaleString('en-US'),
-      tipRows: j => [`${daily ? 'High' : 'Peak'}: ${koN(peak[j])}`, `Average: ${koN(avg[j])}`, ...(daily ? extra[j] === null ? [] : [`Readings: ${extra[j]} of 4`] : [`MoM ${fmtP(mom[j])} · YoY ${fmtP(yoy[j])}`])]});
-    const head = daily ? [['Date'], ['Average', 'players'], ['High', 'players'], ['Readings', 'of 4 a day']] : [['Month'], ['Average', 'players'], ['MoM', 'average'], ['YoY', 'average'], ['Peak', 'players']];
-    const row = j => daily ? [gmN(avg[j]), gmN(peak[j]), gmN(extra[j])] : [gmN(avg[j]), gmP(mom[j]), gmP(yoy[j]), gmN(peak[j])];
+      tipRows: j => [`${daily ? 'High' : 'Peak'}: ${koN(peak[j])}`, `Average: ${koN(avg[j])}`, ...(daily ? extra[j] === null || extra[j] > 3 ? [] : ['Day not complete'] : [`MoM ${fmtP(mom[j])} · YoY ${fmtP(yoy[j])}`])]});
+    const head = daily ? [['Date'], ['Average', 'players'], ['High', 'players']] : [['Month'], ['Average', 'players'], ['MoM', 'average'], ['YoY', 'average'], ['Peak', 'players']];
+    const row = j => daily ? [gmN(avg[j]), gmN(peak[j])] : [gmN(avg[j]), gmP(mom[j]), gmP(yoy[j]), gmN(peak[j])];
     koTable(head, labs.map((l, j) => [l, ...row(j)]).reverse(), 12, 'gm');
     grids.gm = {src, file: `Steam_players_${G[1].replace(/[^\w]+/g, '_')}_${daily ? 'daily' : 'monthly'}`, head: head.map(c => c[0] + (c[1] ? ` (${c[1]})` : '')), rows: labs.map((l, j) => [l, ...row(j).map(c => c.x ?? null)])};
   }
-  $('gmNote').textContent = `Steam gives only the current number of players, so it is read up to four times a day (one reading per quarter of the day, Korea time). The high is the highest of those readings, so the true peak of a day can be higher. The average needs all four readings of a day, and at least five such days for a month. Our own readings start on ${days[0]}.`
+  gmNoteSet(`Players in the game on Steam at the same time. ${daily ? '* = day with fewer than four readings (no average).' : '* = month not complete (no MoM or YoY).'}`, `Steam gives only the current number of players, so it is read up to four times a day (one reading per quarter of the day, Korea time). The high is the highest of those readings, so the true peak of a day can be higher. The average needs all four readings of a day, and at least five such days for a month. Our own readings start on ${days[0]}.`
     + (hd ? ` Days to ${hd.to} are from a chart file downloaded from SteamDB: the real average and peak of each day (UTC); ${hd.avg[0] === null ? `it has no daily averages before ${new Date(Date.parse(hd.from) + hd.avg.findIndex(v => v !== null) * 864e5).toISOString().slice(0, 10)}, so earlier monthly averages are from SteamCharts` : 'monthly numbers are worked out from them'}.${st.gS === '29720' ? ' Before December 2025 this is the original Guild Wars, which had the same Steam page.' : ''}${hd.peak.includes(null) ? ' Gaps: SteamDB has no numbers for those days.' : ''}` : '')
-    + (hd ? '' : D.hist && (D.hist[st.gS] || []).length ? ` Months to ${D.hist[st.gS][D.hist[st.gS].length - 1][0]} are the monthly average and peak published by SteamCharts, which reads the same Steam number every hour.` : ' SteamCharts has no earlier months for this game.') + (daily ? '' : ' * = month not complete (no MoM or YoY).');
+    + (hd ? '' : D.hist && (D.hist[st.gS] || []).length ? ` Months to ${D.hist[st.gS][D.hist[st.gS].length - 1][0]} are the monthly average and peak published by SteamCharts, which reads the same Steam number every hour.` : ' SteamCharts has no earlier months for this game.') + '');
 }
 function gmReviews(){
   const D = GM.steam, sum = (id, f) => (D.rev[id] || []).reduce((a, x) => a + f(x), 0), pos = (u, d) => u + d ? u / (u + d) * 100 : null;
@@ -3259,7 +3273,7 @@ function gmReviews(){
   rows.sort((a, b) => b[5].x.v - a[5].x.v);
   fix('gS', gmShow(D.games).map(g => g[0]));
   gmPick([['Game'], ['Company'], ['Reviews', 'all time'], ['Positive', '% all time'], ['Reviews', 'last 30 days'], ['Positive', '% last 30 days'], ['First month']], rows, 'gS', `Steam_reviews_${D.updated.slice(0, 10)}`, 'Steam');
-  $('gmListNote').textContent = 'Click a game to see its chart above. Only people who have the game on Steam can write a review, so the number of new reviews gives a rough idea of new sales or players.';
+  $('gmListNote').textContent = 'Click a game to open its chart. Only people who have the game on Steam can write a review, so the number of new reviews gives a rough idea of new sales or players.';
   const G = gmShow(D.games).find(g => g[0] === st.gS), R = D.rev[st.gS] || [], now = D.updated.slice(0, 7), M = new Map(R.map(x => [x[0], x]));
   koSeg('gP', [['1Y', '1Y'], ['3Y', '3Y'], ['All', 'All']]);
   const S = gmKeep(R), labs = S.map(x => x[0] + (x[0] === now ? '*' : '')), tot = S.map(x => x[1] + x[2]), pc = S.map(x => pos(x[1], x[2]));
@@ -3274,7 +3288,7 @@ function gmReviews(){
     koTable(head, labs.map((l, j) => [l, ...row(j)]).reverse(), 12, 'gm');
     grids.gm = {src: 'Steam', file: `Steam_reviews_${G[1].replace(/[^\w]+/g, '_')}_monthly`, head: head.map(c => c[0] + (c[1] ? ` (${c[1]})` : '')), rows: labs.map((l, j) => [l, ...row(j).map(c => c.x ?? null)])};
   }
-  $('gmNote').textContent = 'From Steam\'s own review history, back to the release of each game (including early access). For newer games Steam gives weeks instead of months; a week is counted in the month most of it falls in. Sales, free weekends and free-to-play switches can move the numbers. * = month to date.';
+  gmNoteSet('New Steam reviews per month, all languages. * = month to date.', 'From Steam\'s own review history, back to the release of each game (including early access). For newer games Steam gives weeks instead of months; a week is counted in the month most of it falls in. Sales, free weekends and free-to-play switches can move the numbers.');
 }
 function gmRank(){
   const D = GM.appstore, days = Object.keys(D.days).sort(), today = days[days.length - 1], prev = days[days.length - 2], c = (koSeg('gC', GM_CTRY), st.gC), cn = GM_CTRY.find(x => x[0] === c)[1];
@@ -3303,9 +3317,12 @@ function gmRank(){
 function renderGm(){
   gmUpd();
   const t = st.tab, D = GM[gmSec()];
+  if (t !== 'ga') koSeg('gV', [['g', 'By game'], ['a', 'All games']]);
+  const one = t === 'ga' || st.gV !== 'a', all = t === 'ga' || st.gV === 'a'; // Steam: one game (buttons, chart, its table) or the list of all games; App Store shows both
+  $('gmBarV').hidden = t === 'ga'; $('gmGames').hidden = t === 'ga'; $('gmOne').hidden = $('gmOne2').hidden = !one; $('gmAll').hidden = !all; $('gmSrcL').hidden = one;
   $('gmBarC').hidden = t !== 'ga'; $('gmBarF').hidden = t === 'ga'; document.querySelector('.seg[data-s="gF"]').hidden = t !== 'gs';
-  $('gmSrc').textContent = 'Source: ' + (t === 'ga' ? 'Apple App Store (top grossing games)' : t === 'gs' && D ? gmSrcs() : 'Steam');
-  if (!D){ $('gmList').innerHTML = $('gmTtl').innerHTML = $('gmListNote').textContent = $('gmNote').textContent = ''; grids.gml = null; return koNone(GM.err[gmSec()] ? 'Could not read the data file.' : 'No data yet. Press Update.', 'gm'); }
+  $('gmSrcL').textContent = $('gmSrc').textContent = 'Source: ' + (t === 'ga' ? 'Apple App Store (top grossing games)' : t === 'gs' && D ? gmSrcs() : 'Steam');
+  if (!D){ $('gmGames').innerHTML = $('gmList').innerHTML = $('gmTtl').innerHTML = $('gmListNote').textContent = $('gmNote').textContent = ''; grids.gml = null; return koNone(GM.err[gmSec()] ? 'Could not read the data file.' : 'No data yet. Press Update.', 'gm'); }
   (t === 'gs' ? gmPlayers : t === 'gr' ? gmReviews : gmRank)();
 }
 $('gmMore').onclick = () => { st.more = !st.more; renderGm(); };
