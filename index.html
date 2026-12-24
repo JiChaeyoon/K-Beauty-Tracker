@@ -215,6 +215,7 @@ h1 a{color:inherit;text-decoration:none}
 .hct h3 button:hover,.htab .hs:hover{text-decoration:underline}
 .hscroll{overflow-x:auto}
 .htab th,.htab td{text-align:left;padding:9px 10px}
+.htab .hnx{display:block;color:var(--mute);font-size:11.5px;white-space:nowrap;margin-top:1px}.htab a.hst{text-decoration:none}.htab a.hst:hover{text-decoration:underline}
 .htab thead th{background:none;color:var(--mute);font-size:12px}
 .htab th:first-child,.htab td:first-child{padding-left:18px}
 .htab td:last-child{text-align:right;padding-right:18px;width:70px}
@@ -235,7 +236,7 @@ h1 a{color:inherit;text-decoration:none}
 #ctTable.txt td,#ctTable.txt th{text-align:left}#ctTable.txt .n{text-align:right}#ctTable.txt .w{white-space:normal;min-width:240px}#ctTable.txt .w2{white-space:normal;min-width:150px}
 #hCards .htab th:nth-child(1){width:17%}.htab th:nth-child(2){width:27%}.htab th:nth-child(3){width:11%}
 @media(max-width:1180px){#hCards .htab td:nth-child(3) small{display:none}#hCards .htab td.hc{min-width:180px}}
-@media(max-width:700px){.htab td:nth-child(2) small{display:none}.htab td.hc{min-width:180px}}
+@media(max-width:700px){.htab td:nth-child(2) small{display:none}#hCards .htab td:nth-child(2) small.hnx{display:block}.htab .hlb{display:none}.htab td.hc{min-width:180px}}
 .top .wrap{gap:0 20px;padding-top:0;padding-bottom:0;min-height:54px}
 h1{font-size:20px;font-weight:700;margin:0 auto 0 0;white-space:nowrap}
 .htools{display:flex;gap:8px}
@@ -3493,33 +3494,49 @@ async function datagoPush(){
   try { await secretPush('ch_key', 'DATAGO_API_KEY', 'data.go.kr'); store.set('dg_pushed', sig); hNoKey = false; } catch(e){ toast(e.message); }
   if (home) hRows.forEach(homeRowView);
 }
-// when each section updates by itself (Korea time); none = only with the Update button
-const H_AUTO = {krx: 'Daily, 14:40', search: {beauty: 'Daily, 06:00', kpop: 'Daily, 06:30', kgame: 'Daily, 07:00', kmed: 'Daily, 07:30'}, steam: 'Every hour', appstore: '4 times a day'};
-const hAuto = r => { const a = H_AUTO[r.sec], t = a && (a[r.I.id] || a);
-  return !t ? '<span class="hst q">–</span>' : r.sec === 'krx' && hNoKey ? `<span class="hst q" title="The daily update needs the data.go.kr key on GitHub. Save the data.go.kr key and the GitHub token below; it is stored there by itself.">${t} · key not on GitHub yet</span>` : esc(t); };
-// result of the latest scheduled run of each section that updates by itself (GitHub's run list; read without a token too, the repository is public)
-const H_WF = {krx: 'krx.yml', search: 'trends.yml', steam: 'games.yml', appstore: 'games.yml'}, HA = {};
+// When each section updates by itself, in UTC as in the workflow files: t = times of day, h = every hour at that minute. None = only with the Update button.
+const H_AUTO = {krx: {n: 'Daily', t: ['05:40']}, search: {beauty: {n: 'Daily', t: ['21:00']}, kpop: {n: 'Daily', t: ['21:30']}, kgame: {n: 'Daily', t: ['22:00']}, kmed: {n: 'Daily', t: ['22:30']}},
+  steam: {n: 'Every hour', h: 17}, appstore: {n: '4 times a day', t: ['00:17', '06:17', '12:17', '18:17']}};
+const H_WF = {krx: 'krx.yml', search: 'trends.yml', steam: 'games.yml', appstore: 'games.yml'}, HA = {}, HA_GOT = {}; // HA_GOT[file]: true = run list read, false = could not read it
+const hSpec = r => { const a = H_AUTO[r.sec]; return a && (a.n ? a : a[r.I.id]); };
+// [the last time a run was due, the next time], in ms
+function hDue(a, now){
+  if (a.h !== undefined){ let d = Math.floor(now / 36e5) * 36e5 + a.h * 6e4; if (d > now) d -= 36e5; return [d, d + 36e5]; }
+  const day = Math.floor(now / 864e5) * 864e5, all = [-1, 0, 1].flatMap(k => a.t.map(x => day + k * 864e5 + (+x.slice(0, 2) * 60 + +x.slice(3)) * 6e4)).sort((x, y) => x - y);
+  return [all.filter(x => x <= now).pop(), all.find(x => x > now)];
+}
+const hClock = (t, now) => { const k = new Date(t + 9 * 36e5), n = new Date(now + 9 * 36e5), hm = `${pad2(k.getUTCHours())}:${pad2(k.getUTCMinutes())}`; // Korea time; the date only when it is not today
+  return k.getUTCDate() === n.getUTCDate() && Math.abs(t - now) < 864e5 ? hm : `${pad2(k.getUTCMonth() + 1)}-${pad2(k.getUTCDate())} ${hm}`; };
+// Automatic column: the last scheduled run (manual runs are not counted), whether GitHub started the run that was due, and when the next one is due
+function hAuto(r){
+  const a = hSpec(r); if (!a) return '<span class="hst q">–</span>';
+  const now = Date.now(), [D, N] = hDue(a, now), run = HA[r.key], got = HA_GOT[H_WF[r.sec]], grace = (a.h !== undefined ? 40 : 90) * 6e4; // GitHub often starts a scheduled run late
+  const fresh = run && +new Date(run.at) >= D - 12e4, wait = !fresh && now - D <= grace;
+  const show = u => u.s === 'run' ? `<span class="hst"><span class="spin"></span>Running</span>`
+    : u.s === 'ok' ? `<span class="hst ok" title="The automatic run finished without an error">✓ ${hClock(+new Date(u.at), now)}</span>`
+    : `<a class="hst fail" href="${esc(u.url)}" target="_blank" rel="noopener" title="The automatic run failed. Click for the details on GitHub.">Failed ${hClock(+new Date(u.at), now)} ↗</a>`;
+  const top = r.sec === 'krx' && hNoKey ? '<span class="hst q" title="The daily update needs the data.go.kr key on GitHub. Save the data.go.kr key and the GitHub token below; it is stored there by itself.">Key not on GitHub yet</span>'
+    : got === undefined ? '<span class="hst q">Checking…</span>' : got === false && !run ? '<span class="hst q" title="GitHub did not answer. Reload the page to try again.">Could not check</span>'
+    : fresh ? show(run) : wait ? (run ? show(run) : '<span class="hst q">No run yet</span>')
+    : `<span class="hst fail" title="GitHub did not start the automatic run that was due at this time. Press Update to fill it in.">Not run ${hClock(D, now)}</span>`;
+  return `${top}<small class="hnx"><span class="hlb">${a.n} · </span>${wait ? 'due' : 'next'} ${hClock(wait ? D : N, now)}</small>`;
+}
 async function hAutoScan(){
   await Promise.all([...new Set(Object.values(H_WF))].map(async file => {
     try {
-      const r = await fetch(`${GH_API}/actions/workflows/${file}/runs?event=schedule&per_page=20`, {cache: 'no-store', headers: {Accept: 'application/vnd.github+json', ...(ghTok() ? {Authorization: `Bearer ${ghTok()}`} : {})}});
-      if (!r.ok) return;
+      const r = await fetch(`${GH_API}/actions/workflows/${file}/runs?event=schedule&per_page=30`, {cache: 'no-store', headers: {Accept: 'application/vnd.github+json', ...(ghTok() ? {Authorization: `Bearer ${ghTok()}`} : {})}});
+      if (!r.ok) throw new Error(r.status);
       const runs = (await r.json()).workflow_runs || [];
       hRows.filter(x => H_WF[x.sec] === file).forEach(x => {
         const run = runs.find(u => file === 'trends.yml' ? runInd(u) === x.I.id : x.sec !== 'appstore' || /\(all\)\s*$/.test(u.display_title || '')); // hourly game runs read Steam players only
-        if (run) HA[x.key] = {s: run.status !== 'completed' ? 'run' : run.conclusion === 'success' ? 'ok' : 'fail', at: run.run_started_at, url: run.html_url};
+        if (run) HA[x.key] = {s: run.status !== 'completed' ? 'run' : run.conclusion === 'success' ? 'ok' : 'fail', at: run.run_started_at, url: run.html_url}; else delete HA[x.key];
       });
-    } catch(e){}
+      HA_GOT[file] = true;
+    } catch(e){ HA_GOT[file] = false; }
   }));
   if (home) hRows.forEach(homeRowView);
 }
-function hAutoStat(r){
-  const a = HA[r.key]; if (!a) return '';
-  const k = new Date(+new Date(a.at) + 9 * 3600e3), t = `${pad2(k.getUTCMonth() + 1)}-${pad2(k.getUTCDate())} ${pad2(k.getUTCHours())}:${pad2(k.getUTCMinutes())}`;
-  return a.s === 'run' ? `<span class="hst"><span class="spin"></span>Automatic run…</span>`
-    : a.s === 'ok' ? `<span class="hst ok" title="The latest automatic run finished without an error">✓ Automatic</span> <small>${t}</small>`
-    : `<span class="hst fail">Automatic run failed</span> <small>${t}</small><a class="link" href="${esc(a.url)}" target="_blank" rel="noopener">Details ↗</a>`;
-}
+setInterval(() => { if (home && !document.hidden) hAutoScan(); }, 6e5); // an open Home page looks again every ten minutes
 async function homeScan(){
   hKeyScan().then(datagoPush); hAutoScan();
   hRows.forEach(r => { // what this browser has, then the files other PCs saved
@@ -3542,7 +3559,7 @@ function homeRowView(r){
   hCell('hs-' + k, j.s === 'q' ? '<span class="hst q">Queued</span>'
     : j.s === 'run' ? `<span class="hst"><span class="spin"></span>${esc(j.msg || 'Updating…')}</span>${a}`
     : j.s === 'ok' ? '<span class="hst ok">✓ Updated</span>' + (j.note ? ` <small>${esc(j.note)}</small>` : '')
-    : j.s === 'fail' ? `<span class="hst fail">${j.need ? 'Not updated' : 'Failed'}: ${esc(j.msg)}</span>${a}` + (j.need ? `<button class="link" type="button" data-need="${j.need}">Add it</button>` : '') : hAutoStat(r));
+    : j.s === 'fail' ? `<span class="hst fail">${j.need ? 'Not updated' : 'Failed'}: ${esc(j.msg)}</span>${a}` + (j.need ? `<button class="link" type="button" data-need="${j.need}">Add it</button>` : '') : '');
   hCell('ha-' + k, hBusy(r.key) ? '' : `<button class="link" type="button" data-run="${r.key}">${j.s === 'fail' ? 'Retry' : 'Update'}</button>`);
 }
 function homeView(){
