@@ -909,16 +909,16 @@ function drawChart(id){
       const a = v >= 0 ? up : dn, b = a + v; if (v >= 0) up = b; else dn = b;
       s += `<rect x="${X(i)-barW/2}" y="${Math.min(Y(a),Y(b))}" width="${barW}" height="${Math.max(.5,Math.abs(Y(a)-Y(b)))}" fill="${sk.color}"/>`; });
   });
-  const path = (v, Yf, color, w) => {
+  const path = (v, Yf, color, w, o = 1) => {
     // the last point is drawn dashed when Google is still counting it (cfg.partial)
     const cut = cfg.partial ? n - 1 : n; let d = '', pen = false, out = '';
     v.forEach((x,i) => { if (i >= cut) return; if (x === null || !isFinite(x)){ pen = false; return; } d += `${pen ? 'L' : 'M'}${X(i).toFixed(1)},${Yf(x).toFixed(1)}`; pen = true; });
-    out += `<path d="${d}" fill="none" stroke="${color}" stroke-width="${w}" stroke-linejoin="round"/>`;
+    out += `<path d="${d}" fill="none" stroke="${color}" stroke-width="${w}" stroke-opacity="${o}" stroke-linejoin="round"/>`;
     if (cfg.partial && n > 1 && v[n-1] !== null && v[n-2] !== null && isFinite(v[n-1]) && isFinite(v[n-2]))
       out += `<path d="M${X(n-2).toFixed(1)},${Yf(v[n-2]).toFixed(1)}L${X(n-1).toFixed(1)},${Yf(v[n-1]).toFixed(1)}" fill="none" stroke="${color}" stroke-width="${w}" stroke-dasharray="3 3"/>`;
     return out;
   };
-  lines.forEach(l => { s += path(l.v, Y, l.color, l.w || 1.8); });
+  lines.forEach(l => { s += path(l.v, Y, l.color, l.w || 1.8, l.o); });
   if (hasLine){
     const lv = cfg.line.v.filter(v => v !== null && isFinite(v));
     if (lv.length){
@@ -1540,18 +1540,19 @@ const latestRun = async () => (await wfRuns('trends.yml')).find(r => runInd(r) =
 async function updStart(){
   if (!ghTok()) return tokOpen();
   upd.msg = ''; $('gtUpdBtn').disabled = true;
+  const at0 = ind;
   try {
-    const before = await latestRun();
+    const before = await latestRun(); if (ind !== at0) return;
     if (before && before.status !== 'completed'){ upd.run = before; upd.state = 'running'; updView(); return updPoll(); }
-    const r = await ghFetch('/actions/workflows/trends.yml/dispatches', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ref: 'main', inputs: {industry: ind.id}})});
+    const r = await ghFetch('/actions/workflows/trends.yml/dispatches', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ref: 'main', inputs: {industry: at0.id}})});
     if (r.status !== 204) throw new Error(authMsg(r));
     for (let k = 0; k < 10; k++){ // the new run shows up after a few seconds
-      await new Promise(res => setTimeout(res, 3000));
-      const run = await latestRun();
+      await new Promise(res => setTimeout(res, 3000)); if (ind !== at0) return;
+      const run = await latestRun(); if (ind !== at0) return;
       if (run && (!before || run.id !== before.id)){ upd.run = run; upd.state = 'running'; updView(); toast('Update started'); return updPoll(); }
     }
     throw new Error('The update did not start. Try again in a minute.');
-  } catch(e){ upd.state = 'idle'; upd.msg = esc(e.message === 'Failed to fetch' ? 'Could not reach GitHub from this network.' : e.message); updView(); }
+  } catch(e){ if (ind !== at0) return; upd.state = 'idle'; upd.msg = esc(e.message === 'Failed to fetch' ? 'Could not reach GitHub from this network.' : e.message); updView(); }
 }
 async function updPoll(){
   clearTimeout(upd.timer);
@@ -1576,7 +1577,8 @@ async function updPoll(){
 async function updResume(){ // a run started earlier (maybe from another page) is still going
   updView();
   if (!ghTok()) return;
-  try { const run = await latestRun(); if (run && run.status !== 'completed'){ upd.run = run; upd.state = 'running'; updView(); updPoll(); } } catch(e){}
+  const at0 = ind;
+  try { const run = await latestRun(); if (ind === at0 && run && run.status !== 'completed'){ upd.run = run; upd.state = 'running'; updView(); updPoll(); } } catch(e){}
 }
 
 /* ---------- sealed box (libsodium crypto_box_seal), used to save the DART key as a GitHub secret ---------- */
@@ -1687,19 +1689,20 @@ const dLatestRun = async () => (await wfRuns('dart.yml')).find(r => runInd(r) ==
 async function dupdStart(){
   if (!ghTok()) return tokOpen();
   dupd.msg = ''; $('isUpdBtn').disabled = true;
+  const at0 = ind;
   try {
-    const before = await dLatestRun();
+    const before = await dLatestRun(); if (ind !== at0) return;
     if (before && before.status !== 'completed'){ dupd.run = before; dupd.state = 'running'; dupdView(); return dupdPoll(); }
     await dartKeyPush();
-    const r = await ghFetch('/actions/workflows/dart.yml/dispatches', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ref: 'main', inputs: {industry: ind.id}})});
+    const r = await ghFetch('/actions/workflows/dart.yml/dispatches', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ref: 'main', inputs: {industry: at0.id}})});
     if (r.status !== 204) throw new Error(authMsg(r));
     for (let k = 0; k < 10; k++){ // the new run shows up after a few seconds
-      await new Promise(res => setTimeout(res, 3000));
-      const run = await dLatestRun();
+      await new Promise(res => setTimeout(res, 3000)); if (ind !== at0) return;
+      const run = await dLatestRun(); if (ind !== at0) return;
       if (run && (!before || run.id !== before.id)){ dupd.run = run; dupd.state = 'running'; dupdView(); toast('Update started'); return dupdPoll(); }
     }
     throw new Error('The update did not start. Try again in a minute.');
-  } catch(e){ dupd.state = 'idle'; dupd.msg = esc(e.message === 'Failed to fetch' ? 'Could not reach GitHub from this network.' : e.message); dupdView(); }
+  } catch(e){ if (ind !== at0) return; dupd.state = 'idle'; dupd.msg = esc(e.message === 'Failed to fetch' ? 'Could not reach GitHub from this network.' : e.message); dupdView(); }
 }
 async function dupdPoll(){
   clearTimeout(dupd.timer);
@@ -1725,7 +1728,8 @@ async function dupdPoll(){
 async function dupdResume(){ // a run started earlier (maybe from another page) is still going
   dupdView();
   if (!ghTok()) return;
-  try { const run = await dLatestRun(); if (run && run.status !== 'completed'){ dupd.run = run; dupd.state = 'running'; dupdView(); dupdPoll(); } } catch(e){}
+  const at0 = ind;
+  try { const run = await dLatestRun(); if (ind === at0 && run && run.status !== 'completed'){ dupd.run = run; dupd.state = 'running'; dupdView(); dupdPoll(); } } catch(e){}
 }
 
 /* ---------- shared customs data: data/customs.json in the repository ---------- */
@@ -2121,7 +2125,7 @@ function renderRa(){
   const on = D.companies.map((c, j) => ({c, j})).filter(x => ix.some(i => val[x.j][i] !== null));
   $('raLeg').innerHTML = on.map(x => `<span style="${!cmp && x.j !== sel ? 'opacity:.55' : ''}"><i class="ln" style="background:${RA_CLR[x.j % 6]}"></i>${esc(x.c.name)}</span>`).join('');
   if (!ix.length || !on.length) noData('raFig', 'No data for this ratio.');
-  else chart('raFig', {labels: ix.map(i => isLab(all[i])), stacks: [], lines: on.map(x => ({color: RA_CLR[x.j % 6] + (cmp || x.j === sel ? '' : '55'), v: ix.map(i => val[x.j][i]), w: cmp ? 2 : x.j === sel ? 3 : 1.4}))
+  else chart('raFig', {labels: ix.map(i => isLab(all[i])), stacks: [], lines: on.map(x => ({color: RA_CLR[x.j % 6], o: cmp || x.j === sel ? 1 : .35, v: ix.map(i => val[x.j][i]), w: cmp ? 2 : x.j === sel ? 3 : 1.4}))
       .sort((a, b) => a.w - b.w),
     yUnit: u, yFmt: t => t.toLocaleString('en-US', {maximumFractionDigits: Math.abs(t) < 10 ? 1 : 0}),
     tipRows: k => on.map(x => [x.c.name, val[x.j][ix[k]]]).sort((a, b) => (b[1] ?? -Infinity) - (a[1] ?? -Infinity)).map(([n, v]) => `${n} ${v === null ? '–' : raFmt(v, u, dp)}`)});
@@ -2164,7 +2168,7 @@ function raMult(code, day, capKrw){ // PER, PBR, EV/EBITDA, dividend yield
 // with the GitHub token, saved to data/krx.json so other PCs see it. Prices are as traded; a share
 // split or consolidation (listed shares jump and price moves the other way) is adjusted for.
 const KX_IDX = [{k: 'KOSPI', nm: '코스피'}, {k: 'KOSDAQ', nm: '코스닥'}];
-const KX_CLR = ['var(--c1)','var(--c2)','var(--c4)','var(--c5)','var(--c6)','var(--c3)'], KX_ICLR = ['#aab2c0','#6f7887'];
+const KX_CLR = ['var(--c1)','var(--c2)','var(--c4)','var(--c5)','var(--c6)','var(--c3)','var(--c7)','#e8338b'], KX_ICLR = ['#aab2c0','#6f7887'];
 const KX_MA = {5: 'var(--c8)', 20: 'var(--c2)', 60: 'var(--c4)', 120: 'var(--c5)'};
 const KX_RG = [['1M',21],['3M',63],['6M',126],['1Y',252],['3Y',756],['5Y',1260],['All',1e9]];
 const KX_EP = {
@@ -3420,7 +3424,7 @@ const H_SECS = [['krx','Stocks','br'],['dart','DART','gh'],['trade','Exports / I
 const H_API = [
   {name: 'data.go.kr', url: 'https://www.data.go.kr', box: 'keyBox', src: [['Financial Services Commission', 'krx'], ['Korea Customs Service', 'trade'], ['Ministry of Food and Drug Safety', 'mfds']]},
   {name: 'OpenDART', url: 'https://opendart.fss.or.kr', box: 'dkeyBox', src: [['Financial Supervisory Service', 'dart']]},
-  {name: 'KOSIS', url: 'https://kosis.kr/openapi/', box: 'okeyBox', src: [['Statistics Korea', 'kosis', 'beauty kpop'], ['Bank of Korea', 'kosis', 'kpop kgame'], ['Ministry of Food and Drug Safety', 'kosis', 'beauty']]},
+  {name: 'KOSIS', url: 'https://kosis.kr/openapi/', box: 'okeyBox', src: [['Statistics Korea', 'kosis'], ['Bank of Korea', 'kosis', 'kpop kgame'], ['Ministry of Food and Drug Safety', 'kosis', 'beauty']]},
   {name: 'KOPIS', url: 'https://www.kopis.or.kr', box: 'pkeyBox', src: [['Korea Arts Management Service', 'concert']]},
   {name: 'Steam', url: 'https://partner.steamgames.com/doc/webapi_overview', box: '', src: [['Valve', 'steam']]},
   {name: 'App Store charts (RSS)', url: 'https://rss.marketingtools.apple.com', box: '', src: [['Apple', 'appstore']]},
@@ -3449,7 +3453,7 @@ const hTo = {
   search: d => (d.panels || []).map(p => p.asof || '').sort().pop() || '',
   dart: d => { const q = (d.companies || []).flatMap(c => Object.keys(c.periods || {})).filter(p => /^\d{4}Q\d$/.test(p)).sort().pop(); return q ? isLab(q) : ''; },
   mfds: d => d.r && d.r.last ? kxDate(d.r.last) : '',
-  kosis: d => { const m = Object.keys(d.online || {}).pop(), q = Object.keys(d.cb || d.bok || {}).pop(); return m ? koYm(m) : q ? koQk(q) : ''; },
+  kosis: d => { const m = Object.keys(d.online || d.svc || {}).pop(), q = Object.keys(d.cb || d.bok || {}).pop(); return m ? koYm(m) : q ? koQk(q) : ''; },
   concert: d => d.asof || '',
   steam: d => Object.keys(d.days || {}).sort().pop() || '', appstore: d => Object.keys(d.days || {}).sort().pop() || ''};
 function hNote(r, d){ // remember d's time and "data to" when it is newer than what was seen
