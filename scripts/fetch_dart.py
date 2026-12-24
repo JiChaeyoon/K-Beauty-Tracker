@@ -548,7 +548,6 @@ def main():
     with open(OUT_FULL, 'w', encoding='utf-8') as f: json.dump({'updated': out['updated'], 'unit': 'KRW bn', 'companies': full}, f, ensure_ascii=False, separators=(',', ':'))
 
 def check():
-    import docs
     for code, y, k in (('01204056', 2023, '3'), ('00261443', 2017, 'A'), ('00261443', 2019, 'A')):
         no = filed(code)[(y, k)]; rows = None
         for fs in ('CFS', 'OFS'):
@@ -569,4 +568,5 @@ def check():
             return any(f'{n // u:,}' in t for u in (1, 1000, 1000000))
         print('  figures', len(v), 'in original', sum(has(T[0], a) for a in v.values()), 'in corrected', sum(has(T[1], a) for a in v.values()), [(x, a) for x, a in v.items() if has(T[0], a) and not has(T[1], a)][:15])
         i = T[1].find('정정사유'); print('  why:', re.sub(r'\s+', ' ', T[1][max(0, i-500):i+1500]))
-check()
+try: check()
+except Exception as e: print("## stopped", type(e).__name__, e)
