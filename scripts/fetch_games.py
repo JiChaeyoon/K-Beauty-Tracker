@@ -27,6 +27,7 @@ from datetime import datetime, timedelta, timezone
 DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data', 'kgame')
 STEAM = [  # Steam app id, name on the site, company
     (578080, 'PUBG: Battlegrounds', 'Krafton'), (1962700, 'Subnautica 2', 'Krafton'), (2456740, 'inZOI', 'Krafton'),
+    (1049590, 'Eternal Return', 'Krafton'), (264710, 'Subnautica', 'Krafton'),
     (3393110, 'AION 2', 'NC'), (1284210, 'Guild Wars 2', 'NC'), (2429640, 'Throne and Liberty', 'NC'),
     (3679080, 'The Seven Deadly Sins: Origin', 'Netmarble'), (2373990, 'Solo Leveling: ARISE OVERDRIVE', 'Netmarble'),
     (3321460, 'Crimson Desert', 'Pearl Abyss'), (582660, 'Black Desert', 'Pearl Abyss'),
