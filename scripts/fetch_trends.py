@@ -99,7 +99,7 @@ if INDUSTRY == "kgame":
         ("pc", ["Black Desert Online", "Crimson Desert", "AION 2", "Stellar Blade", "inZOI"], []),
         ("pc2", ["Black Desert Online", "Throne and Liberty", "Subnautica 2", "Guild Wars 2"], []),
         ("pc3", ["Subnautica", "Eternal Return", "Last Epoch", "Dinkum", "MIMESIS"], []),
-        ("pc4", ["Subnautica", "Subnautica: Below Zero", "Guild Wars Reforged"], []),
+        ("pc4", ["Subnautica", "Subnautica: Below Zero"], []),  # Guild Wars Reforged: Google has no topic with data and almost no searches for the name
         ("mobile", ["Goddess of Victory: Nikke", "Lineage M", "Lineage W", "Lineage 2M", "Black Desert Mobile"], []),
         ("pubg", ["PUBG: Battlegrounds", "PUBG Mobile"], []),
     ]
@@ -107,7 +107,13 @@ if INDUSTRY == "kgame":
         "Black Desert Online": "/m/0y66zll", "Crimson Desert": "/g/11j4dtvsml", "AION 2": "/g/11ypgd1sdq", "Stellar Blade": "/g/11rxtwsnd7",
         "inZOI": "/g/11vqk_cdyp", "Throne and Liberty": "/m/02qymt2", "Subnautica 2": "/g/11lvvpb915",
         "Goddess of Victory: Nikke": "/g/11tfg54zxj", "Lineage M": "/g/11hcz1rd_y",
-        "PUBG: Battlegrounds": "/g/11dxbkyrq3", "PUBG Mobile": "/g/11h75tcpjl"}
+        "PUBG: Battlegrounds": "/g/11dxbkyrq3", "PUBG Mobile": "/g/11h75tcpjl",
+        # added 2026-12-25. Where Google has several topics of one name, they were compared 2010-2026 and the one with the game's history was taken:
+        "Guild Wars 2": "/m/02q25c_",  # listed as "Guild Wars 2: Heart of Thorns" but peaks at the 2012 launch; the topic called "Guild Wars 2" is empty
+        "Lineage 2M": "/g/11fq8qv2zx",  # listed as "리니지2M"; the topic called "Lineage2M" has nothing in Korea
+        "Eternal Return": "/g/11rfbcgz8g",  # Google only counts this topic from 2022
+        "Subnautica": "/g/11c3jbpyz1", "Subnautica: Below Zero": "/g/11gr6vztx1", "Last Epoch": "/g/11h1hqzyhl", "Dinkum": "/g/11fm6k38hl", "MIMESIS": "/g/11x0qbqz5_",
+        "Lineage W": "/g/11qg57h3pw", "Black Desert Mobile": "/g/11gh052fgd"}
     TOPIC_QUERIES = {"Black Desert Online": ["Black Desert", "검은사막"], "Crimson Desert": ["붉은사막"], "AION 2": ["Aion 2", "아이온2", "아이온 2"],
                      "Stellar Blade": ["스텔라 블레이드"], "inZOI": ["인조이"], "Throne and Liberty": ["쓰론 앤 리버티"], "Subnautica 2": ["서브노티카 2"],
                      "Goddess of Victory: Nikke": ["Nikke", "승리의 여신: 니케", "勝利の女神 NIKKE"], "Lineage M": ["리니지M"],
@@ -319,21 +325,5 @@ def main():
     print("saved %s (%d panels)" % (OUT, len(out["panels"])))
 
 
-def probe():  # temporary: which of several topics with the same name is the game
-    tr = Trends()
-    for g, keys in [("KR", ["/g/11rfbcgz8g", "/g/11jh8nrcvn", "/g/11kjkkx3rv", "이터널 리턴", "Eternal Return"]), ("", ["/g/11rfbcgz8g", "/g/11jh8nrcvn", "/g/11kjkkx3rv", "이터널 리턴"]),
-                    ("KR", ["/g/11qr5v5gsb", "/g/11fq8qv2zx", "/g/11fn6z4gf2", "리니지2M"]), ("", ["/g/11qr5v5gsb", "/g/11fq8qv2zx", "/g/11fn6z4gf2", "Lineage 2M"]),
-                    ("", ["/m/02q25c_", "/g/11dxd2rft5", "/m/026br6k", "Guild Wars 2", "/g/11z_0r7k72"]), ("US", ["/m/02q25c_", "/g/11fldv0c_7", "/m/026br6k", "Guild Wars 2", "Guild Wars Reforged"])]:
-        dates, vals = tr.series(keys, g, "2010-01-01 2026-12-24")
-        print("PROBE", g or "WW")
-        for k, v in zip(keys, vals):
-            y = {}
-            for d, x in zip(dates, v):
-                y.setdefault(d[:4], []).append(x)
-            print("PROBE  ", k, {a: round(sum(b) / len(b), 1) for a, b in y.items()}, flush=True)
-        time.sleep(4)
-    sys.exit(0)
-
-
 if __name__ == "__main__":
-    probe()
+    main()
