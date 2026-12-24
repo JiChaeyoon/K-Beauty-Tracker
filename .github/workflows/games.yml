@@ -1,0 +1,49 @@
+name: Update game data
+run-name: Update game data (${{ inputs.source || 'all' }})
+
+on:
+  schedule:            # Steam and Apple give current numbers only, so they are read four times a day: 03, 09, 15 and 21 o'clock in Korea
+    - cron: "17 0,6,12,18 * * *"
+  workflow_dispatch:   # Update button on K-Game > Steam / App Store (or "Run workflow" on the Actions tab)
+    inputs:
+      source:
+        description: What to update
+        type: choice
+        options: [all, steam, appstore]
+        default: all
+
+permissions:
+  contents: write
+
+concurrency:
+  group: games-${{ inputs.source || 'all' }}-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download and save
+        env:
+          SOURCE: ${{ inputs.source || 'all' }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for i in 1 2 3; do   # another update may be saving at the same moment: take its file and add this reading to it
+            python scripts/fetch_games.py "$SOURCE" || exit 1
+            git add data/kgame
+            if git diff --cached --quiet; then echo "No change"; exit 0; fi
+            git commit -m "Update game data"
+            for j in 1 2 3; do
+              git pull --rebase origin "${GITHUB_REF_NAME}" && git push && exit 0
+              git rebase --abort 2>/dev/null || true
+              sleep $((j * 5))
+            done
+            git fetch origin "${GITHUB_REF_NAME}" && git reset --hard "origin/${GITHUB_REF_NAME}"
+          done
+          echo "Could not save the data"; exit 1
