@@ -2575,13 +2575,13 @@ kxRo.observe($('kFig')); kxRo.observe($('kFFig'));
 
 /* ---------- Industry: MFDS cosmetics firms + functional cosmetics reports (data.go.kr) ---------- */
 // Update calls data.go.kr from this page with the data.go.kr key (same key as customs).
-// Firms (식약처_화장품 관련 정보): the whole register is read again each time (about 70 calls).
-// Functional cosmetics reports (식약처_기능성화장품 보고품목정보): also read in full each time (about 400 calls,
-// 15–20 minutes), so later corrections and withdrawals are picked up. Only monthly counts are kept: in this browser (mf_cache) and, with the
-// GitHub token, in data/mfds.json so other PCs see them.
+// Firms: 식약처_화장품 관련 정보 (about 33,000). Functional cosmetics reports: 식약처_기능성화장품 보고품목정보 (about 200,000 since 2008).
+// Update reads the last months again (MF_BACK) and replaces them, so new reports and recent corrections come in; the months before stay as saved.
+// Full update reads both lists from the start (15–20 minutes), which also picks up corrections and withdrawals of older reports; the page says when one is due.
+// Only monthly counts are kept: in this browser (mf_cache) and, with the GitHub token, in data/mfds.json so other PCs see them.
 const MF_EP = {f: 'https://apis.data.go.kr/1471000/CsmtcsMfcrtrInfoService02/getCsmtcsMfcrtrInfoList02',
   r: 'https://apis.data.go.kr/1471000/FtnltCosmRptPrdlstInfoService01/getRptPrdlstInq01'};
-const MF_PATH = 'data/mfds.json', MF_ROWS = 500, MF_TABS = ['mn','ml','mc'];
+const MF_PATH = 'data/mfds.json', MF_ROWS = 500, MF_BACK = 4, MF_FULL_DAYS = 30, MF_QUIET = 24, MF_TABS = ['mn','ml','mc'];
 const MF_FIRM = [['Manufacturers', 'var(--c1)'], ['Brand owners (responsible sellers)', 'var(--c2)']];
 const MF_CLAIM = [['Sun protection', 'var(--c2)'], ['Whitening + anti-wrinkle', 'var(--c4)'], ['Whitening', 'var(--c1)'], ['Anti-wrinkle', 'var(--c5)'], ['Hair (dye, hair loss)', 'var(--c3)'], ['Other / not stated', 'var(--c8)']];
 const MF_ORIG = [['Made in Korea', 'var(--c1)'], ['Imported', 'var(--c2)']];
@@ -2600,7 +2600,7 @@ function mfClaim(ee, spf){
 }
 // cache: {v, at, f: {at, n, m: {yyyymm: [manufacturers, brand owners]}},
 //   r: {at, n, last, m: {yyyymm: [korea, imported, claim0..claim5]}, co: {key: [name, [month no., count, month no., count, …]]}}}
-// f.n / r.n = number of rows read.
+// f.n / r.n = number of rows in the list; r.full = time of the last full read (files before 2026-12-25: every read was full).
 // Company months are numbered from January 2000 (0) to keep the file small.
 const mfEmpty = () => ({v: 1, at: 0, f: null, r: null});
 let MF = store.json('mf_cache', null); if (!MF || MF.v !== 1) MF = mfEmpty();
@@ -2632,8 +2632,8 @@ function mfFirms(items){
 }
 
 /* fetching */
-async function mfPage(kind, page){
-  const q = new URLSearchParams({type: 'json', numOfRows: String(MF_ROWS), pageNo: String(page)});
+async function mfPage(kind, page, more = {}){
+  const q = new URLSearchParams({type: 'json', numOfRows: String(MF_ROWS), pageNo: String(page), ...more});
   for (let a = 0; ; a++){
     let res, text;
     try { res = await fetch(`${MF_EP[kind]}?serviceKey=${encKey(getKey())}&${q}`); text = await res.text(); }
@@ -2659,31 +2659,71 @@ async function mfPages(kind, from, to, first){
   await Promise.all(Array.from({length: Math.min(4, out.length)}, work));
   return out.flat();
 }
-async function mfUpdate(fromHome){
+const mfFullAt = () => MF.r ? MF.r.full || MF.r.at : 0, mfDue = () => !!MF.r && Date.now() - mfFullAt() > MF_FULL_DAYS * 864e5;
+// first month (yyyymm) a short update reads again: this month and the MF_BACK before it, or further back when the saved data is older than that
+const mfFrom = () => { const d = new Date(), a = idxYm(d.getFullYear() * 12 + d.getMonth() - MF_BACK).replace('-', ''), b = mfYm(MF.r && MF.r.last); return b && b < a ? b : a; };
+async function mfAllFirms(){
+  const p1 = await mfPage('f', 1), pages = Math.ceil(p1.total / MF_ROWS);
+  mf.total = pages; mf.done = 0;
+  const items = await mfPages('f', 1, pages, p1);
+  if (items.length < p1.total * 0.98) throw new Error('the firm list came back incomplete');
+  return {at: Date.now(), n: p1.total, m: mfFirms(items)};
+}
+async function mfAllReports(){
+  const p1 = await mfPage('r', 1), pages = Math.ceil(p1.total / MF_ROWS);
+  mf.done = 0; mf.total = pages;
+  const rows = await mfPages('r', 1, pages, p1);
+  if (!rows.length || rows.length < p1.total - 100) throw new Error('the report list came back incomplete'); // less than one page short
+  const R = {at: Date.now(), full: Date.now(), n: rows.length, last: '', m: {}, co: {}};
+  mfAddReports(R, rows);
+  return R;
+}
+async function mfNewFirms(from){ // the register can be asked for by month of registration
+  const ms = monthRange(from.slice(0, 4) + '-' + from.slice(4), idxYm(new Date().getFullYear() * 12 + new Date().getMonth())).map(x => x.replace('-', '')), m = {...MF.f.m}, all = await mfPage('f', 1);
+  mf.done = 0; mf.total = ms.length;
+  for (const ym of ms){
+    const p1 = await mfPage('f', 1, {entp_permit_date: ym}), items = p1.items.slice();
+    for (let p = 2; p <= Math.ceil(p1.total / MF_ROWS); p++) items.push(...(await mfPage('f', p, {entp_permit_date: ym})).items);
+    if (items.length < p1.total) throw new Error('the firm list came back incomplete');
+    if (items.some(x => mfYm(x.ENTP_PERMIT_DATE) !== ym)) throw new Error('the firm list came back for other months');
+    delete m[ym]; Object.assign(m, mfFirms(items)); mf.done++; mfProgress();
+  }
+  return {at: Date.now(), n: all.total, m};
+}
+async function mfNewReports(from){ // the list runs from old to new and cannot be asked for by date: read from the end until the pages hold only older months
+  const old = MF.r, guess = Math.max(1, Math.ceil(old.n / MF_ROWS)), total = (await mfPage('r', guess)).total, pages = Math.ceil(total / MF_ROWS), rows = [];
+  if (total < old.n * 0.98) throw new Error('the report list came back incomplete');
+  mf.done = 0; mf.total = 0;
+  for (let to = pages, quiet = 0; to > 0 && quiet < MF_QUIET; to -= 4){
+    const a = Math.max(1, to - 3), got = [];
+    await Promise.all(Array.from({length: to - a + 1}, async (_, k) => { got[k] = (await mfPage('r', a + k)).items; mf.done++; mfProgress(); }));
+    if (got.some((g, k) => g.length < (a + k === pages ? total - (pages - 1) * MF_ROWS : MF_ROWS))) throw new Error('the report list came back incomplete');
+    rows.unshift(...got.flat());
+    for (const g of got.reverse()) quiet = g.some(x => mfYm(x.REPORT_DATE) >= from) ? 0 : quiet + 1;
+  }
+  const R = {at: Date.now(), full: mfFullAt(), n: total, last: '', m: {}, co: {}}, mi = mfMi(from);
+  for (const ym in old.m) if (ym < from) R.m[ym] = old.m[ym].slice();
+  for (const k in old.co){ const [name, a] = old.co[k], b = []; for (let i = 0; i < a.length; i += 2) if (a[i] < mi) b.push(a[i], a[i + 1]); if (b.length) R.co[k] = [name, b]; }
+  mfAddReports(R, rows.filter(x => mfYm(x.REPORT_DATE) >= from));
+  if (!R.last) throw new Error('the report list came back incomplete');
+  return R;
+}
+async function mfUpdate(full, fromHome){
   if (mf.busy) return;
   if (fromHome !== true && hBusy('mfds:beauty')) return toast('Already updating from Home');
   if (!getKey()){ toast('Add your data.go.kr key first'); return keyEditView(); }
-  mf.busy = true; mf.err = ''; mf.done = 0; mf.total = 2; mf.what = 'firms'; render();
+  if (!MF.f || !MF.r) full = true; // nothing saved yet
+  const from = full ? '' : mfFrom();
+  mf.busy = true; mf.full = full; mf.err = ''; mf.done = mf.total = 0; mf.what = 'firms'; render();
   const errs = [];
-  try { // 1) firm register, read in full
-    const p1 = await mfPage('f', 1), pages = Math.ceil(p1.total / MF_ROWS);
-    mf.total = pages + 1; mf.done = 0;
-    const items = await mfPages('f', 1, pages, p1);
-    if (items.length < p1.total * 0.98) throw new Error('the firm list came back incomplete');
-    MF.f = {at: Date.now(), n: p1.total, m: mfFirms(items)};
-  } catch(e){ errs.push(e); }
-  if (!errs.some(e => e.kind === 'network' || e.kind === 'limit')) try { // 2) reports, read in full; the saved counts are replaced only when the whole list arrived
-    mf.what = 'reports';
-    const p1 = await mfPage('r', 1), pages = Math.ceil(p1.total / MF_ROWS);
-    mf.done = 0; mf.total = pages;
-    const rows = await mfPages('r', 1, pages, p1);
-    if (!rows.length || rows.length < p1.total - 100) throw new Error('the report list came back incomplete'); // less than one page short
-    const R = {at: Date.now(), n: rows.length, last: '', m: {}, co: {}};
-    mfAddReports(R, rows);
-    MF.r = R;
+  // the saved counts are replaced only when everything asked for arrived
+  try { MF.f = full ? await mfAllFirms() : await mfNewFirms(from); } catch(e){ errs.push(e); }
+  if (!errs.some(e => e.kind === 'network' || e.kind === 'limit')) try {
+    mf.what = 'reports'; mf.done = mf.total = 0; mfProgress();
+    MF.r = full ? await mfAllReports() : await mfNewReports(from);
   } catch(e){ errs.push(e); }
   mf.busy = false;
-  if (errs.length < 2){ MF.at = Date.now(); mfSave(); }
+  if (errs.length < 2 && !(errs.length && mf.what === 'firms')){ MF.at = Date.now(); mfSave(); }
   if (errs.length){
     const e = errs[0];
     mf.err = e.kind === 'network' ? 'Could not reach data.go.kr from this page. Check the internet connection and try again.'
@@ -2692,7 +2732,7 @@ async function mfUpdate(fromHome){
       : `Some data could not be loaded (${esc(e.message)}).`;
   } else toast('MFDS data updated');
   render();
-  if (errs.length < 2) mfShareSave();
+  if (errs.length < 2 && !(errs.length && mf.what === 'firms')) mfShareSave();
 }
 function mfProgress(){ const p = $('mfProg'); p.hidden = !mf.busy; p.firstElementChild.style.width = (mf.total ? Math.min(100, mf.done / mf.total * 100) : 0) + '%'; if (mf.busy) mfHead(); }
 async function mfShareSave(){
@@ -2746,9 +2786,13 @@ function mfHead(){
     : mf.share === 'off' ? 'Not shared with other PCs <button class="link" id="mfTok" type="button">Add token</button>' : mf.share ? `<span style="color:var(--yoy)">${esc(mf.share)}</span> <button class="link" id="mfRetry" type="button">Retry</button>` : '';
   const ld = mfLastDay();
   $('mfStat').innerHTML = any ? `<span>Last updated ${kstUtc(MF.at)}</span>${ld ? `<span>Reports to <b>${kxDate(ld)}</b></span>` : ''}${MF.f && st.tab === 'mn' ? `<span>${mfFmt(MF.f.n)} firms registered</span>` : ''}<span>${sh}</span>`
-    : '<span>No MFDS data yet. Press Update to load it (every report since 2008 is read, which takes 15–20 minutes).</span>';
-  $('mfUpd').innerHTML = mf.busy ? `<span class="stat">Takes 15–20 min; keep this tab open</span> <button class="btn sm" type="button" disabled>Updating ${mf.what}… ${mf.done}/${mf.total}</button>` : '<button class="btn go" id="mfUpdBtn" type="button" style="height:32px;padding:0 18px">Update</button>';
-  if ($('mfUpdBtn')) $('mfUpdBtn').onclick = () => mfUpdate();
+    : '<span>No MFDS data yet. Press Update to load it (the first time every report since 2008 is read, which takes 15–20 minutes).</span>';
+  const prog = mf.total ? ` ${mf.done}/${mf.total}` : mf.done ? ` ${mf.done}` : '', due = mfDue();
+  $('mfUpd').innerHTML = mf.busy ? `<span class="stat">${mf.full ? 'Full update: takes 15–20 min; keep this tab open' : 'Reading the last months again; keep this tab open'}</span> <button class="btn sm" type="button" disabled>Updating ${mf.what}…${prog}</button>`
+    : (MF.r ? `${due ? '<span style="color:var(--yoy)">Full update due</span>' : ''}<button class="link" id="mfFullBtn" type="button" title="Last full update: ${kstUtc(mfFullAt()).slice(3, 13)}. Update reads this month and the last ${MF_BACK} months again. A full update reads every report since 2008, so corrections and withdrawals of older reports come in too; once every ${MF_FULL_DAYS} days is enough.">Full update (15–20 min)</button>` : '')
+      + '<button class="btn go" id="mfUpdBtn" type="button" style="height:32px;padding:0 18px">Update</button>';
+  if ($('mfUpdBtn')) $('mfUpdBtn').onclick = () => mfUpdate(false);
+  if ($('mfFullBtn')) $('mfFullBtn').onclick = () => mfUpdate(true);
   if ($('mfTok')) $('mfTok').onclick = tokOpen;
   if ($('mfRetry')) $('mfRetry').onclick = mfShareSave;
   const a = $('mfAlert'); a.hidden = !mf.err; if (a.hidden === false){ a.className = 'alert err'; a.innerHTML = mf.err; }
@@ -3561,7 +3605,7 @@ function homeRowView(r){
   hCell('hs-' + k, j.s === 'q' ? '<span class="hst q">Queued</span>'
     : j.s === 'run' ? `<span class="hst"><span class="spin"></span>${esc(j.msg || 'Updating…')}</span>${a}`
     : j.s === 'ok' ? '<span class="hst ok">✓ Updated</span>' + (j.note ? ` <small>${esc(j.note)}</small>` : '')
-    : j.s === 'fail' ? `<span class="hst fail">${j.need ? 'Not updated' : 'Failed'}: ${esc(j.msg)}</span>${a}` + (j.need ? `<button class="link" type="button" data-need="${j.need}">Add it</button>` : '') : '');
+    : j.s === 'fail' ? `<span class="hst fail">${j.need ? 'Not updated' : 'Failed'}: ${esc(j.msg)}</span>${a}` + (j.need ? `<button class="link" type="button" data-need="${j.need}">Add it</button>` : '') : r.sec === 'mfds' && mfDue() ? '<span class="hst q">Full update due (15–20 min, in MFDS)</span>' : '');
   hCell('ha-' + k, hBusy(r.key) ? '' : `<button class="link" type="button" data-run="${r.key}">${j.s === 'fail' ? 'Retry' : 'Update'}</button>`);
 }
 function homeView(){
@@ -3724,8 +3768,8 @@ const H_JOB = {
     return hShared(sh);
   },
   async mfds(r, say){
-    if (!mf.busy) mfUpdate(true); // the section's own update; a download that is already running is followed instead
-    while (mf.busy){ say(`Updating ${mf.what} ${mf.done} / ${mf.total} (15–20 min)`); await sleep(1000); }
+    if (!mf.busy) mfUpdate(false, true); // the section's own update; a download that is already running is followed instead
+    while (mf.busy){ say(`Updating ${mf.what} ${mf.done}${mf.total ? ` / ${mf.total}` : ''}${mf.full ? ' (full update, 15–20 min)' : ''}`); await sleep(1000); }
     while (mf.share === 'saving') await sleep(500);
     hNote(r, MF);
     if (mf.err){ const t = document.createElement('div'); t.innerHTML = mf.err; throw new Error(t.textContent.replace(/\.$/, '')); }
