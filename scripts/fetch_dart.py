@@ -424,8 +424,8 @@ def build(name, code, stock):
                 elif prev in cum and (m in cum[prev] or m in ('c_div', 'c_intang')): P[pk][m] = v - cum[prev].get(m, 0)
     da_fill(P, rep, years)
     per = {p: {k: round(v / 1e9, 2) for k, v in d.items()} for p, d in sorted(P.items())}
-    if INDUSTRY == 'kgame': tidy_game(per)
     FULL[name] = dict(full_statements(rep, sorted(P)), periods=sorted(P))
+    if INDUSTRY == 'kgame': tidy_game(per); fill_owner_profit(per, FULL[name])
     return {'name': name, 'corp_code': code, 'stock_code': stock, 'basis': 'separate' if fs_used == {'OFS'} else 'consolidated', 'segments': segs, 'periods': per}
 
 def tidy_game(P):
@@ -436,6 +436,30 @@ def tidy_game(P):
         d['opex'] = round(d['rev'] - d['op'], 2)
         if 'gp' not in d or abs(d['gp'] - d['rev']) < 0.02:
             for k in ('cogs', 'gp', 'sga'): d.pop(k, None)
+
+def fill_owner_profit(P, full):
+    """K-Game: net profit to owners from lines without a standard account id: an owners' line and a minority line that add up to net profit.
+    A company that never has minorities (Shift Up) gets net profit itself."""
+    lines = [l for l in full['is'] if '포괄' not in l['ko']]
+    for p, d in P.items():
+        if 'np' in d or 'np_all' not in d or p not in full['periods']: continue
+        i = full['periods'].index(p)
+        own = [l['v'][i] for l in lines if '지배' in l['ko'] and '비지배' not in l['ko'] and l['v'][i] is not None]
+        oth = [l['v'][i] for l in lines if '비지배' in l['ko'] and l['v'][i] is not None]
+        for o in own:
+            n = next((n for n in oth if abs(o + n - d['np_all']) < 0.03), 0 if abs(o - d['np_all']) < 0.03 else None)
+            if n is not None:
+                d['np'] = o
+                if n: d['nci'] = n
+                break
+    for p, d in P.items():  # a fourth quarter whose line changed its name between the two reports
+        qs = [P.get(f'{p[:4]}{x}', {}) for x in ('FY', 'Q1', 'Q2', 'Q3')]
+        if p.endswith('Q4') and 'np' not in d and 'np_all' in d and all('np' in q for q in qs):
+            d['np'] = round(qs[0]['np'] - sum(q['np'] for q in qs[1:]), 2)
+            d['nci'] = round(d['np_all'] - d['np'], 2)
+    if not any(d.get('nci') or d.get('b_nci') for d in P.values()):
+        for d in P.values():
+            if 'np_all' in d: d.setdefault('np', d['np_all'])
 
 FULL = {}
 DOCS = docs.load_cache()

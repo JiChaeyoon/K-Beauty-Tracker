@@ -688,6 +688,7 @@ const IND = [
     hs: [], cnTop: [], cnTopName: '', sel: {hs: [], cn: []}, view: {isC: 'Krafton', kC: '259960', gtP: 'PC & console games', gtG: 'Worldwide'},
     cos: [{k: 'Krafton', code: '259960', mkt: 'KOSPI'}, {k: 'NC', code: '036570', mkt: 'KOSPI'}, {k: 'Netmarble', code: '251270', mkt: 'KOSPI'}, {k: 'Pearl Abyss', code: '263750', mkt: 'KOSDAQ'},
       {k: 'Shift Up', code: '462870', mkt: 'KOSPI'}, {k: 'Com2uS', code: '078340', mkt: 'KOSDAQ'}, {k: 'Neowiz', code: '095660', mkt: 'KOSDAQ'}, {k: 'Devsisters', code: '194480', mkt: 'KOSPI'}],
+    dartCos: ['Krafton', 'NC', 'Pearl Abyss', 'Shift Up'],
     gt: [['PC & console games','black desert online'],['More PC games','subnautica'],['Mobile games','goddess of victory: nikke'],['PUBG','pubg: battlegrounds']], mom: ['PC & console games','More PC games','Mobile games','PUBG'], momName: 'game',
     sx: [], sxPanel: '', sxHint: ''}];
 const CN_REST = [['AU','Australia'],['BR','Brazil'],['DE','Germany'],['IN','India'],['ID','Indonesia'],['IT','Italy'],['KZ','Kazakhstan'],['KG','Kyrgyzstan'],['MY','Malaysia'],['MX','Mexico'],['MN','Mongolia'],['NL','Netherlands'],['PH','Philippines'],['SA','Saudi Arabia'],['SG','Singapore'],['ES','Spain'],['TH','Thailand'],['TR','Türkiye']];
@@ -1861,6 +1862,8 @@ function fullRows(co){
   const c = fullOf(co); if (!c) return [];
   return (c[st.tab] || []).map((l, i) => ({k: `f:${i}:${l.id || l.ko}`, n: st.isN === 'ko' || !l.id ? l.ko : fullEn(l.id), c: FULL_B.includes(l.id) ? 'b' : '', tip: l.id ? (st.isN === 'ko' ? fullEn(l.id) : l.ko) : ''}));
 }
+// companies on the DART pages; Stocks has more (ind.cos) and uses the DART results of all of them for PER / PBR
+const dartShown = () => DART.data && ind.dartCos ? {...DART.data, companies: DART.data.companies.filter(c => ind.dartCos.includes(c.name))} : DART.data;
 const isCo = () => DART.data && DART.data.companies.find(c => c.name === st.isC);
 function isRows(co){
   const out = [];
@@ -1904,7 +1907,7 @@ const isNum = v => v === null || !isFinite(v) ? '' : v.toLocaleString('en-US', {
 function renderIs(){
   const ra = st.tab === 'ra'; $('isW').hidden = $('isCard2').hidden = ra; $('raW').hidden = $('raCard').hidden = !ra;
   if (ra) return renderRa();
-  const D = DART.data, seg = (key, opts) => { const el = document.querySelector(`.seg[data-s="${key}"]`); fix(key, opts.map(o => o[0])); el.innerHTML = segHtml(opts, st[key]); };
+  const D = dartShown(), seg = (key, opts) => { const el = document.querySelector(`.seg[data-s="${key}"]`); fix(key, opts.map(o => o[0])); el.innerHTML = segHtml(opts, st[key]); };
   if (!D){ $('isStat').textContent = DART.err || 'Loading DART data…'; noData('isFig', DART.err || 'Loading…'); $('isTable').innerHTML = ''; grids.is = grids.isc = null; return; }
   seg('isC', D.companies.map(c => [c.name, c.name])); seg('isF', [['Q','Quarterly'],['A','Annual']]); seg('isP', [['3Y','3Y'],['5Y','5Y'],['10Y','10Y'],['All','All']]);
   seg('isV', [['S','Summary'],['F','As reported']]); const fullV = st.isV === 'F', nEl = document.querySelector('.seg[data-s="isN"]');
@@ -2069,7 +2072,7 @@ function raVal(co, p, k){
 const raFmt = (v, u, dp = 1) => v === null || !isFinite(v) ? '' : u === 'days' ? Math.round(v).toLocaleString('en-US') : u === 'x' ? v.toFixed(dp) + 'x' : v.toFixed(dp) + '%';
 function renderRa(){
   // one company: every ratio (rows) by period; Compare: every ratio (rows) by company, latest period. Click a row to chart it for all six.
-  const D = DART.data, segS = (key, opts) => { const el = document.querySelector(`.seg[data-s="${key}"]`); fix(key, opts.map(o => o[0])); el.innerHTML = segHtml(opts, st[key]); };
+  const D = dartShown(), segS = (key, opts) => { const el = document.querySelector(`.seg[data-s="${key}"]`); fix(key, opts.map(o => o[0])); el.innerHTML = segHtml(opts, st[key]); };
   if (!D){ $('isStat').textContent = DART.err || 'Loading DART data…'; noData('raFig', DART.err || 'Loading…'); $('raTable').innerHTML = ''; grids.ra = grids.rac = null; return; }
   if (!FULL.data && !FULL.err && !FULL.busy) fullLoad(); // interest paid
   segS('raC', [['cmp','Compare all'], ...D.companies.map(c => [c.name, c.name])]); segS('raF', [['Q','Quarterly'],['A','Annual']]); segS('raP', [['3Y','3Y'],['5Y','5Y'],['10Y','10Y'],['All','All']]);
