@@ -100,6 +100,11 @@ if INDUSTRY == "kgame":
         ("pc2", ["Black Desert Online", "inZOI", "Throne and Liberty", "Subnautica 2"], []),
         ("mobile", ["Goddess of Victory: Nikke", "Lineage M", "Seven Knights Re:Birth", "Cookie Run: Kingdom", "Summoners War"], []),
         ("mobile2", ["Goddess of Victory: Nikke", "Solo Leveling: ARISE", "The Seven Deadly Sins: Grand Cross", "Cookie Run: OvenBreak"], []),
+        ("pc3", ["Guild Wars 2", "Eternal Return", "Subnautica", "Last Epoch", "The Seven Deadly Sins: Origin"], []),
+        ("pc4", ["Guild Wars 2", "Shape of Dreams", "DJMAX RESPECT V", "Dinkum"], []),
+        ("pc5", ["Guild Wars 2", "Subnautica: Below Zero", "MIMESIS", "Solo Leveling: ARISE OVERDRIVE", "Guild Wars Reforged"], []),
+        ("mobile3", ["MARVEL Future Fight", "Vampir", "SOL: enchant", "Zeus", "MLB 9 Innings Rivals"], []),
+        ("mobile4", ["MARVEL Future Fight", "Com2uS Pro Baseball", "Tougen Anki: Crimson Inferno", "Cookie Run: Crumble", "Cookie Run"], []),
         ("pubg", ["PUBG: Battlegrounds", "PUBG Mobile"], []),
     ]
     TOPIC_IDS = {  # the game topics Google's lookup found (2026-12-24, run log)
@@ -114,7 +119,16 @@ if INDUSTRY == "kgame":
                      "Goddess of Victory: Nikke": ["Nikke", "승리의 여신: 니케", "勝利の女神 NIKKE"], "Lineage M": ["리니지M"], "Seven Knights Re:Birth": ["세븐나이츠 리버스", "Seven Knights"],
                      "Cookie Run: Kingdom": ["쿠키런 킹덤"], "Summoners War": ["Summoners War: Sky Arena", "서머너즈 워"], "Solo Leveling: ARISE": ["나 혼자만 레벨업 어라이즈", "Solo Leveling Arise"],
                      "The Seven Deadly Sins: Grand Cross": ["Seven Deadly Sins Grand Cross", "일곱 개의 대죄 그랜드 크로스", "グラクロ"], "Cookie Run: OvenBreak": ["쿠키런 오븐브레이크", "Cookie Run"],
-                     "PUBG: Battlegrounds": ["PUBG", "PlayerUnknown's Battlegrounds", "배틀그라운드"], "PUBG Mobile": ["배틀그라운드 모바일"]}
+                     "PUBG: Battlegrounds": ["PUBG", "PlayerUnknown's Battlegrounds", "배틀그라운드"], "PUBG Mobile": ["배틀그라운드 모바일"],
+                     "Guild Wars 2": ["길드워 2", "길드워2"], "Eternal Return": ["Eternal Return: Black Survival", "이터널 리턴", "Black Survival"], "Subnautica": ["서브노티카"], "Last Epoch": ["라스트 에포크"],
+                     "The Seven Deadly Sins: Origin": ["Seven Deadly Sins Origin", "일곱 개의 대죄 오리진", "일곱 개의 대죄: Origin", "七つの大罪 Origin"], "Shape of Dreams": ["셰이프 오브 드림즈"],
+                     "DJMAX RESPECT V": ["DJMAX Respect", "DJMAX", "디제이맥스 리스펙트 V", "디맥"], "Dinkum": ["딩컴", "Dinkum game"], "Subnautica: Below Zero": ["Subnautica Below Zero", "서브노티카 빌로우 제로"],
+                     "MIMESIS": ["Mimesis game", "미메시스", "미메시스 게임"], "Solo Leveling: ARISE OVERDRIVE": ["Solo Leveling Arise Overdrive", "나 혼자만 레벨업 오버드라이브"], "Guild Wars Reforged": ["Guild Wars", "길드워", "길드워 리포지드"],
+                     "MARVEL Future Fight": ["Marvel: Future Fight", "마블 퓨처파이트"], "Vampir": ["뱀피르", "Vampir Netmarble", "뱀피르 게임"], "SOL: enchant": ["SOL enchant", "솔 인챈트", "솔: 인챈트"],
+                     "Zeus": ["제우스 오만의 신", "제우스: 오만의 신", "Zeus game", "Zeus: Arrogance of the Gods", "제우스 게임"], "MLB 9 Innings Rivals": ["MLB 9이닝스 라이벌", "MLB 9 Innings", "MLB 라이벌"],
+                     "Com2uS Pro Baseball": ["컴투스프로야구", "컴프야", "컴투스프로야구V26", "컴투스프로야구 V", "Com2uS Pro Baseball V26"],
+                     "Tougen Anki: Crimson Inferno": ["Tougen Anki Crimson Inferno", "도원암귀 크림슨 인페르노", "桃源暗鬼 Crimson Inferno", "桃源暗鬼 ゲーム"],
+                     "Cookie Run: Crumble": ["쿠키런 크럼블", "CookieRun Crumble"], "Cookie Run": ["쿠키런", "CookieRun"]}
     TOPIC_TYPE = re.compile(r"game", re.I)
 # interval -> periods to ask for, longest first (a date = from then to today; a number = that many days up to today).
 # If Google answers with a coarser interval than wanted, the next period is tried. Limits checked 2026-12-22: 269 days is still daily (270 weekly), 1889 still weekly (1900 monthly).
