@@ -158,13 +158,13 @@ if INDUSTRY == "net":
         ("ai2", ["Claude", "Naver AI"], NOT_KR),
         ("ai3", ["Naver AI", "CLOVA X", "Kanana", "ChatGPT for Kakao"], NOT_KR),
     ]
-    # ids compared with the plain Korean search terms in Korea, 2021-2026 (2026-12-25). None = no topic, or (Kurly, Musinsa) one that Google only began to fill recently, which would show growth that is not there
-    TOPIC_IDS = {"Naver": "/m/0dd0pv", "KakaoTalk": "/m/0h3nw66", "Coupang": "/m/0wxzbrq", "Daum": "/g/11b6hhqwv0", "Gmarket": "/m/08rvrc", "11st": "/m/0bk49zc", "AliExpress": "/g/12qbh1s54", "Temu": "/g/11v42qw6xn",
-                 "Naver Shopping": "/g/11jfr_gh14", "Auction": "/g/11jg1qbmwx", "Interpark": "/m/0x1g_3y", "TMON": "/m/0v4gytf", "WeMakePrice": "/m/0x23vtd",
+    # ids compared with the plain Korean search terms in Korea, 2021-2026 (2026-12-25). None = no topic, or one with years that Google filled only in part (Coupang 2017 and 2020, Daum to 2016, 11st to 2016, Interpark to 2021, Auction, Naver Shopping to 2019, Kurly, Musinsa), which would show jumps that are not there; from then on topic and term give the same line
+    TOPIC_IDS = {"Naver": "/m/0dd0pv", "KakaoTalk": "/m/0h3nw66", "Gmarket": "/m/08rvrc", "AliExpress": "/g/12qbh1s54", "Temu": "/g/11v42qw6xn",
+                 "TMON": "/m/0v4gytf", "WeMakePrice": "/m/0x23vtd",
                  "ChatGPT": "/g/11khcfz0y2", "Gemini": "/g/11ts49p01g", "Claude": "/g/11kq5ghr35",
-                 **{t: None for t in ("Musinsa", "Kurly", "Lotte ON", "SSG.COM", "Oasis Market", "Hello Nature", "Naver Plus Store", "Naver AI", "CLOVA X", "Kanana", "ChatGPT for Kakao")}}
+                 **{t: None for t in ("Coupang", "Daum", "11st", "Naver Shopping", "Auction", "Interpark", "Musinsa", "Kurly", "Lotte ON", "SSG.COM", "Oasis Market", "Hello Nature", "Naver Plus Store", "Naver AI", "CLOVA X", "Kanana", "ChatGPT for Kakao")}}
     TOPIC_QUERIES = {}
-    SPELLINGS = {"Musinsa": "무신사 + musinsa", "Kurly": "컬리 + 마켓컬리 + kurly", "Lotte ON": "롯데온 + 롯데ON", "SSG.COM": "SSG닷컴 + 쓱닷컴 + ssg.com", "Oasis Market": "오아시스마켓 + 오아시스 마켓", "Hello Nature": "헬로네이처",
+    SPELLINGS = {"Coupang": "쿠팡 + coupang", "Daum": "다음 + daum", "11st": "11번가 + 11st", "Naver Shopping": "네이버쇼핑 + 네이버 쇼핑", "Auction": "옥션", "Interpark": "인터파크 + interpark", "Musinsa": "무신사 + musinsa", "Kurly": "컬리 + 마켓컬리 + kurly", "Lotte ON": "롯데온 + 롯데ON", "SSG.COM": "SSG닷컴 + 쓱닷컴 + ssg.com", "Oasis Market": "오아시스마켓 + 오아시스 마켓", "Hello Nature": "헬로네이처",
                  "Naver Plus Store": "네이버플러스 스토어 + 네이버플러스스토어", "Naver AI": "네이버 AI + AI탭 + AI 탭", "CLOVA X": "클로바X + 클로바 X + clova x", "Kanana": "카나나", "ChatGPT for Kakao": "챗GPT 포 카카오 + 챗지피티 포 카카오 + chatgpt for kakao"}
 # interval -> periods to ask for, longest first (a date = from then to today; a number = that many days up to today).
 # If Google answers with a coarser interval than wanted, the next period is tried. Limits checked 2026-12-22: 269 days is still daily (270 weekly), 1889 still weekly (1900 monthly).
