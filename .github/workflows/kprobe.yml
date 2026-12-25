@@ -1,0 +1,18 @@
+name: KOSIS field check
+on:
+  push:
+    branches: [claude/project-thread-wtuz1n]
+    paths: [.github/workflows/kprobe.yml]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/_kprobe.py || true
+        env:
+          KOSIS_API_KEY: ${{ secrets.KOSIS_API_KEY }}
+          INDUSTRY: net
