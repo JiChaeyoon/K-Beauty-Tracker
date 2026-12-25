@@ -3368,7 +3368,7 @@ async function datagoPush(){
 }
 // When each section updates by itself, in UTC as in the workflow files: t = times of day, h = every hour at that minute. None = only with the Update button.
 const H_AUTO = {krx: {n: 'Daily', t: ['05:40']}, search: {beauty: {n: 'Daily', t: ['21:00']}, kpop: {n: 'Daily', t: ['21:30']}, kgame: {n: 'Daily', t: ['22:00']}, kmed: {n: 'Daily', t: ['22:30']}},
-  steam: {n: 'Every hour', h: 17}, appstore: {n: '4 times a day', t: ['00:17', '06:17', '12:17', '18:17']}};
+  steam: {n: 'Every hour', h: 0}, appstore: {n: '4 times a day', t: ['00:17', '06:17', '12:17', '18:17']}};
 const H_WF = {krx: 'krx.yml', search: 'trends.yml', steam: 'steam-hourly.yml', appstore: 'games.yml'}, HA = {}, HA_GOT = {}; // HA_GOT[file]: true = run list read, false = could not read it
 const hSpec = r => { const a = H_AUTO[r.sec]; return a && (a.n ? a : a[r.I.id]); };
 // [the last time a run was due, the next time], in ms
@@ -3396,7 +3396,7 @@ function hAuto(r){
 async function hAutoScan(){
   await Promise.all([...new Set(Object.values(H_WF))].map(async file => {
     try {
-      if (file === 'steam-hourly.yml'){ // one long run reads every hour, so the proof is the time of the last reading in the data
+      if (file === 'steam-hourly.yml'){ // GitHub is asked every ten minutes and only the first run of an hour saves, so the proof is the time of the last reading in the data
         const d = await (await fetch('data/kgame/steam.json?t=' + Date.now(), {cache: 'no-store'})).json();
         hRows.filter(x => x.sec === 'steam').forEach(x => { HA[x.key] = {s: 'ok', at: d.updated}; });
         HA_GOT[file] = true; return;
