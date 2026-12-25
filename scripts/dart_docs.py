@@ -96,6 +96,8 @@ def val(c):
     return -int(m.group(1)) if c.startswith('(') else int(m.group(1))
 
 S_TOT = re.compile(r'(합계|총계|소계)$|^계$|^판매비(와|및)(일반)?관리비|^합계')
+NET = os.environ.get('INDUSTRY', '').strip() == 'net'  # Internet: the operating expenses are one line, split in the notes; the notes leave out small items, so the total may differ by up to 0.6% (it goes to "other")
+if NET: S_TOT = re.compile(S_TOT.pattern + '|^영업비용$')
 def s_lab(s): return re.sub(r'(,판관비|\(판관비\)|\(\*\d*\)|\(주\d*\))$', '', re.sub(r'\s', '', s))
 # SG&A lines grouped into the same few items for every company, first match wins
 SGA_CATS = [('bad', 'Bad debt expense', r'대손'), ('sbc', 'Share-based compensation', r'주식보상'),
@@ -104,6 +106,8 @@ SGA_CATS = [('bad', 'Bad debt expense', r'대손'), ('sbc', 'Share-based compens
     ('fee', 'Commissions & service fees', r'지급수수료|외주용역'), ('frt', 'Freight, storage & packaging', r'운반|보관|포장비'),
     ('exp', 'Export expenses', r'수출|해외시장개척'), ('rnd', 'R&D', r'연구|개발비'), ('da', 'Depreciation & amortisation', r'상각비'),
     ('rent', 'Rent', r'임차료|리스료'), ('smp', 'Samples', r'견본'), ('tax', 'Taxes & dues', r'세금과공과')]
+if NET:  # other wordings; bad debts are listed only now and then, so they stay in "other"
+    SGA_CATS = [(k, n, {'adv': r'광고선전|광고비|판매촉진', 'sbc': r'주식보상|주식기준보상', 'pay': r'급여(?!채무)|상여|잡급'}.get(k, rx)) for k, n, rx in SGA_CATS if k != 'bad']
 def s_cat(label):
     for k, _, rx in SGA_CATS:
         if re.search(rx, label): return k
@@ -114,7 +118,7 @@ def sga_match(ts, target):
     if not target: return None
     for t in ts:
         g = t['g']
-        if 'g' not in t['k'] or re.search(r'재고자산의\s*변동|원재료', ' '.join(r[0] + ' ' + (r[1] if len(r) > 1 else '') for r in g)): continue
+        if 'g' not in t['k'] or (NET and '연결' not in t['s']) or re.search(r'재고자산의\s*변동|원재료', ' '.join(r[0] + ' ' + (r[1] if len(r) > 1 else '') for r in g)): continue
         for c in range(1, max(len(r) for r in g)):
             rows = []
             for r in g:
@@ -124,7 +128,7 @@ def sga_match(ts, target):
             if len(rows) < 6: continue
             tot = [v for l, v in rows if S_TOT.search(l)]; items = [(l, v) for l, v in rows if not S_TOT.search(l)]
             for u in (1, 1000, 1000000):
-                if any(abs(x - target) <= max(abs(target) * 0.001, 2 * u) for x in [x * u for x in tot] + [sum(v for _, v in items) * u]):
+                if any(abs(x - target) <= max(abs(target) * (0.006 if NET else 0.001), 2 * u) for x in [x * u for x in tot] + [sum(v for _, v in items) * u]):
                     out = collections.OrderedDict()
                     for l, v in items: out[l] = out.get(l, 0) + v * u
                     if abs(sum(out.values()) - target) <= abs(target) * 0.02: return out
@@ -439,6 +443,14 @@ def note_groups(ts, T, OP, have):
             if op: no[k] = no.get(k, 0) + op[l]
         if kind not in res or (len(nd), bool(no)) > (len(res[kind][0]), bool(res[kind][1])): res[kind] = (nd, no)
     return res
+
+def nine_months(ts, rev, opex):
+    """Internet: {key: KRW} regions and operating expenses since January in the comparison columns of the next year's third-quarter report."""
+    out = {f'geo:{k}': v for k, v in note_groups(ts, rev, None, ()).get('geo', ({},))[0].items()}
+    m = sga_match(ts, opex) or {}
+    for l, v in m.items(): out[f'sga:{s_cat(l)}'] = out.get(f'sga:{s_cat(l)}', 0) + v
+    if m: out['sga:other'] = out.get('sga:other', 0) + opex - sum(m.values())
+    return out
 
 GROUPS = [('prod', 'prod'), ('dx', 'dx'), ('ch', 'ch')]
 def add(P, rep, cache, have=()):

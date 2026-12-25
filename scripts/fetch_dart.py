@@ -122,11 +122,11 @@ def bs_items(rows):
         # the name says current / non-current where it can; otherwise the section the line sits in
         lt = bool(re.search(r'비유동|장기', n)) and '유동성장기' not in n
         cur = (not lt and bool(re.search(r'단기|유동', n))) or (not lt and sec in ('ca', 'cl'))
-        if n.startswith('매출채권') and not lt and sec in ('ca', None): add('b_recv', v)
+        if re.match('(유동|단기)?매출채권', n) and not lt and sec in ('ca', None): add('b_recv', v)
         elif sec == 'ca' and re.search(r'금융기관예치금|단기금융|금융자산|금융상품', n) and '파생' not in n: add('b_stfin', v)
         elif sec == 'nca' and (n.startswith('무형자산') or n == '영업권'): add('b_intang', v)
         elif '리스' in n and '부채' in n: add('b_lease', v)
-        elif n.startswith('매입채무') and not lt and sec != 'ncl': add('b_pay', v)
+        elif re.match('(유동|단기)?매입채무', n) and not lt and sec != 'ncl': add('b_pay', v)
         elif DEBT.search(n) and sec not in ('ca', 'nca', 'eq'):
             if lt or (sec == 'ncl' and not re.search(r'단기|유동', n)): add('b_ltdebt', v)
             elif cur: add('b_stdebt', v)
@@ -233,7 +233,7 @@ def full_statements(rep, periods, name=None, again={}):
             cur = {l[0]: (l[3], l[4]) for l in rep[(y, k)]['raw'].get(st, [])}
             pk = None if fy or q == '1' else str(int(q) - 1)
             prv = {l[0]: (l[3], l[4]) for l in rep[(y, pk)]['raw'].get(st, [])} if pk and (y, pk) in rep else None
-            if st == 'is' and (name, p) in RESTATED: prv = {l[0]: (l[3], l[4]) for l in again[p]['raw'].get(st, [])} if p in again else None  # nine months as restated a year later
+            if st == 'is' and q == '4' and (name, p) in RESTATED: prv = {l[0]: (l[3], l[4]) for l in again[p]['raw'].get(st, [])} if p in again else None  # nine months as restated a year later
             for key, (v, cum) in cur.items():
                 level = st == 'bs' or 'AtEndOfPeriod' in key or 'AtBeginningOfPeriod' in key or re.search(r'기말|기초', info[key][1])
                 if level or fy or (st == 'is' and q != '4') or (st == 'cf' and q == '1'): x = v
@@ -306,8 +306,83 @@ def statements(code):
             r = pick(rows, ids, names, key)
             if r: e[key] = (num(r['thstrm_amount']), num(r.get('thstrm_add_amount')))
         e['bs'], e['cf'], e['raw'] = bs_items(rows), cf_items(rows), raw_lines(rows)
+        complete(rows, e)
         rep[(y, k)] = e
     return rep, fs_used
+
+def complete(rows, e):
+    """What the report gives but the standard reading above missed, because a company used another code, another name or two lines. Every value here is tied to a total of the same report."""
+    inc, F = [r for r in rows if r.get('sj_div') in ('IS', 'CIS')], ('thstrm_amount', 'thstrm_add_amount')
+    pair = lambda r: (num(r['thstrm_amount']), num(r.get('thstrm_add_amount')))
+    find = lambda rx: next((r for r in inc if re.match(rx, anm(r)) and num(r['thstrm_amount']) is not None), None)
+    for k, rx in (('np_all', r'연결?(당기|반기|분기)연?결?순(이익|손익)'), ('pbt', r'(계속영업)?법인세(비용)?차감전'), ('tax', r'계속(영업|사업)법인세비용')):
+        r = find(rx) if k not in e else None
+        if r: e[k] = pair(r)
+    if 'np_all' not in e and 'np' in e and 'nci' in e: e['np_all'] = tuple(None if None in x else sum(x) for x in zip(e['np'], e['nci']))
+    if 'tax' in e and 'pbt' in e and 'np_all' in e and None not in (e['tax'][0], e['pbt'][0], e['np_all'][0]) and e['tax'][0] < 0 and e['pbt'][0] + e['tax'][0] == e['np_all'][0]:
+        e['tax'] = tuple(None if v is None else -v for v in e['tax'])  # the expense is written as a deduction
+    if 'np_all' in e: owners(inc, e, F)
+    if 'tax' not in e and 'pbt' in e and 'np_all' in e and not any('중단' in r['account_nm'] and num(r['thstrm_amount']) for r in inc): e['tax'] = tuple(None if None in x else x[0] - x[1] for x in zip(e['pbt'], e['np_all']))
+    r = find('관계기업투자손실$')
+    if r and 'assoc' in e: e['assoc'] = tuple(None if v is None else -v for v in pair(r))  # a loss written without a minus sign
+    if INDUSTRY == 'net' and 'sga' not in e and 'rev' in e and 'op' in e and any(aid(r) == 'OperatingExpense' for r in inc):  # one line of operating expenses: the notes split it
+        e['sga'] = tuple(None if None in x else x[0] - x[1] for x in zip(e['rev'], e['op']))
+    b, c = e['bs'], e['cf']
+    bs, cf = ([r for r in rows if r.get('sj_div') == d] for d in ('BS', 'CF'))
+    if 'b_eqown' not in b and 'b_eq' in b:
+        if 'b_nci' in b: b['b_eqown'] = b['b_eq'] - b['b_nci']
+        elif not any('비지배' in r['account_nm'] or '소수주주' in r['account_nm'] for r in bs): b['b_eqown'] = b['b_eq']
+    line = lambda rx: next((num(r['thstrm_amount']) for r in cf if re.fullmatch(rx, anm(r)) and num(r['thstrm_amount']) is not None), None)
+    for k, rx in (('c_cfo', '영업활동(으로인한|으로부터의)?현금흐름'), ('c_capex', '유형자산(및투자부동산)?의+취득'), ('c_intang', '무형자산의취득'), ('c_div', '배당금의?지급'), ('c_cash', '(기말|당기말|반기말|분기말)의?(연결)?(재무상태표상의?)?현금및현금성자산')):
+        v = line(rx) if k not in c else None
+        if v is not None: c[k] = v if k in ('c_cfo', 'c_cash') else -abs(v)
+    if 'c_cff' not in c and any(aid(r) == 'CashFlowsFromUsedInFinancingActivities' for r in cf) and 'c_cfo' in c: c['c_cff'] = 0  # the line is there, left empty
+    cash = [num(r['thstrm_amount']) for r in bs if anm(r).startswith('현금및현금성자산') and num(r['thstrm_amount']) is not None]
+    end, same = c.get('c_cash'), lambda x, y: abs(x - y) <= 2e6
+    first = next((num(r['thstrm_amount']) for r in cf if aid(r) == 'CashAndCashEquivalentsAtBeginningOfPeriodCf'), None)
+    if 'c_cff' not in c and None not in (end, first) and 'c_cfo' in c and 'c_cfi' in c: c['c_cff'] = end - first - c['c_cfo'] - c['c_cfi'] - c.get('c_fx', 0)  # what is left of the change in cash
+    if end is not None and cash:
+        if end < 0 and same(-end, sum(cash)): c['c_cash'] = end = -end
+        if same(sum(cash), end): b['b_cash'] = sum(cash)  # finance and other businesses on two lines (Kakao 2020-2024)
+        else:
+            got = {aid(r): num(r['thstrm_amount']) for r in cf}
+            start, move = got.get('CashAndCashEquivalentsAtBeginningOfPeriodCf'), got.get('IncreaseDecreaseInCashAndCashEquivalents')
+            if start is not None and move is not None and same(start + move, sum(cash)): c['c_cash'] = sum(cash)  # the closing line repeats the opening one (JYP 1Q21)
+
+def owners(inc, e, F):
+    """Net profit of the owners and of minority shareholders: the lines between total net profit and comprehensive income that add up to total net profit."""
+    T, near = e['np_all'], lambda x, t: abs(x - t) <= max(2e6, abs(t) * 1e-5)
+    fits = lambda i: None not in (e['np'][i], e['nci'][i], T[i]) and near(e['np'][i] + e['nci'][i], T[i])
+    if 'np' in e and 'nci' in e and T[0] is not None and None not in (e['np'][0], e['nci'][0]) and fits(0): return
+    at = next((i for i, r in enumerate(inc) if num(r['thstrm_amount']) == T[0] and re.search('순이익|순손익|순손실', anm(r))), None)
+    if at is not None and T[0] is not None:
+        after = []
+        for r in inc[at + 1:]:
+            if 'Comprehensive' in r['account_id'] or '포괄' in r['account_nm']:
+                if any('지배' in x['account_nm'] for x in after): break
+                continue  # YG gives the split only after comprehensive income
+            if '주당' in r['account_nm']: break
+            after.append(r)
+        val = lambda r, f: num(r[f]) or 0
+        own = [r for r in after if '지배' in anm(r) and '비지배' not in anm(r)]; mino = [r for r in after if '비지배' in anm(r)]
+        parts = [r for r in after if re.match('계속영업|중단영업', anm(r)) and not re.match('[A-Z]', aid(r))][:4]
+        sets = [(own[:n], mino[:n]) for n in (1, 2)] + ([(parts[:2], parts[2:])] if len(parts) == 4 else [])
+        for a, b in sets:
+            if not a or not any(num(r[F[0]]) is not None for r in a): continue
+            v = [[sum(val(r, f) for r in x) for x in (a, b)] for f in F]
+            if b is parts[2:] or (len(parts) == 4 and a == parts[:2]):
+                if near(val(parts[0], F[0]) + val(parts[2], F[0]), T[0]) and not near(sum(v[0]), T[0]): v[0] = [val(parts[0], F[0]), val(parts[2], F[0])]  # Naver 3Q21 repeats the nine months' discontinued profit in the three-month column
+            ok = [t is not None and near(sum(x), t) for x, t in zip(v, T)]
+            if any(ok):
+                e['np'] = tuple(x[0] if o else None for x, o in zip(v, ok)); e['nci'] = tuple(x[1] if o else None for x, o in zip(v, ok)); return
+    if 'np' in e and 'nci' in e and e['np'][0] is not None and e['nci'][0] is not None:
+        if T[1] is not None and fits(1): e['np'], e['nci'] = (None, e['np'][1]), (None, e['nci'][1])  # only the three-month column is wrong in the filing: taken from the year to date (YG 3Q22)
+        return
+    known = 'np' if 'np' in e and e['np'][0] is not None else 'nci' if 'nci' in e and e['nci'][0] is not None else None
+    if known:
+        other = 'nci' if known == 'np' else 'np'
+        e[other] = tuple(None if None in x else x[0] - x[1] for x in zip(T, e[known]))
+    elif all(k not in e['bs'] or not e['bs'][k] for k in ('b_nci',)) and not any('비지배' in r['account_nm'] and num(r['thstrm_amount']) for r in inc): e['np'], e['nci'] = T, tuple(None if t is None else 0 for t in T)  # no minority shareholders at all
 
 def xbrl_saved(rcept_no, reprt_code, name):
     """xbrl_facts, kept with the report documents: a filed report never changes (a correction gets a new number), so it is read once."""
@@ -371,21 +446,22 @@ def mem_label(k):
     return s[:1].upper() + s[1:]
 
 def restated(name, code):
-    """{'2021Q4': the nine months of that year as the next year's third-quarter report shows them}: the same basis as the annual report, so that Q4 = year - nine months works."""
+    """{period: figures as the same quarter's report of a later year repeats them}. For a fourth quarter: the nine months, on the same basis as the annual report, so that Q4 = year - nine months works."""
     out, kept = {}, DOCS.setdefault('_again', {})
     for (n, p), (y, _) in {k: v for k, v in RESTATED.items() if v}.items():
         if n != name: continue
-        k = f'{code}|{y}-3'
+        q = p[-1].replace('4', '3'); k = f'{code}|{y}-{q}'
         if k not in kept and not RAW_IN:
-            d = get_json('fnlttSinglAcntAll.json', corp_code=code, bsns_year=y, reprt_code=REPORTS['3'], fs_div='CFS')
-            if d.get('status') != '000': print('  restated figures not read:', k, flush=True); continue
+            d = get_json('fnlttSinglAcntAll.json', corp_code=code, bsns_year=y, reprt_code=REPORTS[q], fs_div='CFS')
+            if d.get('status') != '000': raise RuntimeError(f'restated figures not read: {k}')  # the company keeps its old figures until the next update
             kept[k] = [{**{f: r.get(f) for f in ('sj_div', 'account_id', 'account_nm', 'ord')}, 'thstrm_amount': r.get('frmtrm_q_amount'), 'thstrm_add_amount': r.get('frmtrm_add_amount')} for r in d['list'] if r.get('sj_div') in ('IS', 'CIS')]
             DIRTY.append('restated figures')
         if k in kept:
             e = {'raw': raw_lines(kept[k])}
             for key, ids, names in ITEMS:
                 r = pick(kept[k], ids, names, key)
-                if r: e[key] = num(r.get('thstrm_add_amount'))
+                if r: e[key] = num(r.get('thstrm_add_amount' if p.endswith('Q4') else 'thstrm_amount'))
+            for key in ('rev', 'op'): r = pick(kept[k], *[(i, n) for x, i, n in ITEMS if x == key][0], key); e[key + '_ytd'] = num(r.get('thstrm_add_amount')) if r else None
             out[p] = e
     return out
 
@@ -401,7 +477,7 @@ def add_segments(P, facts):
             if (key, s, e) in best and best[(key, s, e)] <= rank: continue
             best[(key, s, e)] = rank; labels[f'{grp}:{k}'] = mem_label(k); V[(key, s, e)] = v
     ends = {1: '03-31', 2: '06-30', 3: '09-30', 4: '12-31'}; starts = {1: '01-01', 2: '04-01', 3: '07-01', 4: '10-01'}
-    keys = {k for k, _, _ in V}
+    keys = sorted({k for k, _, _ in V})  # a fixed order: the same report must always give the same result
     for p, d in P.items():
         y = int(p[:4]); found = {}
         for key in keys:
@@ -421,7 +497,7 @@ def add_segments(P, facts):
                 close = lambda ks: abs(sum(parts[k] for k in ks) - rev) <= 0.015 * abs(rev)
                 if close(parts): keep = set(parts)
                 elif len(parts) >= 3:  # one member may be a sub-total (e.g. Foreign countries)
-                    for x in parts:
+                    for x in sorted(parts):
                         if close([k for k in parts if k != x]): keep = set(parts) - {x}; break
             for k in keep:
                 d[k] = found[k]
@@ -472,6 +548,10 @@ def build(name, code, stock):
         if a:
             P[f'{y}FY'] = {m: v[0] for m, v in a.items() if m not in META and v[0] is not None}
             if c: P[f'{y}Q4'] = {m: a[m][0] - c[m][1] for m in a if m not in META and m in c and a[m][0] is not None and c[m][1] is not None}
+        for k, prev in (('2', '1'), ('3', '2')):  # the three-month figure is missing: this report's year to date minus the previous one
+            c, b = rep.get((y, k)), rep.get((y, prev))
+            for m in [m for m in (c or {}) if m not in META and c[m][0] is None and c[m][1] is not None and b and m in b and b[m][1 if prev != '1' or b[m][1] is not None else 0] is not None]:
+                P[f'{y}Q{k}'][m] = c[m][1] - b[m][1 if b[m][1] is not None else 0]
     # segments / regions from XBRL, oldest report first so newer reports win
     order = sorted([yk for yk in rep if yk[0] >= XBRL_FROM], key=lambda yk: (yk[0], '4' if yk[1] == 'A' else yk[1]))
     with ThreadPoolExecutor(3) as ex:
@@ -492,19 +572,81 @@ def build(name, code, stock):
             for m, v in cum[k].items():
                 if m == 'c_cash' or pk.endswith('FY') or k == '1': P[pk][m] = v
                 elif prev in cum and (m in cum[prev] or m in ('c_div', 'c_intang')): P[pk][m] = v - cum[prev].get(m, 0)
+    for p, d in P.items():
+        for m in ('c_div', 'c_intang'):
+            if 'Q' in p and d.get(m, 0) > 0: del d[m]  # an outflow cannot be positive: the company moved amounts between lines during the year
+        if 'c_cfo' in d and not any(re.search('배당', r[2]) and r[3] for r in rep.get((int(p[:4]), 'A' if p[-1] in 'Y4' else p[-1]), {}).get('raw', {}).get('cf', []) if '수취' not in r[2] and '수입' not in r[2] and '수익' not in r[2]): d.setdefault('c_div', 0)  # no dividend line = none paid
     da_fill(P, rep, years)
     per = {p: {k: round(v / 1e9, 2) for k, v in d.items()} for p, d in sorted(P.items())}
     again = restated(name, code) if any(n == name for n, _ in RESTATED) else {}
+    first = {}  # restated periods as first reported
     for p in [p for n, p in RESTATED if n == name and p in per]:
         fy = rep[(int(p[:4]), 'A')]
-        for k in [k for k in per[p] if not k.startswith(('b_', 'c_'))]: del per[p][k]
-        per[p].update({m: round((fy[m][0] - v) / 1e9, 2) for m, v in again.get(p, {}).items() if m != 'raw' and v is not None and m in fy and fy[m][0] is not None})
+        first[p] = {k: per[p].pop(k) for k in list(per[p]) if not k.startswith(('b_', 'c_'))}
+        per[p].update({m: round(((fy[m][0] if p.endswith('Q4') else 0) - v) / 1e9 * (1 if p.endswith('Q4') else -1), 2) for m, v in again.get(p, {}).items() if m != 'raw' and not m.endswith('_ytd') and v is not None and (not p.endswith('Q4') or m in fy and fy[m][0] is not None)})
     FULL[name] = dict(full_statements(rep, sorted(P), name, again), periods=sorted(P))
     if INDUSTRY in ('kgame', 'telco', 'net'): tidy_game(per); fill_owner_profit(per, FULL[name])
     if INDUSTRY in ('telco', 'net'): segs = tidy_telco(name, per, segs)
+    if INDUSTRY == 'net':
+        segs = net_parts(name, rep, dict(zip(order, facts)), per, segs)
+        restated_parts(name, rep, per, again, first)
     if name == 'KT': kt_cloud(rep, per)
+    mend_parts(per)
+    found = self_check(name, per, rep)
     more = {'calc': {p: RESTATED[(name, p)][1] for p in again}, 'newbasis': NEW_BASIS[name]} if name in NEW_BASIS else {}  # calc: quarters worked out from restated figures
-    return {'name': name, 'corp_code': code, 'stock_code': stock, 'basis': 'separate' if fs_used == {'OFS'} else 'consolidated', 'segments': segs, 'periods': per, **more}
+    return {'name': name, 'corp_code': code, 'stock_code': stock, 'basis': 'separate' if fs_used == {'OFS'} else 'consolidated', 'segments': segs, 'periods': per, **more, **({'check': found} if found else {})}
+
+NAVER_NEW = {'NaverPlatform': 'NaverPlatform', 'FinancialPlatform': 'FinancialPlatform', 'GlobalExpanding': 'Global business'}  # Naver's segments since 2026, given next to the old ones for 2025
+CORE = {'rev': 'revenue', 'op': 'operating profit', 'pbt': 'pre-tax profit', 'tax': 'income tax', 'np_all': 'net profit', 'np': 'net profit (owners)', 'b_assets': 'total assets', 'b_liab': 'total liabilities', 'b_eq': 'total equity',
+    'b_eqown': 'equity (owners)', 'b_cash': 'cash', 'c_cfo': 'operating cash flow', 'c_cfi': 'investing cash flow', 'c_cff': 'financing cash flow', 'c_capex': 'capex', 'c_cash': 'cash at period end'}
+def self_check(name, P, rep):
+    """Runs on every update. A figure that contradicts another figure of the same report is taken out; everything found is returned, printed in the log and shown under the table.
+    [(period, what)]"""
+    out, q = [], sorted(p for p in P if 'Q' in p)
+    held = lambda p: any('매각예정' in l[2] and l[3] for l in rep.get((int(p[:4]), 'A' if p[-1] in 'Y4' else p[-1]), {}).get('raw', {}).get('bs', []))  # part of the cash sits in "held for sale"
+    basis = {p[:4] for n, p in RESTATED if n == name} | {b[:4] for b in NEW_BASIS.get(name, [])}
+    for p, d in sorted(P.items()):
+        g = d.get; off = lambda a, b, tol: None not in (a, b) and abs(a - b) > max(0.05, tol * abs(b))
+        if off(g('b_cash'), g('c_cash'), 0.02) and not held(p):
+            out.append((p, f"cash {g('b_cash')} on the balance sheet, {g('c_cash')} in the cash flow statement"))
+            if d['b_cash'] < d['c_cash'] / 2: del d['b_cash']
+        if None not in (g('np'), g('nci'), g('np_all')) and off(g('np') + g('nci'), g('np_all'), 0.01): out.append((p, 'net profit of owners and minority do not add up')); del d['np'], d['nci']
+        if None not in (g('b_assets'), g('b_liab'), g('b_eq')) and off(g('b_liab') + g('b_eq'), g('b_assets'), 0.01): out.append((p, 'assets are not liabilities plus equity'))
+    for y in sorted({p[:4] for p in P} - basis):
+        F, Q = P.get(y + 'FY', {}), [P.get(f'{y}Q{i}', {}) for i in range(1, 5)]
+        for k in ('rev', 'op', 'np_all', 'np', 'c_cfo', 'c_capex'):
+            if k in F and all(k in x for x in Q) and abs(sum(x[k] for x in Q) - F[k]) > 0.01 * abs(F[k]) + 0.2: out.append((y + 'FY', f'{CORE[k]}: quarters add up to {sum(x[k] for x in Q):.1f}, the year is {F[k]}'))
+    for k in CORE:
+        at = [i for i, p in enumerate(q) if k in P[p]]
+        if not at: out.append(('all periods', f'{CORE[k]} missing')); continue
+        out += [(q[i], f'{CORE[k]} missing') for i in range(at[0], len(q)) if k not in P[q[i]]]
+        if k in ('rev', 'b_assets', 'b_eq', 'b_eqown') or (k == 'b_cash' and 'c_cash' not in P[q[-1]]):
+            v = [P[p].get(k) for p in q]
+            out += [(q[i], f'{CORE[k]}: {v[i]} next to {v[i - 1]} and {v[i + 1]}') for i in range(1, len(v) - 1) if None not in v[i - 1:i + 2] and min(v[i - 1], v[i + 1]) > 0 and not min(v[i - 1], v[i + 1]) / 5 < v[i] < max(v[i - 1], v[i + 1]) * 5]
+    for p, x in out: print(f'  CHECK {name} {p} {x}', flush=True)
+    return out
+
+def mend_parts(P):
+    """Breakdowns of revenue (KRW bn). A part that changed its name during the year can hold the year to date instead of the quarter: taking off the earlier quarters must bring the sum back to revenue.
+    A missing fourth quarter = year - three quarters, when the parts are the same all year and add up to revenue. A breakdown that still does not add up is left out."""
+    for g in ('seg:', 'geo:', 'prod:', 'dx:', 'ch:'):
+        get = lambda p: {k: v for k, v in P.get(p, {}).items() if k.startswith(g) and not k.endswith(':op') and k[4:] not in NAVER_NEW.values()}
+        for p in sorted(P):
+            d, rev = get(p), P[p].get('rev')
+            if not d or not rev or abs(sum(d.values()) - rev) <= 0.02 * abs(rev): continue
+            before = [f'{p[:4]}Q{i}' for i in range(1, int(p[-1]))] if 'Q' in p else []
+            fix = [(k, sum(P.get(b, {}).get(k, 0) for b in before)) for k in d]
+            off = lambda x: abs(sum(d.values()) - x - rev)
+            k, x = min(((k, x) for k, x in fix if x), key=lambda f: off(f[1]), default=(None, 0))
+            if k and off(x) <= 0.001 * abs(rev): P[p][k] = round(d[k] - x, 2)
+            else:
+                print('  left out, does not add up:', p, g[:-1], round(sum(d.values()), 1), 'against', rev, flush=True)
+                for k in [k for k in P[p] if k.startswith(g)]: del P[p][k]
+        for y in sorted({p[:4] for p in P}):
+            f, q, p = get(y + 'FY'), [get(f'{y}Q{i}') for i in (1, 2, 3)], y + 'Q4'
+            if p not in P or get(p) or not f or not P[p].get('rev') or any(set(x) != set(f) for x in q): continue
+            d = {k: round(f[k] - sum(x[k] for x in q), 2) for k in f}
+            if abs(sum(d.values()) - P[p]['rev']) <= 0.005 * abs(P[p]['rev']) and all(v >= -0.05 or 'Adjustment' in k for k, v in d.items()): P[p].update(d)
 
 def tidy_game(P):
     """K-Game, Telco and Internet: these companies report one line of operating expenses, read above as cost of sales (NC with a minus sign in 2019-2020).
@@ -519,14 +661,16 @@ def tidy_game(P):
 # SKT 2021: SK Square was split off (discontinued operations). Kakao 2022 and 2023: Kakao Mobility's revenue was corrected in the annual reports.
 # Value = (year of the third-quarter report that restates the nine months, its name), checked against the companies' own releases on 2026-12-25:
 # SKT 4Q21 4,295 here, 4,298 in its release; Kakao 4Q23 1,998 here, about 1,999 from the growth rate in its 4Q24 release. Kakao's 3Q23 report did not restate 2022 (1,466 against 1,774), so 4Q22 stays blank.
-RESTATED = {('SKT', '2021Q4'): (2022, '3Q22'), ('Kakao', '2022Q4'): None, ('Kakao', '2023Q4'): (2024, '3Q24')}
-NEW_BASIS = {'SKT': ['2021Q4', '2021FY'], 'Kakao': ['2023Q4', '2022FY']}  # first quarter and first year on the new basis: the page gives no growth rate across it
+# Kakao 1Q-3Q23 (the same correction) and Naver 1Q-2Q20 (LINE left the accounts) are taken from the next year's reports, so that the four quarters add up to the year.
+RESTATED = {('SKT', '2021Q4'): (2022, '3Q22'), ('Kakao', '2022Q4'): None, ('Kakao', '2023Q1'): (2024, '1Q24'), ('Kakao', '2023Q2'): (2024, '2Q24'), ('Kakao', '2023Q3'): (2024, '3Q24'), ('Kakao', '2023Q4'): (2024, '3Q24'),
+            ('Naver', '2020Q1'): (2021, '1Q21'), ('Naver', '2020Q2'): (2021, '2Q21')}
+NEW_BASIS = {'SKT': ['2021Q4', '2021FY'], 'Kakao': ['2023Q1', '2022FY'], 'Naver': ['2020Q1', '2020FY']}  # first quarter and first year on the new basis: the page gives no growth rate across it
 NAMES = {  # Korean or XBRL segment name -> one key and English name, so that a segment keeps one row when its name changes between reports
     '무선통신사업': 'Wireless', 'WirelessServiceContracts': 'Wireless', '유선통신사업': 'Fixed line', 'WiredCommunicationContract': 'Fixed line', '보안사업': 'Security', '보안': 'Security', '커머스사업': 'Commerce', '커머스': 'Commerce',
     '기타사업': 'Other', '기타': 'Other', 'AllOther': 'Other', '금융': 'Finance', '위성방송': 'Satellite TV', '부동산': 'Real estate', '기업': 'Enterprise', '기업사업부분': 'Enterprise', 'Marketing/Customer': 'Marketing / customer', '연결조정': 'Adjustment',
     'LgUplus': 'LG U+', 'LG유플러스': 'LG U+', 'LgHellovision': 'LG HelloVision', '엘지헬로비전': 'LG HelloVision', 'udf_NOTE_20245410232861': 'LG HelloVision', '통신및기타매출': 'Telecom & other', '통신및관련서비스': 'Telecom & related services', '단말기판매': 'Handset sales', '단말기매출': 'Handset sales',
     'Kakao': 'Kakao', '카카오': 'Kakao', '카카오엔터테인먼트': 'Kakao Entertainment', 'KakaoEntertainment': 'Kakao Entertainment', '카카오모빌리티': 'Kakao Mobility', 'KakaoMobility': 'Kakao Mobility', '카카오페이': 'Kakao Pay', 'KakaoPay': 'Kakao Pay',
-    '에스엠엔터테인먼트': 'SM Entertainment', 'SmEntertainment': 'SM Entertainment', '카카오게임즈': 'Kakao Games', 'KakaoGames': 'Kakao Games', 'KakaoPiccomaCorp': 'Kakao Piccoma', '플랫폼부문': 'Platform', '콘텐츠부문': 'Content',
+    '에스엠엔터테인먼트': 'SM Entertainment', 'SmEntertainment': 'SM Entertainment', '카카오게임즈': 'Kakao Games', 'KakaoGames': 'Kakao Games', 'KakaoPiccomaCorp': 'Kakao Piccoma', 'KakaoPiccoma': 'Kakao Piccoma', '플랫폼부문': 'Platform', '콘텐츠부문': 'Content',
     'GlobalExpanding': 'Global business', 'ForeignCountries': 'Overseas'}
 
 def tidy_telco(name, P, segs):
@@ -534,7 +678,7 @@ def tidy_telco(name, P, segs):
     for d in P.values():
         for k in [k for k in d if ':' in k]:
             g, n, *op = k.split(':')
-            if g in ('seg', 'prod', 'geo') and n in NAMES: d.setdefault(':'.join([g, NAMES[n], *op]), d[k]); del d[k]
+            if g in ('seg', 'prod', 'geo') and NAMES.get(n, n) != n: d.setdefault(':'.join([g, NAMES[n], *op]), d[k]); del d[k]
         for g in ('seg', 'prod'):  # a negative part = the segments were regrouped during the year
             if any(v < 0 and k.startswith(g + ':') and k.count(':') == 1 and 'Adjustment' not in k for k, v in d.items()):
                 for k in [k for k in d if k.startswith(g + ':')]: del d[k]
@@ -543,6 +687,77 @@ def tidy_telco(name, P, segs):
         g, n = s['key'].split(':', 1); key = f'{g}:{NAMES[n]}' if g in ('seg', 'prod', 'geo') and n in NAMES else s['key']
         if any(key in d for d in P.values()): out.setdefault(key, {**s, 'key': key, 'label': NAMES[n] if key != s['key'] and NAMES[n] != 'Adjustment' else s['label']})
     return list(out.values())
+
+def restated_parts(name, rep, P, again, first):
+    """Internet: regions and cost lines of the restated quarters, from the comparison columns (since January) of the reports that restate them."""
+    for y in sorted({int(p[:4]) for p in again}):
+        cum = {'0': {}}
+        for q in '123':
+            x = again.get(f'{y}Q{q}') or (again.get(f'{y}Q4') if q == '3' else None); later = rep.get((y + 1, q))
+            if x and later and x.get('rev_ytd') and x.get('op_ytd') is not None: cum[q] = docs.nine_months(DOCS.get(later['rcept_no']) or [], x['rev_ytd'], x['rev_ytd'] - x['op_ytd'])
+        for q in '1234':
+            p, prev = f'{y}Q{q}', str(int(q) - 1)
+            if p not in again or prev not in cum or (q != '4' and q not in cum): continue
+            for g in ('geo:', 'sga:'):
+                now = {k: v * 1e9 for k, v in P[f'{y}FY'].items() if k.startswith(g)} if q == '4' else {k: v for k, v in cum[q].items() if k.startswith(g)}
+                old = {k: v for k, v in cum[prev].items() if k.startswith(g)}
+                if now and (old or q == '1'): P[p].update({k: round((now.get(k, 0) - old.get(k, 0)) / 1e9, 2) for k in {**now, **old}})
+        if name == 'Kakao' and all(f'{y}Q{q}' in first or q == '4' for q in '1234'):  # the correction is in Kakao Mobility, so Content stays and Platform takes the difference
+            for q in '123':
+                c = first[f'{y}Q{q}'].get('prod:Content')
+                if c: P[f'{y}Q{q}'].update({'prod:Content': c, 'prod:Platform': round(P[f'{y}Q{q}']['rev'] - c, 2)})
+            c = P[f'{y}FY'].get('prod:Content')
+            if c and all('prod:Content' in P[f'{y}Q{q}'] for q in '123'):
+                c = round(c - sum(P[f'{y}Q{q}']['prod:Content'] for q in '123'), 2); P[f'{y}Q4'].update({'prod:Content': c, 'prod:Platform': round(P[f'{y}Q4']['rev'] - c, 2)})
+
+def net_parts(name, rep, facts, P, segs):
+    """Internet: revenue by segment and by region, worked out again from the year-to-date figures of each year's own reports. The next year's report repeats them on
+    another basis (Kakao without Kakao Games) or with other segments (Naver since 2026), and a mix of the two gives wrong or missing quarters.
+    Kakao: sales of each company before internal sales are taken out, the only basis given for every year; "Adjustment" is the internal sales."""
+    NEW = NAVER_NEW
+    def read(fl, y, k):
+        a, b = f'{y}-01-01', f"{y}-{ {'1': '03-31', '2': '06-30', '3': '09-30', 'A': '12-31'}[k]}"
+        here = [x for x in fl if x[1] == 'rev' and x[4] == a and x[5] == b]; out = {}
+        geo = {mem_key(x[3], 'geo'): x[6] / 1e9 for x in here if x[0] == 'geo'}
+        if len(geo) > 1: out['geo'] = geo
+        if name == 'Kakao':
+            own = [x for x in here if x[0] == 'seg' and x[3].startswith(('Kakao', 'Sm')) and 'NetRevenue' not in x[3]]; net = [x[6] for x in here if x[0] == 'seg' and 'NetRevenue' in x[3]]
+            rest = [x[6] for x in here if x[0] == 'seg' and x[3].startswith('AllOther')]
+            if len(set(rest)) > 1 and net:  # "Other" comes twice, before and after internal sales: the smaller one belongs to the net table
+                rest = [max(rest)]
+            if len(own) >= 5 and rest: out['seg'] = {**{NAMES[mem_key(x[3])]: x[6] / 1e9 for x in own}, 'Other': rest[0] / 1e9}
+        else:
+            got = {}
+            for x in here:
+                if x[0] in ('seg', 'prod'): got[re.sub('Enterprise.*', 'Cloud', NEW.get(re.match('[A-Z][a-z]+(Platform|Expanding)?', x[3])[0], mem_key(x[3])))] = x[6] / 1e9
+            for g, ks in (('seg', {'SearchPlatform', 'Commerce', 'Fintech', 'Contents', 'Cloud'}), ('new', set(NEW.values()))):
+                if ks <= set(got): out[g] = {k: got[k] for k in ks}
+        return out
+    Y = {}
+    for (y, k), e in rep.items():
+        rev = (e['rev'][0] if k in 'A1' else e['rev'][1]) / 1e9
+        d = read(facts.get((y, k), []), y, k); later = read(facts.get((y + 1, k), []), y, k) if name != 'Kakao' or k == 'A' or ('Kakao', f'{y}Q1') in RESTATED else {}
+        d = {**{g: v for g, v in later.items() if g not in d}, **d}
+        Y[(y, k)] = {g: v for g, v in d.items() if (name == 'Kakao' and g == 'seg') or abs(sum(v.values()) - rev) <= 0.002 * rev}
+    for g in ('seg', 'geo', 'new'):
+        grp = 'seg' if g == 'new' else g
+        if g == 'seg':
+            for d in P.values():
+                for k in [k for k in d if k.startswith('seg:')]: del d[k]
+        for y in {y for y, _ in rep}:
+            for k, prev, p in (('1', None, f'{y}Q1'), ('2', '1', f'{y}Q2'), ('3', '2', f'{y}Q3'), ('A', '3', f'{y}Q4'), ('A', None, f'{y}FY')):
+                a, b = Y.get((y, k), {}).get(g), Y.get((y, prev), {}).get(g) if prev else {}
+                if not a or b is None or p not in P or 'rev' not in P[p] or (prev and set(a) != set(b)): continue
+                d = {m: round(v - b.get(m, 0), 2) for m, v in a.items()}
+                if name == 'Kakao' and g == 'seg': d['Adjustment'] = round(P[p]['rev'] - sum(d.values()), 2)
+                if g != 'new':
+                    for m in [m for m in P[p] if m.startswith(grp + ':')]: del P[p][m]
+                P[p].update({f'{grp}:{m}': v for m, v in d.items()})
+    LAB = {'SearchPlatform': 'Search Platform', 'Cloud': 'Cloud / enterprise', 'NaverPlatform': 'Naver Platform (new segments)', 'FinancialPlatform': 'Financial Platform (new segments)', 'Global business': 'Global business (new segments)', 'Adjustment': 'Consolidation adjustment'}
+    old = {s['key']: s for s in segs}
+    size = lambda k: (k.endswith(':Adjustment'), k.split(':')[1] in NEW.values(), k.endswith(':Other'), -max(d.get(k, 0) for d in P.values()))
+    ks = sorted({k for d in P.values() for k in d if k.startswith('seg:')}, key=size)
+    return [{'key': k, 'label': LAB.get(k[4:], old.get(k, {}).get('label', k[4:])), 'group': 'seg'} for k in ks] + [s for s in segs if s['group'] != 'seg']
 
 def kt_cloud(rep, P):
     """KT: revenue of KT Cloud (data centers and cloud, a subsidiary since April 2022), from the table of subsidiaries in the notes of each report.

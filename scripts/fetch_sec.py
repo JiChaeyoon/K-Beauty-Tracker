@@ -20,7 +20,7 @@ FLOW = {  # key: us-gaap accounts, the first that has the period
     'c_da': ['DepreciationDepletionAndAmortization', 'DepreciationAndAmortization'],
     'c_cfo': ['NetCashProvidedByUsedInOperatingActivities'], 'c_cfi': ['NetCashProvidedByUsedInInvestingActivities'], 'c_cff': ['NetCashProvidedByUsedInFinancingActivities'], 'c_capex': ['PaymentsToAcquirePropertyPlantAndEquipment']}
 STOCK = {'b_assets': ['Assets'], 'b_liab': ['Liabilities'], 'b_eq': ['StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest', 'StockholdersEquity'], 'b_eqown': ['StockholdersEquity'], 'b_cash': ['CashAndCashEquivalentsAtCarryingValue'],
-    'b_inv': ['InventoryNet'], 'b_ca': ['AssetsCurrent'], 'b_cl': ['LiabilitiesCurrent'], 'b_ppe': ['PropertyPlantAndEquipmentNet'], 'b_recv': ['AccountsReceivableNetCurrent'], 'b_pay': ['AccountsPayableCurrent'],
+    'b_nci': ['MinorityInterest'], 'b_inv': ['InventoryNet'], 'b_ca': ['AssetsCurrent'], 'b_cl': ['LiabilitiesCurrent'], 'b_ppe': ['PropertyPlantAndEquipmentNet'], 'b_recv': ['AccountsReceivableNetCurrent'], 'b_pay': ['AccountsPayableCurrent'],
     'b_intang': ['Goodwill']}  # no borrowings: the accounts for them changed over time, so a total would be wrong
 
 
@@ -99,8 +99,10 @@ def main():
         if 'rev' in d and 'cogs' in d:
             d['gp'] = d['rev'] - d['cogs']
             if 'op' in d: d['sga'] = d['gp'] - d['op']  # "operating, general and administrative": all costs other than cost of sales
-        if 'b_eqown' not in d and 'b_eq' in d and d.get('np') == d.get('np_all'): d['b_eqown'] = d['b_eq']  # no minority shareholders in recent filings
+        # Since 2024 only total equity is tagged. Farfetch's minority shareholders were "redeemable" and stand outside equity (assets - liabilities - equity), so equity is the owners' unless a minority line inside equity exists.
+        if 'b_eqown' not in d and 'b_eq' in d: d['b_eqown'] = d['b_eq'] - d.get('b_nci', 0)
         if 'c_capex' in d: d['c_capex'] = -d['c_capex']  # outflows are negative, as in dart.json
+    print('Equity tags:', {n: [(x['end'], round(x['val'] / 1e6)) for x in rows(n)][-3:] for n in facts if re.search('MinorityInterest|RedeemableNoncontrolling|^StockholdersEquity', n)}, flush=True)
     P = {p: {k: round(v / 1e6, 1) for k, v in d.items()} for p, d in sorted(P.items()) if 'rev' in d}
     names = sorted({k for d in P.values() for k in d if ':' in k}, reverse=True)
     out = {'updated': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), 'unit': 'US$ mn', 'companies': [{'name': 'Coupang', 'cik': CIK, 'stock_code': 'CPNG', 'basis': 'consolidated',
