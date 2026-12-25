@@ -97,7 +97,7 @@ def pick(rows, ids, names, key):
 
 aid = lambda r: r['account_id'].split('_', 1)[-1]
 anm = lambda r: re.sub(r'^[ⅠⅡⅢⅣⅤⅥⅦIVX0-9]+\.', '', r['account_nm']).replace(' ', '')
-DEBT = re.compile(r'차입금|사채|유동성장기부채|^(단기|장기)금융부채$')
+DEBT = re.compile(r'차입금|차입부채|사채|유동성장기부채|^(단기|장기)금융부채$')
 BS_ID = [('b_assets', ['Assets'], ['자산총계']), ('b_ca', ['CurrentAssets'], ['유동자산']), ('b_nca', ['NoncurrentAssets'], ['비유동자산']),
     ('b_liab', ['Liabilities'], ['부채총계']), ('b_cl', ['CurrentLiabilities'], ['유동부채']), ('b_ncl', ['NoncurrentLiabilities'], ['비유동부채']),
     ('b_eq', ['Equity'], ['자본총계']), ('b_eqown', ['EquityAttributableToOwnersOfParent'], []), ('b_nci', ['NoncontrollingInterests'], ['비지배지분', '비지배주주지분']),
@@ -120,16 +120,20 @@ def bs_items(rows):
         if i in heads or n in heads: sec = heads.get(i) or heads.get(n); continue
         if i in ('Assets', 'Liabilities', 'EquityAndLiabilities'): continue
         # the name says current / non-current where it can; otherwise the section the line sits in
-        lt = bool(re.search(r'비유동|장기', n)) and '유동성장기' not in n
+        lt = bool(re.search(r'비유동|장기', n)) and not n.startswith('유동') and '유동성장기' not in n
         cur = (not lt and bool(re.search(r'단기|유동', n))) or (not lt and sec in ('ca', 'cl'))
         if re.match('(유동|단기)?매출채권', n) and not lt and sec in ('ca', None): add('b_recv', v)
-        elif sec == 'ca' and re.search(r'금융기관예치금|단기금융|금융자산|금융상품', n) and '파생' not in n: add('b_stfin', v)
-        elif sec == 'nca' and (n.startswith('무형자산') or n == '영업권'): add('b_intang', v)
+        elif sec == 'ca' and re.search(r'금융기관예치금|단기금융|금융자산|금융상품|^(단기|유동)투자자산$', n) and '파생' not in n: add('b_stfin', v)
+        elif sec == 'nca' and (n.startswith('무형자산') or n in ('영업권', '영업권이외의무형자산', '기타무형자산')): add('b_intang', v)
         elif '리스' in n and '부채' in n: add('b_lease', v)
         elif re.match('(유동|단기)?매입채무', n) and not lt and sec != 'ncl': add('b_pay', v)
         elif DEBT.search(n) and sec not in ('ca', 'nca', 'eq'):
             if lt or (sec == 'ncl' and not re.search(r'단기|유동', n)): add('b_ltdebt', v)
             elif cur: add('b_stdebt', v)
+    if 'b_stdebt' not in out and 'b_ltdebt' not in out:  # borrowings given only inside one line of financial liabilities (Cosmax 2024)
+        for k, nm in (('b_stdebt', '유동금융부채'), ('b_ltdebt', '비유동금융부채')):
+            r = next((r for r in rows if anm(r) == nm), None)
+            if r and any(re.search('전환상환우선주|단기금융부채', anm(x)) for x in rows): out[k] = num(r['thstrm_amount'])
     return out
 
 CF_ID = [('c_cfo', ['CashFlowsFromUsedInOperatingActivities'], 0), ('c_cfi', ['CashFlowsFromUsedInInvestingActivities'], 0), ('c_cff', ['CashFlowsFromUsedInFinancingActivities'], 0),
@@ -147,7 +151,7 @@ def cf_items(rows):
     if 'c_capex' not in out:  # some older reports list purchases by asset type instead of one line
         parts = [num(r['thstrm_amount']) for r in rows if CAPEX_NM.match(anm(r))]
         if parts: out['c_capex'] = -sum(abs(v) for v in parts)
-    da = [num(r['thstrm_amount']) for r in rows if '상각비' in anm(r) and '대손' not in anm(r) and aid(r).startswith('Adjustments')]
+    da = [num(r['thstrm_amount']) for r in rows if '상각비' in anm(r) and '대손' not in anm(r) and (aid(r).startswith('Adjustments') or not re.match('[A-Z]', aid(r)))]
     if da: out['c_da'] = sum(da)
     return out
 
@@ -329,18 +333,26 @@ def complete(rows, e):
     if 'tax' not in e and 'pbt' in e and 'np_all' in e and not any('중단' in r['account_nm'] and num(r['thstrm_amount']) for r in inc): e['tax'] = tuple(None if None in x else x[0] - x[1] for x in zip(e['pbt'], e['np_all']))
     r = find('관계기업투자손실$')
     if r and 'assoc' in e: e['assoc'] = tuple(None if v is None else -v for v in pair(r))  # a loss written without a minus sign
+    if INDUSTRY == 'kgame' and 'rev' in e and 'op' in e and ('gp' not in e or e['gp'][0] == e['rev'][0]) and None not in (e['rev'][0], e['op'][0]):  # game companies give one line of operating expenses under several codes: the notes list what is in it
+        e['sga'] = tuple(None if None in x else x[0] - x[1] for x in zip(e['rev'], e['op']))
     if INDUSTRY == 'net' and 'sga' not in e and 'rev' in e and 'op' in e and any(aid(r) == 'OperatingExpense' for r in inc):  # one line of operating expenses: the notes split it
         e['sga'] = tuple(None if None in x else x[0] - x[1] for x in zip(e['rev'], e['op']))
+    non_operating(inc, e)
     b, c = e['bs'], e['cf']
     bs, cf = ([r for r in rows if r.get('sj_div') == d] for d in ('BS', 'CF'))
     if 'b_eqown' not in b and 'b_eq' in b:
         if 'b_nci' in b: b['b_eqown'] = b['b_eq'] - b['b_nci']
         elif not any('비지배' in r['account_nm'] or '소수주주' in r['account_nm'] for r in bs): b['b_eqown'] = b['b_eq']
     line = lambda rx: next((num(r['thstrm_amount']) for r in cf if re.fullmatch(rx, anm(r)) and num(r['thstrm_amount']) is not None), None)
-    for k, rx in (('c_cfo', '영업활동(으로인한|으로부터의)?현금흐름'), ('c_capex', '유형자산(및투자부동산)?의+취득'), ('c_intang', '무형자산의취득'), ('c_div', '배당금?의?지급|현금배당'), ('c_cash', '(기말|당기말|반기말|분기말)의?(연결)?(재무상태표상의?)?현금및현금성자산')):
+    for k, rx in (('c_cfo', '영업활동(으로인한|으로부터의)?현금흐름'), ('c_capex', '유형자산(및투자부동산)?의+취득'), ('c_intang', '무형자산의취득'), ('c_div', '배당[금급]?의?지급|현금배당'), ('c_cash', '(기말|당기말|반기말|분기말)의?(연결)?(재무상태표상의?)?현금및현금성자산')):
         v = line(rx) if k not in c else None
         if v is not None: c[k] = v if k in ('c_cfo', 'c_cash') else -abs(v)
     if 'c_cff' not in c and any(aid(r) == 'CashFlowsFromUsedInFinancingActivities' for r in cf) and 'c_cfo' in c: c['c_cff'] = 0  # the line is there, left empty
+    if 'c_da' not in c:  # shown on the income statement by nature of expense (SKT)
+        da = [pair(r) for r in inc if r.get('sj_div') == ('IS' if any(x.get('sj_div') == 'IS' for x in inc) else 'CIS') and re.fullmatch('감가상각비|무형자산상각비|감가상각비및무형자산상각비', anm(r)) and num(r['thstrm_amount'])]
+        if da: c['c_da'] = sum(abs(x[1] if x[1] is not None else x[0]) for x in da)
+    fx = [r for r in cf if re.search(r'환율변동|외화환산으로인한현금', anm(r)) and '반영전' not in anm(r) and num(r['thstrm_amount']) is not None]
+    if 'c_fx' not in c and len(fx) == 1: c['c_fx'] = num(fx[0]['thstrm_amount'])  # the line by its name, where the company gave it no code
     cash = [num(r['thstrm_amount']) for r in bs if anm(r).startswith('현금및현금성자산') and num(r['thstrm_amount']) is not None]
     end, same = c.get('c_cash'), lambda x, y: abs(x - y) <= 2e6
     first = next((num(r['thstrm_amount']) for r in cf if aid(r) == 'CashAndCashEquivalentsAtBeginningOfPeriodCf'), None)
@@ -352,6 +364,47 @@ def complete(rows, e):
             got = {aid(r): num(r['thstrm_amount']) for r in cf}
             start, move = got.get('CashAndCashEquivalentsAtBeginningOfPeriodCf'), got.get('IncreaseDecreaseInCashAndCashEquivalents')
             if start is not None and move is not None and same(start + move, sum(cash)): c['c_cash'] = sum(cash)  # the closing line repeats the opening one (JYP 1Q21)
+
+FIN_IN, FIN_OUT = r'(기타)?금융수익$', r'금융(비용|원가)$'
+OTH_IN, OTH_OUT = [r'기타(영업외)?(수익|이익)$', r'기타영업외수익$', r'영업외수익$', r'기타영업수익$'], [r'기타(영업외)?(비용|손실)$', r'기타영업외비용$', r'영업외비용$', r'기타영업비용$']
+ASSOC = re.compile(r'지분법|관계기업|공동기업')
+def non_operating(inc, e):
+    """Finance, other and associate lines between operating and pre-tax profit. Companies name them in many ways, give totals next to their parts, and write costs with or without a minus sign,
+    so the lines are taken in the combination that leads exactly from operating profit to pre-tax profit; without one, the standard reading stays."""
+    if any(k not in e or e[k][0] is None for k in ('op', 'pbt')): return
+    at = lambda rx: next((i for i, r in enumerate(inc) if re.match(rx, anm(r))), None)
+    rows = [r for r in inc if num(r['thstrm_amount']) is not None and '포괄' not in r['account_nm'] and '자본변동' not in r['account_nm'] and 'Comprehensive' not in r['account_id']]
+    pair = lambda r: (num(r['thstrm_amount']), num(r.get('thstrm_add_amount')))
+    def options(rxs): return [pair(r) for rx in rxs for r in rows if re.fullmatch(rx.rstrip('$'), anm(r))][:4]
+    uniq = lambda x: list(dict.fromkeys(x))
+    none = [(0, 0)]
+    fi, fc = uniq(options([FIN_IN])) or none, uniq(options([FIN_OUT])) or none
+    oi, oo = uniq(options(OTH_IN)) or none, uniq(options(OTH_OUT)) or none
+    for more, rx in ((fi, r'이자수익|배당금?수익'), (fc, r'이자비용')):  # interest shown on a line of its own next to finance income (Naver)
+        for r in rows:
+            if re.fullmatch(rx, anm(r)) and pair(r) not in more: more += [tuple(None if None in x else sum(x) for x in zip(m, pair(r))) for m in list(more)]
+    eq = [r for r in rows if ASSOC.search(anm(r)) and not re.search('처분|손상', anm(r))]
+    up = [pair(r) for r in eq if re.search('이익$', anm(r))]; down = [pair(r) for r in eq if re.search('손실$', anm(r))]; net = [pair(r) for r in eq if not re.search('이익$|손실$', anm(r))]
+    add = lambda a, b, s: tuple(None if None in x else x[0] + s * x[1] for x in zip(a, b))
+    zero = (0, 0)
+    assoc = uniq(net + ([add(up[0], down[0], -1), add(up[0], down[0], 1)] if up and down else []) + up + down + [tuple(None if v is None else -v for v in d) for d in down]) + [None]
+    for i in (0, 1):  # the three-month column, else the year to date
+        a, b = e['op'][i], e['pbt'][i]
+        if a is None or b is None: continue
+        for eqv in assoc:
+            for sign in (1, -1):
+                for w in fi:
+                    for x in fc:
+                        for y in oi:
+                            for z in oo:
+                                if None in (w[i], x[i], y[i], z[i]) or (eqv and eqv[i] is None): continue
+                                if abs(a + w[i] - sign * x[i] + y[i] - sign * z[i] + (eqv[i] if eqv else 0) - b) > 3e6: continue
+                                cost = lambda t: tuple(None if v is None else sign * v for v in t)
+                                e.pop('oth', None); found = {'fin_inc': w, 'fin_cost': cost(x), 'oth_inc': y, 'oth_exp': cost(z), 'assoc': eqv}
+                                for k, v in found.items():
+                                    if v is not None and v is not none[0]: e[k] = v
+                                    elif k == 'assoc' and not any(num(r['thstrm_amount']) for r in eq): e[k] = zero  # no such line: nothing to report
+                                return
 
 def owners(inc, e, F):
     """Net profit of the owners and of minority shareholders: the lines between total net profit and comprehensive income that add up to total net profit."""
@@ -539,16 +592,34 @@ def add_segments(P, facts):
     order = sorted(used, key=lambda k: (['seg', 'geo', 'prod'].index(k.split(':')[0]), -max(abs(d.get(k, 0)) for d in P.values()), k))
     return [{'key': k, 'label': labels[k], 'group': k.split(':')[0]} for k in order]
 
+NONE = {'b_stdebt': 'cl', 'b_ltdebt': 'ncl', 'b_inv': 'ca', 'b_stfin': 'ca', 'b_invprop': 'nca'}
+def none_such(d, lines):
+    """A balance sheet without a line for borrowings, inventories, short-term financial assets or investment property has none: 0 instead of a blank. Only when the lines of that part of the balance sheet add up to its total, so that a line missing from the data is not taken for nothing (LG U+ 2Q-3Q18 came without its long-term borrowings)."""
+    if 'b_assets' not in d or not lines: return []
+    new = []
+    whole = {}
+    for blk in set(NONE.values()):
+        ls = [l for l in lines if l[5] == blk]
+        head = [l for l in ls if l[1] in BS_BLOCK or re.sub(r'\s', '', l[2]) in BS_BLOCK]
+        v = [l[3] for l in ls if l not in head]
+        rest = sum(x for i, x in enumerate(v) if not any(x and abs(sum(v[i + 1:i + 1 + n]) - x) <= 1e-6 * abs(x) for n in range(1, 7)))  # without the lines that are the sum of the lines below them
+        whole[blk] = bool(head) and abs(rest - head[0][3]) <= 0.002 * abs(head[0][3])
+    for k, blk in NONE.items():
+        if k not in d and whole[blk]: d[k] = 0; new.append(k)
+    if 'b_nci' not in d and 'b_eq' in d and (d.get('b_eqown', d['b_eq']) == d['b_eq']) and not any(re.search('비지배|소수주주', l[2]) and l[3] for l in lines): d['b_nci'] = 0
+    return new
+
 def da_fill(P, rep, years):
     """Depreciation & amortisation for every period: the report notes where they give a full figure (they are more
     complete than the cash flow face for some companies), else the cash flow face, else asset roll-forwards. A quarter
     = year to date minus the previous report, only when both come from the same kind of source; a quarter far out of
     line with the quarters around it is left blank rather than shown wrong."""
     notes = docs.da(rep, DOCS)
-    ytd = {}
+    ytd, sure = {}, set()  # sure: on the cash flow statement itself, or tied to the balance sheet
     for yk, e in rep.items():
         n, f = notes.get(yk), e['cf'].get('c_da')
-        if n and n[1] == 'flow' and (f is None or n[0] >= f * 0.98): ytd[yk] = (n[0], 'full')
+        if f is not None or n and n[1] == 'tied': sure.add(yk)
+        if n and n[1] in ('flow', 'tied') and (f is None or n[0] >= f * 0.98): ytd[yk] = (n[0], 'full')
         elif f is not None: ytd[yk] = (f, 'full')
         elif n: ytd[yk] = n
     q = {}
@@ -564,6 +635,7 @@ def da_fill(P, rep, years):
     for i, k in enumerate(ks):
         nb = sorted(q[x] for x in ks[max(0, i - 2):i] + ks[i + 1:i + 3])
         med = nb[len(nb) // 2] if nb else None
+        if (int(k[:4]), 'A' if k[-1] == '4' else k[-1]) in sure and (k[-1] == '1' or (int(k[:4]), str(int(k[-1]) - 1)) in sure): continue
         if med and (q[k] > med * 2.2 or q[k] < med * 0.45): bad.append(k)
     for k in bad: q[k] = None
     for p in P:
@@ -607,8 +679,13 @@ def build(name, code, stock):
                 elif prev in cum and (m in cum[prev] or m in ('c_div', 'c_intang')): P[pk][m] = v - cum[prev].get(m, 0)
     for p, d in P.items():
         for m in ('c_div', 'c_intang'):
-            if 'Q' in p and d.get(m, 0) > 0: del d[m]  # an outflow cannot be positive: the company moved amounts between lines during the year
+            if 'Q' in p and d.get(m, 0) > 0: del d[m]; MOVED.add((name, p, m))  # an outflow cannot be positive: the company moved amounts between lines during the year
         if 'c_cfo' in d and not any(re.search('배당', r[2]) and r[3] for r in rep.get((int(p[:4]), 'A' if p[-1] in 'Y4' else p[-1]), {}).get('raw', {}).get('cf', []) if '수취' not in r[2] and '수입' not in r[2] and '수익' not in r[2]): d.setdefault('c_div', 0)  # no dividend line = none paid
+    zero = [(p, k) for p, d in P.items() for k in none_such(d, rep.get((int(p[:4]), 'A' if p[-1] in 'Y4' else p[-1]), {}).get('raw', {}).get('bs', []))]
+    qs = sorted(p for p in P if 'Q' in p)
+    for p, k in zero:  # a large amount in the reports before and after: the line was folded into another one in this report, not gone (LG U+ 2Q-3Q18)
+        near = [next((P[x][k] for x in order if P[x].get(k)), 0) for order in (qs[:qs.index(p)][::-1], qs[qs.index(p) + 1:])] if p in qs else [0]
+        if min(near) > 0.05 * P[p].get('b_liab', 0): del P[p][k]
     da_fill(P, rep, years)
     per = {p: {k: round(v / 1e9, 2) for k, v in d.items()} for p, d in sorted(P.items())}
     again = restated(name, code) if any(n == name for n, _ in RESTATED) else {}
@@ -638,9 +715,12 @@ def build(name, code, stock):
             for k in [k for k in d if ':' in k and k.split(':')[1] in NAMES]: g, n = k.split(':')[:2]; d[f'{g}:{NAMES[n]}'] = d.pop(k)
     if name == 'KT': kt_cloud(rep, per)
     mend_parts(per)
+    for d in per.values():
+        if 'tax' not in d and None not in (d.get('pbt'), d.get('np_all')) and d['pbt'] == d['np_all']: d['tax'] = 0  # no tax line and pre-tax profit = net profit (Devsisters)
     found = self_check(name, per, rep)
+    blank = blanks(name, per)
     more = {'calc': {p: RESTATED[(name, p)][1] for p in again}, 'newbasis': NEW_BASIS[name]} if name in NEW_BASIS else {}  # calc: quarters worked out from restated figures
-    return {'name': name, 'corp_code': code, 'stock_code': stock, 'basis': 'separate' if fs_used == {'OFS'} else 'consolidated', 'segments': segs, 'periods': per, **more, **({'check': found} if found else {}), **({'first': {p: d for p, d in first.items() if d and not p.endswith('Q4')}} if INDUSTRY == 'net' and first else {})}
+    return {'name': name, 'corp_code': code, 'stock_code': stock, 'basis': 'separate' if fs_used == {'OFS'} else 'consolidated', 'segments': segs, 'periods': per, **more, **({'check': found} if found else {}), **({'blank': blank} if blank else {}), **({'first': {p: d for p, d in first.items() if d and not p.endswith('Q4')}} if INDUSTRY == 'net' and first else {})}
 
 NAVER_NEW = {'NaverPlatform': 'NaverPlatform', 'FinancialPlatform': 'FinancialPlatform', 'GlobalExpanding': 'Global business'}  # Naver's segments since 2026, given next to the old ones for 2025
 CORE = {'rev': 'revenue', 'op': 'operating profit', 'pbt': 'pre-tax profit', 'tax': 'income tax', 'np_all': 'net profit', 'np': 'net profit (owners)', 'b_assets': 'total assets', 'b_liab': 'total liabilities', 'b_eq': 'total equity',
@@ -669,8 +749,61 @@ def self_check(name, P, rep):
         if k in ('rev', 'b_assets', 'b_eq', 'b_eqown') or (k == 'b_cash' and 'c_cash' not in P[q[-1]]):
             v = [P[p].get(k) for p in q]
             out += [(q[i], f'{CORE[k]}: {v[i]} next to {v[i - 1]} and {v[i + 1]}') for i in range(1, len(v) - 1) if None not in v[i - 1:i + 2] and min(v[i - 1], v[i + 1]) > 0 and not min(v[i - 1], v[i + 1]) / 5 < v[i] < max(v[i - 1], v[i + 1]) * 5]
+    for p, d in sorted(P.items()):  # operating profit to pre-tax profit, when every line between them was read
+        mid = [d.get(k) for k in ('fin_inc', 'fin_cost', 'oth_inc', 'oth_exp', 'assoc')]
+        if None not in mid and None not in (d.get('op'), d.get('pbt')) and abs(d['op'] + mid[0] - mid[1] + mid[2] - mid[3] + mid[4] - d['pbt']) > 0.01 * abs(d['pbt']) + 0.3 and p[:4] not in basis:
+            out.append((p, 'the lines between operating and pre-tax profit do not add up'))
     for p, x in out: print(f'  CHECK {name} {p} {x}', flush=True)
     return out
+
+MOVED = set()
+GROUPS = ('seg', 'prod', 'dx', 'ch', 'geo', 'sga')
+KNOWN = {  # blanks looked up in the filings: (company, row) -> [(first quarter, last quarter, kind, why)]
+    ('NC', '@sga'): [('2023Q4', '2023Q4', 'b', 'the annual report groups the expenses differently from the quarterly ones')],
+    ('Amorepacific', 'c_da'): [('2019Q1', '2021Q4', 'c', 'depreciation of leased assets is only in the annual reports')],
+    ('Neowiz', '@sga'): [('2016Q1', '2099Q4', 'c', 'detail only in the annual reports')],
+    ('Naver', '@sga'): [('2016Q1', '2099Q4', 'c', 'detail only in the annual reports')],
+    ('Naver', 'c_da'): [('2020Q3', '2020Q3', 'b', 'LINE left the group during the year')],
+    ('LG U+', 'b_ltdebt'): [('2018Q2', '2018Q3', 'c', 'inside "long-term trade and other payables" in these two reports')],
+    ('Cosmecca Korea', '@dx'): [('2017Q2', '2017Q4', 'b', 'the annual report splits domestic and export differently from the quarterly ones'), ('2024Q2', '2024Q4', 'b', 'the annual report splits domestic and export differently from the quarterly ones')],
+}
+def blanks(name, P):
+    """Blank quarters of every row that has figures, with the reason: [[row, 'c' | 'b' | 'x', why, [quarters]]].
+    c = the company does not give it, b = not comparable (basis or grouping changed), x = not read, to be looked at."""
+    q = sorted(p for p in P if 'Q' in p)
+    if not q: return []
+    basis = {p for n, p in RESTATED if n == name} | set(NEW_BASIS.get(name, []))
+    keys = sorted({k for p in q for k in P[p] if ':' not in k and k not in ('px', 'opex')})
+    rows = [(k, lambda d, k=k: k in d) for k in keys] + [('@' + g, lambda d, g=g: any(k.startswith(g + ':') and not k.endswith(':op') for k in d)) for g in GROUPS]
+    out = {}
+    for row, has in rows:
+        at = [i for i, p in enumerate(q) if has(P[p])]
+        if not at: continue
+        for i, p in enumerate(q):
+            if has(P[p]): continue
+            face = row[0] != '@' and row not in ('c_da', 'ktc')  # a line of the statements themselves, as DART gives them
+            known = next(((c, w) for a, b, c, w in KNOWN.get((name, row), []) if a <= p <= b), None)
+            if known: c, w = known
+            elif row in ('b_lease', 'b_rou') and p < '2019': c, w = 'c', 'before 2019 leases were not on the balance sheet (IFRS 16)'
+            elif i == 0 and not p.endswith('Q1') and (row.startswith('c_') or 'rev' not in P[p]): c, w = 'c', 'the first report after listing gives only the year to date'
+            elif (name, p, row) in MOVED: c, w = 'b', 'amounts moved between lines during the year'
+            elif p in basis and not face: c, w = 'b', 'results restated, no comparable quarter'
+            elif row == 'ktc': c, w = 'c', 'KT Cloud was set up in April 2022'
+            elif row in ('np', 'nci'): c, w = 'x', 'owners and minority not read'
+            elif face and i < at[0]: c, w = 'c', 'no such line in the earlier reports'
+            elif face and i > at[-1]: c, w = 'c', 'no longer a separate line'
+            elif face: c, w = 'c', 'no such line in that report'
+            elif i < at[0]: continue  # breakdowns start where the reports first give them
+            else: c, w = 'x', 'not read, or the reports do not agree'
+            out.setdefault((row, c, w), []).append(p)
+    lab = lambda p: f'{p[5]}Q{p[2:4]}'
+    def runs(ps):
+        r = []
+        for i in [q.index(p) for p in ps]:
+            if r and r[-1][1] == i - 1: r[-1][1] = i
+            else: r.append([i, i])
+        return ', '.join(lab(q[a]) if a == b else f'{lab(q[a])}–{lab(q[b])}' for a, b in r)
+    return [[row, c, w, runs(ps), len(ps)] for (row, c, w), ps in sorted(out.items(), key=lambda t: (t[0][1], t[0][0]))]
 
 def mend_parts(P):
     """Breakdowns of revenue (KRW bn). A part that changed its name during the year can hold the year to date instead of the quarter: taking off the earlier quarters must bring the sum back to revenue.

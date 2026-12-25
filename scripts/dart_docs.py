@@ -97,11 +97,11 @@ def val(c):
 
 S_TOT = re.compile(r'(합계|총계|소계)$|^계$|^판매비(와|및)(일반)?관리비|^합계')
 NET = os.environ.get('INDUSTRY', '').strip() == 'net'  # Internet: the operating expenses are one line, split in the notes; the notes leave out small items, so the total may differ by up to 0.6% (it goes to "other")
-if NET: S_TOT = re.compile(S_TOT.pattern + '|^영업비용$')
+if NET or os.environ.get('INDUSTRY', '').strip() == 'kgame': S_TOT = re.compile(S_TOT.pattern + '|^영업비용(합계)?$|^비용$')
 def s_lab(s): return re.sub(r'(,판관비|\(판관비\)|\(\*\d*\)|\(주\d*\))$', '', re.sub(r'\s', '', s))
 # SG&A lines grouped into the same few items for every company, first match wins
-SGA_CATS = [('bad', 'Bad debt expense', r'대손'), ('sbc', 'Share-based compensation', r'주식보상'),
-    ('pay', 'Salaries & retirement benefits', r'급여|상여|잡급'), ('ben', 'Employee benefits', r'복리후생'),
+SGA_CATS = [('bad', 'Bad debt expense', r'대손'), ('sbc', 'Share-based compensation', r'주식보상|주식기준보상'),
+    ('pay', 'Salaries & retirement benefits', r'급여|상여|잡급|인건비|^임금'), ('ben', 'Employee benefits', r'복리후생'),
     ('adv', 'Advertising & promotion', r'광고선전|판매촉진'), ('scom', 'Sales & distribution commissions', r'판매수수료|유통수수료'),
     ('fee', 'Commissions & service fees', r'지급수수료|외주용역'), ('frt', 'Freight, storage & packaging', r'운반|보관|포장비'),
     ('exp', 'Export expenses', r'수출|해외시장개척'), ('rnd', 'R&D', r'연구|개발비'), ('da', 'Depreciation & amortisation', r'상각비'),
@@ -122,10 +122,14 @@ def sga_match(ts, target):
         for c in range(1, max(len(r) for r in g)):
             rows = []
             for r in g:
+                if re.match(r'\d\.(관리비|판매비)$', s_lab(r[0])): continue  # sub-totals (NC)
                 v = val(r[c]) if len(r) > c else None
                 names = [x for x in r[:c] if x.strip() and val(x) is None]
                 if v is not None and names: rows.append((s_lab(names[-1]), v))
             if len(rows) < 6: continue
+            head = next((i for i, (l, _) in enumerate(rows) if l == '영업비용'), None)
+            if head and head < len(rows) - 6 and any(near(rows[head][1] * u, target) for u in (1, 1000, 1000000)):  # one table from revenue to operating profit (Devsisters): the lines below "operating expenses"
+                rows = [rows[head]] + [r for r in rows[head + 1:] if not re.match('영업(손익|이익|손실)', r[0])]
             tot = [v for l, v in rows if S_TOT.search(l)]; items = [(l, v) for l, v in rows if not S_TOT.search(l)]
             for u in (1, 1000, 1000000):
                 if any(abs(x - target) <= max(abs(target) * (0.006 if NET else 0.001), 2 * u) for x in [x * u for x in tot] + [sum(v for _, v in items) * u]):
@@ -194,11 +198,12 @@ en = lambda parts: ': '.join(EN.get(p, p) for p in parts)
 KGAME = os.environ.get('INDUSTRY', '').strip() == 'kgame'
 # K-Game: companies list revenue by game, by platform or both, and change the layout every few years. Each row gets one label, first match wins.
 GAME_CATS = [(r'^게임/쿠키런', 'Games'), (r'중단영업|내부거래|조정', 'Adjustment'), (r'^광고', 'Advertising'), (r'미디어|콘텐츠서비스|방송|공연', 'Media & content'), (r'임대', 'Rental'), (r'로열티', 'Royalties'),
-    (r'레볼루션', 'Mobile'), (r'모바일캐주얼', 'Mobile casual'), (r'리니지2M', 'Lineage 2M'), (r'리니지M', 'Lineage M'), (r'리니지W', 'Lineage W'), (r'리니지(II|2)', 'Lineage 2'), (r'리니지', 'Lineage'),
-    (r'아이온2', 'AION 2'), (r'아이온', 'AION'), (r'길드워', 'Guild Wars 2'), (r'블레이드&소울2', 'Other'), (r'블레이드(앤|&)소울', 'Blade & Soul'), (r'와일드스타', 'WildStar'), (r'기타PC', 'Other PC games'),
+    (r'인터넷/기타$', 'Other'), (r'레볼루션', 'Mobile'), (r'모바일캐주얼', 'Mobile casual'), (r'리니지2M', 'Lineage 2M'), (r'리니지M', 'Lineage M'), (r'리니지W', 'Lineage W'), (r'리니지(II|2)', 'Lineage 2'), (r'리니지', 'Lineage'),
+    (r'아이온2', 'AION 2'), (r'아이온', 'AION'), (r'길드워', 'Guild Wars 2'), (r'블레이드(앤|&)소울(2|II)', 'Other'), (r'블레이드(앤|&)소울', 'Blade & Soul'), (r'와일드스타', 'WildStar'), (r'기타PC', 'Other PC games'),
     (r'니케', 'Goddess of Victory: Nikke'), (r'스텔라블레이드', 'Stellar Blade'), (r'데스티니차일드', 'Destiny Child'), (r'검은사막', 'Black Desert IP'), (r'EVE', 'EVE IP'),
     (r'^게임사업(부문)?/온라인게임등', 'Games'), (r'PC/콘솔', 'PC & console'), (r'콘솔', 'Console'), (r'^모바일|/모바일', 'Mobile'), (r'PC|온라인|인터넷', 'PC / online'),
     (r'^IP|라이[센선]스|^상품', 'IP & merchandise'), (r'^게임(매출)?$', 'Games')]
+PC_TITLES = {'Lineage', 'Lineage 2', 'AION', 'Blade & Soul', 'Guild Wars 2', 'WildStar'}
 GAME_GEO = [(r'^(대한민국|한국)$', 'CountryOfDomicile'), (r'^아시아$', 'Asia'), (r'^아메리카/유럽$', 'AmericaEurope'), (r'^아메리카$|^북미$', 'Americas'), (r'^유럽$', 'Europe'), (r'^기타(지역)?$', 'AllOtherGeographicalAreas')]
 GAME_DOM = {**DOM, '국외': 'exp'}
 def game_groups(ts, T):
@@ -215,9 +220,10 @@ def game_groups(ts, T):
         if None not in dom and 'dx' not in res:
             d = res['dx'] = collections.OrderedDict()
             for k, (_, v) in zip(dom, leaf): d[('내수',) if k == 'dom' else ('수출',)] = d.get(('내수',) if k == 'dom' else ('수출',), 0) + v
-        d = collections.OrderedDict()
+        d = collections.OrderedDict(); shared = set(leaf[0][0]).intersection(*(l for l, _ in leaf))
         for l, v in leaf:
-            path = '/'.join(x for x in l if x not in GAME_DOM); k = (next((n for rx, n in GAME_CATS if re.search(rx, path)), 'Other'),)
+            path = '/'.join(x for x in l if x not in GAME_DOM); own = '/'.join(x for x in l if x not in GAME_DOM and x not in shared)  # a cell that stands on every line ("mobile games etc.", NC) says nothing about the line
+            k = (next((n for rx, n in GAME_CATS if re.search(rx, path if '게임/' in rx or not own else own)), 'Other'),)
             d[k] = d.get(k, 0) + v
         if len(d) >= 2 and len(d) > len(res.get('prod', ())): res['prod'] = d
     return res
@@ -305,16 +311,17 @@ def _dunit(x, rev):
     for u in (1, 1000, 1000000):
         if 0.002 * abs(rev) <= x * u <= 0.3 * abs(rev): return x * u
     return None
-def da_cum(ts, rev, year=9999):
+def consolidated(ts): return [t for t in ts if '연결' in t['s']] or ts  # a company without subsidiaries has separate statements only
+def da_cum(ts, rev, year=9999, before=None, opex=None):
     """(year-to-date D&A in KRW, 'flow' or 'roll') from the consolidated notes, or None. Of several flow tables the
     first one close to the largest total wins: SG&A-only or cost-of-sales-only tables list just part of D&A, and a
     comparative-period table comes after the current one. Roll-forwards count only when
     PPE, intangibles and (from 2019, IFRS 16) right-of-use assets are all found."""
     if not ts or not rev: return None
-    flows, roll = [], {}
-    for t in ts:
-        g = t['g']
-        if not re.search('[dg]', t['k']) or '연결' not in t['s']: continue
+    flows, spare, roll = [], [], {}
+    for t in consolidated(ts):
+        g = t['g']; cost = False
+        if not re.search('[dg]', t['k']): continue
         if re.search(r'판매비|판관비|부문', t['s'] + ' '.join(g[0]) + t['c'][-50:]): continue
         labs = [_dlab(_rlab(r)) for r in g]
         kinds = [_dkind(l) for l in labs]
@@ -324,7 +331,8 @@ def da_cum(ts, rev, year=9999):
             kk = 'ivp' if '투자부동산' in where else 'rou' if re.search('사용권|리스', where) else 'int' if '무형자산' in where else 'ppe' if '유형자산' in where else None
             if not kk or kk in roll or re.search(r'전기|전분기|전반기', where[-40:]): continue
         elif not ('ppe' in kinds and 'int' in kinds or 'all' in kinds): continue
-        elif any(re.search(r'급여', l) for l in labs) and not any(re.search(r'원재료|재고자산|매입|순이익|조정|창출', l) for l in labs): continue  # an SG&A table without a heading
+        elif (cost := bool(opex) and any(re.search('급여', l) for l in labs) and any(val(c) and near(val(c) * u, opex) for r in g[-3:] + [r for r in g if _dlab(_rlab(r)) == '영업비용'] for c in r[1:] for u in (1, 1000))): pass
+        elif any(re.search(r'급여', l) for l in labs) and not any(re.search(r'원재료|재고자산|매입|순이익|조정|창출|이자비용|외화환산|^법인세비용', l) for l in labs): continue  # an SG&A table without a heading
         i = _dcol(g, is_roll)
         if i is None: continue
         got = {}
@@ -337,20 +345,63 @@ def da_cum(ts, rev, year=9999):
         elif got:
             if 'all' in got: got = {k: v for k, v in got.items() if k in ('all', 'rou')}
             x = _dunit(sum(got.values()), rev)
-            if x: flows.append(x)
+            if x: (spare if cost else flows).append(x)
+    flows = flows or spare
+    if before and any(abs(x - before) > 1e-4 * before for x in flows): flows = [x for x in flows if abs(x - before) > 1e-4 * before]  # last year's figure, given for comparison
     if flows: return next(x for x in flows if x >= max(flows) * 0.75), 'flow'  # the current period comes before the comparative one
     if 'ppe' in roll and 'int' in roll and ('rou' in roll or year < 2019):
         x = _dunit(sum(roll.values()), rev)
         if x: return x, 'roll'
     return None
 
+T_AM = re.compile(r'^(유형자산|무형자산|사용권자산)?의?(감가)?상각(비|액)?(\(.*\))?$')
+T_ROU = re.compile(r'(?=.*사용권자산)(?=.*상각비)(?!.*(누계|전대|투자부동산))')
+def da_ties(ts, bs):
+    """Year-to-date D&A in KRW from the notes on tangible, intangible and right-of-use assets, or None. A table counts only when its closing balance is the balance sheet figure of the same report, so no heading is needed to know what it is."""
+    want = {k: bs[k] for k in ('b_ppe', 'b_intang', 'b_rou') if bs.get(k)}
+    if not ts or not {'b_ppe', 'b_intang'} <= set(want): return None
+    own, got, weak = consolidated(ts), {}, False
+    cell = lambda r, c: val(r[c]) if len(r) > c and r[c].strip() else None
+    for t in own:
+        g = t['g']; labs = [_dlab(_rlab(r)) for r in g]
+        am = [r for r, l in zip(g, labs) if T_AM.match(l)]
+        end = [r for r, l in zip(g, labs) if re.search('기말|분기말|반기말', l) and not re.search('기초|전기말', l)]
+        if not am or not end: continue
+        for c in range(1, max(len(r) for r in g)):
+            hit = next(((k, u) for r in end for u in (1, 1000, 1000000) for k, x in want.items() if k not in got and cell(r, c) and abs(cell(r, c) * u - x) <= max(2 * u, abs(x) * 2e-5)), None)
+            if hit: got[hit[0]] = sum(abs(cell(r, c) or 0) for r in am) * hit[1]; break
+    if 'b_rou' in want and 'b_rou' not in got:  # leases often come without a roll-forward: the depreciation line of the lease note
+        def fits(v): return next((v * u for u in (1, 1000, 1000000) if v and 0.01 <= v * u / want['b_rou'] <= 1.2), None)
+        for t in own:
+            g = t['g']; w = max(len(r) for r in g); x = None
+            cum = [i for i in range(1, w) if any('누적' in (r[i] if len(r) > i else '') for r in g[:4])]
+            first = lambda r: next((cell(r, i) for i in (cum or range(1, w)) if cell(r, i)), None)
+            for n, r in enumerate(g):
+                if T_ROU.search(_dlab(_rlab(r))) and '기초' not in ''.join(x[0] for x in g):
+                    x = first(r)
+                    if x is None:  # a heading with one line per kind of asset below it and their total
+                        tot = next((q for q in g[n + 1:n + 12] if R_TOT.match(_dlab(_rlab(q)))), None)
+                        x = first(tot) if tot else None
+                    break
+            if x is None and any(T_ROU.search(_dlab(c)) for c in g[0]):
+                i = next(i for i, c in enumerate(g[0]) if T_ROU.search(_dlab(c))); tot = next((r for r in g if re.search('합계$', _dlab(_rlab(r)))), None)
+                x = cell(tot, i) if tot else None
+            if x and fits(abs(x)): got['b_rou'] = fits(abs(x)); weak = True; break
+    return (sum(got.values()), weak) if set(got) == set(want) else None
+
 def da(rep, cache):
     """{(year, report key): (year-to-date D&A in KRW, source)} read from the notes of each report."""
     out = {}
-    for (y, k), e in rep.items():
+    for (y, k), e in sorted(rep.items()):
         if 'rev' not in e: continue
-        v3, vc = e['rev']
-        v = da_cum(cache.get(e['rcept_no']), v3 if k in 'A1' else vc, y)
+        v3, vc = e['rev']; i = 0 if k in 'A1' else 1
+        whole = e['rev'][i] - e['op'][i] if 'op' in e and None not in (e['rev'][i], e['op'][i]) else None  # all operating expenses: a list that adds up to them holds all D&A
+        v = da_cum(cache.get(e['rcept_no']), v3 if k in 'A1' else vc, y, out.get((y - 1, k), (None,))[0], whole)
+        x = da_ties(cache.get(e['rcept_no']), e['bs'])
+        x, weak = x or (None, False)
+        lo, hi = (0.25, 4) if weak else (0.9, 1.25)
+        if x and (not v or v[1] != 'flow' or not lo < v[0] / x < hi): v = (x, 'flow' if weak else 'tied')
+        elif x and not weak and abs(x - v[0]) <= 0.02 * x: v = (v[0], 'tied')
         if v: out[(y, k)] = v
     return out
 
@@ -452,6 +503,30 @@ def nine_months(ts, rev, opex):
     if m: out['sga:other'] = out.get('sga:other', 0) + opex - sum(m.values())
     return out
 
+LESS = re.compile(r'조정|제거|내부|Adjustment|Eliminat')  # lines that are deductions by nature
+def falls(d, share=0.01):
+    """Lines of a quarter that are clearly negative: sales cannot be, so the two reports it comes from do not agree."""
+    size = abs(sum(d.values())) or 1
+    return [k for k, v in d.items() if v < -share * size and not LESS.search(k if isinstance(k, str) else '/'.join(k))]
+def settle(c):
+    """Year-to-date breakdowns {report: {line: KRW}} of one year, put right where a report contradicts the later ones: a line cannot be larger after six months than after the full year. Two lines given the wrong way round (Cosmax first half 2019, Hugel third quarter 2025) are turned back when that settles it with every other report; else the report is left out."""
+    c = {k: d for k, d in c.items() if d}
+    def off(k, d):
+        ks = '123A'
+        return [o for o in c if o != k and set(c[o]) == set(d) and falls({x: (c[o][x] - d[x]) * (1 if ks.index(o) > ks.index(k) else -1) for x in d}, 0.02)]
+    for k in [k for k in '123' if k in c]:
+        bad = off(k, c[k])
+        if not bad or len(bad) < len([o for o in c if o != k and set(c[o]) == set(c[k])]) and 'A' not in bad: continue
+        ls = [x for x in c[k] if not LESS.search(x if isinstance(x, str) else '/'.join(x))]
+        turned = []
+        for i, a in enumerate(ls):
+            for b in ls[i + 1:]:
+                d = collections.OrderedDict(c[k]); d[a], d[b] = d[b], d[a]
+                if not off(k, d): turned.append(d)
+        if len(turned) == 1: c[k] = turned[0]
+        elif 'A' in bad: del c[k]
+    return c
+
 GROUPS = [('prod', 'prod'), ('dx', 'dx'), ('ch', 'ch')]
 def add(P, rep, cache, have=()):
     """Add sga:* and prod:/dx:/ch: values (KRW) to the periods P. Returns the segment entries for the site."""
@@ -462,6 +537,15 @@ def add(P, rep, cache, have=()):
         if p not in P or not d or total is None or abs(sum(d.values()) - total) > tol * abs(total) + 2e6: return
         for k, v in d.items(): P[p][f'{grp}:{k}'] = v
     diff = lambda a, b: None if a is None or b is None else collections.OrderedDict((k, a.get(k, 0) - b.get(k, 0)) for k in list(a) + [k for k in b if k not in a])
+    def sga_diff(a, b):
+        """This report minus the previous one, unless items were moved between lines in between (a large line gone or turned negative)."""
+        d = diff(a, b)
+        if not d: return d
+        size = abs(sum(d.values())) or 1
+        moved = [k for k, v in d.items() if k not in ('bad', 'sbc', 'other') and (k not in a and abs(v) > 0.002 * size or v < -0.01 * size)]
+        if sum(abs(d[k]) for k in moved) > 0.05 * size: return None
+        for k in moved: d['other'] = d.get('other', 0) + d.pop(k)  # a small one goes to "other"
+        return d
     for y in years:
         T = {k: cache.get(rep[(y, k)]['rcept_no']) for k in '123A' if (y, k) in rep}
         # SG&A detail
@@ -480,10 +564,10 @@ def add(P, rep, cache, have=()):
             else:
                 q[k] = cats(v3); cum[k] = q[k] if k == '1' else cats(vc)
         for k, prev in (('2', '1'), ('3', '2')):
-            if q.get(k) is None: q[k] = diff(cum.get(k), cum.get(prev))
+            if q.get(k) is None: q[k] = sga_diff(cum.get(k), cum.get(prev))
             if cum.get(k) is None and q.get(k) and cum.get(prev):
                 cum[k] = collections.OrderedDict((c, q[k].get(c, 0) + cum[prev].get(c, 0)) for c in list(cum[prev]) + [c for c in q[k] if c not in cum[prev]])
-        q['4'] = diff(cum.get('A'), cum.get('3'))
+        q['4'] = sga_diff(cum.get('A'), cum.get('3'))
         for k in '1234': put(f'{y}Q{k}', 'sga', q.get(k), P.get(f'{y}Q{k}', {}).get('sga'), 0.001)
         put(f'{y}FY', 'sga', cum.get('A'), P.get(f'{y}FY', {}).get('sga'), 0.001)
         # revenue breakdowns: the business section gives the year to date, so a quarter = this report minus the previous one
@@ -495,10 +579,21 @@ def add(P, rep, cache, have=()):
         for grp, _ in GROUPS + ([('geo', 'geo')] if KGAME else []):
             if KPOP and grp == 'ch': continue  # HYBE's regional table reads like channels but is not
             c = {k: G[k].get(grp) for k in G}
+            if KGAME and grp == 'prod' and c.get('1') and c.get('2') and set(c['1']) != set(c['2']) and (y + 1, '1') in rep:  # lines split after the first quarter (NC 2Q17: mobile taken out of other): the first quarter as the next year's report repeats it
+                d = game_groups(cache.get(rep[(y + 1, '1')]['rcept_no']) or [], rep[(y, '1')]['rev'][0]).get('prod')
+                if d and set(d) == set(c['2']): c['1'] = d
+            if KGAME and grp == 'prod' and c.get('A') and c.get('3') and not set(c['3']) <= set(c['A']):  # the annual report lists fewer lines than the nine months: next year's reports repeat the year in their own lines
+                nxt = [game_groups(cache.get(rep[(y + 1, k)]['rcept_no']) or [], rep[(y, 'A')]['rev'][0]).get('prod') for k in '123A' if (y + 1, k) in rep]
+                c['A'] = next((d for d in nxt if d and set(c['3']) <= set(d)), c['A'])
+            c = settle(c)
             for k, prev, p in (('1', None, f'{y}Q1'), ('2', '1', f'{y}Q2'), ('3', '2', f'{y}Q3'), ('A', '3', f'{y}Q4'), ('A', None, f'{y}FY')):
-                d = c.get(k) if prev is None else diff(c.get(k), c.get(prev))
-                if KGAME and prev and d and not set(c[prev]) <= set(c[k]): continue  # the layout changed since the previous report: no comparable quarter
+                before = c.get(prev) if prev else None
+                if KGAME and before and c.get(k) and ('PC / online',) in c[k] and not PC_TITLES & {x[0] for x in c[k]}:  # titles no longer listed one by one (NC since the 2021 annual report): the earlier months put together the same way
+                    before = collections.OrderedDict(before); before[('PC / online',)] = before.get(('PC / online',), 0) + sum(before.pop((x,), 0) for x in PC_TITLES)
+                d = c.get(k) if prev is None else diff(c.get(k), before)
+                if KGAME and prev and d and not set(before) <= set(c[k]): continue  # the layout changed since the previous report: no comparable quarter
                 if grp == 'geo' and any(x.startswith('geo:') for x in P.get(p, ())): continue  # XBRL has it
+                if KGAME and d and prev and ('Mobile',) in d and ('Mobile',) not in before and ('Other',) in before and d.get(('Other',), 0) < 0: d[('Other',)] += d.pop(('Mobile',))  # NC 2Q17: mobile was part of "other" until the first quarter
                 if d:
                     for key in d: labels[f'{grp}:{"/".join(key)}'] = en(key)
                     put(p, grp, {'/'.join(key): v for key, v in d.items()}, P.get(p, {}).get('rev'), 0.015)
@@ -513,7 +608,10 @@ def add(P, rep, cache, have=()):
                 cur, pv = N.get(k, {}).get(grp), N.get(prev, {}).get(grp) if prev else None
                 if not cur or (prev and not pv) or p not in P or any(x.startswith(grp + ':') for x in P[p]): continue
                 if KPOP and prev and set(cur[0]) != set(pv[0]): continue  # segments regrouped since the previous report: no comparable quarter
-                d = cur[0] if not prev else diff(cur[0], pv[0]); rev = P[p].get('rev')
+                now = cur[0]
+                if grp == 'geo' and prev and 'ForeignCountries' in pv[0] and 'ForeignCountries' not in now and 'CountryOfDomicile' in now:  # abroad in one line until the previous report (Devsisters)
+                    now = collections.OrderedDict([('CountryOfDomicile', now['CountryOfDomicile']), ('ForeignCountries', sum(v for x, v in now.items() if x != 'CountryOfDomicile'))])
+                d = now if not prev else diff(now, pv[0]); rev = P[p].get('rev')
                 if rev is None or abs(sum(d.values()) - rev) > 0.015 * abs(rev) + 2e6: continue
                 for key, v in d.items(): P[p][f'{grp}:{key}'] = v
                 nper.append((p, grp))
