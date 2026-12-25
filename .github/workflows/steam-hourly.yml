@@ -1,0 +1,85 @@
+name: Steam players every hour
+run-name: Steam players every hour (${{ inputs.relay == '1' && 'next shift' || (github.event_name == 'schedule' && 'check') || 'start' }})
+
+# Steam gives the current number of players only, so it has to be read every hour.
+# GitHub starts scheduled runs hours late or not at all, so this does not rely on the schedule:
+# one run stays on for about five hours, reads at 17 minutes past every hour, and then starts the next run itself.
+# The schedule below is only a safety net: it starts a new run when none is on.
+on:
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+    inputs:
+      relay:
+        description: "1 = started by the run before it (leave at 0)"
+        default: "0"
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    steps:
+      - name: Is another run already reading?
+        id: on
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELAY: ${{ inputs.relay }}
+        run: |
+          set +e
+          if [ "$RELAY" = 1 ]; then echo "go=1" >> "$GITHUB_OUTPUT"; exit 0; fi
+          # an older run that has not finished keeps the job; this one stops here
+          n=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/steam-hourly.yml/runs?per_page=30" \
+              --jq "[.workflow_runs[] | select(.status != \"completed\" and .id < $GITHUB_RUN_ID)] | length")
+          if [ "$n" = 0 ]; then echo "go=1" >> "$GITHUB_OUTPUT"; else echo "Another run is on (or GitHub did not answer): nothing to do"; fi
+          exit 0
+      - uses: actions/checkout@v4
+        if: steps.on.outputs.go == '1'
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-python@v5
+        if: steps.on.outputs.go == '1'
+        with:
+          python-version: "3.12"
+      - name: Read every hour, then hand over
+        if: steps.on.outputs.go == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE: steam
+          LIGHT: "1"
+        run: |
+          set +e   # a missed reading must never fail the run (a failed run sends an email)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          latest() { git fetch -q origin "$GITHUB_REF_NAME" && git reset -q --hard "origin/$GITHUB_REF_NAME"; }
+          save() {
+            for i in 1 2 3; do   # another update may be saving at the same moment: take its file and add this reading to it
+              latest || { sleep 10; continue; }
+              python scripts/fetch_games.py steam || { sleep 20; continue; }
+              git add data/kgame
+              git diff --cached --quiet && { echo "No change"; return 0; }
+              git commit -q -m "Update game data" && git push -q && return 0
+              sleep $((i * 5))
+            done
+            return 1
+          }
+          stop=$(( $(date +%s) + 4 * 3600 + 1800 ))   # the run must end well before the 345-minute limit
+          while :; do
+            save || echo "::warning::This hour's reading was missed ($(date -u +%H:%M) UTC)"
+            now=$(date +%s)
+            next=$(( (now - 1020) / 3600 * 3600 + 3600 + 1020 ))    # the next 17 minutes past the hour
+            [ $((next - now)) -lt 600 ] && next=$((next + 3600))      # this hour has just been read
+            [ "$next" -gt "$stop" ] && break
+            sleep $((next - now))
+          done
+          # hand over: start the next run one minute before its first reading is due
+          now=$(date +%s); [ $((next - 60)) -gt "$now" ] && sleep $((next - 60 - now))
+          for i in 1 2 3; do
+            gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/steam-hourly.yml/dispatches" -f ref="$GITHUB_REF_NAME" -f 'inputs[relay]=1' && exit 0
+            sleep 20
+          done
+          echo "::warning::Could not start the next run; the safety-net schedule will"
+          exit 0

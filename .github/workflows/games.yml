@@ -1,11 +1,10 @@
 name: Update game data
-run-name: Update game data (${{ inputs.source || (github.event.schedule == '17 1-5,7-11,13-17,19-23 * * *' && 'players') || 'all' }})
+run-name: Update game data (${{ inputs.source || 'all' }})
 
 on:
-  schedule:            # Steam and Apple give current numbers only. Steam players: every hour, at :17. App Store ranks and Steam reviews: four times a day (03, 09, 15, 21 in Korea).
+  schedule:            # App Store ranks and Steam reviews: four times a day (03, 09, 15, 21 in Korea). Steam players every hour: steam-hourly.yml.
     # (schedule registered again on 2026-12-24: GitHub had not started a single scheduled run)
     - cron: "17 0,6,12,18 * * *"                    # everything
-    - cron: "17 1-5,7-11,13-17,19-23 * * *"         # Steam players only
   workflow_dispatch:   # Update button on K-Game > Steam / App Store (or "Run workflow" on the Actions tab)
     inputs:
       source:
@@ -18,7 +17,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: games-${{ inputs.source || (github.event.schedule == '17 1-5,7-11,13-17,19-23 * * *' && 'players') || 'all' }}-${{ github.ref_name }}
+  group: games-${{ inputs.source || 'all' }}-${{ github.ref_name }}
   cancel-in-progress: false
 
 jobs:
@@ -32,15 +31,12 @@ jobs:
           python-version: "3.12"
       - name: Download and save
         env:
-          SOURCE: ${{ inputs.source || (github.event.schedule == '17 1-5,7-11,13-17,19-23 * * *' && 'steam') || 'all' }}
-          LIGHT: ${{ github.event.schedule == '17 1-5,7-11,13-17,19-23 * * *' && '1' || '0' }}
+          SOURCE: ${{ inputs.source || 'all' }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           for i in 1 2 3; do   # another update may be saving at the same moment: take its file and add this reading to it
             if ! python scripts/fetch_games.py "$SOURCE"; then
-              # one missed hourly reading is not worth a failure email; the Update button still reports a failure
-              if [ "$LIGHT" = 1 ]; then echo "::warning::This hour's reading failed"; exit 0; fi
               exit 1
             fi
             git add data/kgame
@@ -53,5 +49,4 @@ jobs:
             done
             git fetch origin "${GITHUB_REF_NAME}" && git reset --hard "origin/${GITHUB_REF_NAME}"
           done
-          if [ "$LIGHT" = 1 ]; then echo "::warning::Could not save this hour's reading"; exit 0; fi
           echo "Could not save the data"; exit 1
