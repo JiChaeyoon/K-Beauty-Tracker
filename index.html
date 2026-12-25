@@ -158,7 +158,6 @@ tbody tr:hover td{background:var(--hl)}
 .upd{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
 .gthead .upd .link{margin:0;font-size:12px}
 .note{color:var(--mute);font-size:12px;margin-top:8px}
-.note.blank summary{cursor:pointer}.note.blank p{margin:6px 0 0}
 .tall{max-height:380px;overflow-y:auto}
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--acc);color:#fff;padding:9px 16px;border-radius:6px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:30}
 .toast.show{opacity:1}
@@ -597,7 +596,6 @@ thead th,#isTable th:first-child,#raTable th:first-child,#mfCoTable th{backgroun
       <div class="sub" id="isHint">Click a line to chart it. KRW bn, oldest to newest.</div>
       <div class="scroll"><table id="isTable"></table></div>
       <div class="note" id="isNote"></div>
-      <details class="note blank" id="isBlank" hidden></details>
       <div class="tools">
         <button class="btn sm" data-copy="is" type="button">Copy table</button>
         <button class="btn sm" data-xlsx="is" type="button">Download Excel</button>
@@ -2119,17 +2117,7 @@ function renderIs(){
   }
   const open = {}; (co.check || []).forEach(([p, x]) => { (open[x] = open[x] || []).push(/^\d/.test(p) ? isLab(p) : p); }); // found by the check that runs on every update
   if (Object.keys(open).length && !fullV) $('isNote').textContent += ` Open points from the automatic check: ${Object.entries(open).map(([x, p]) => `${p.join(', ')} ${x}`).join('; ')}.`;
-  // blank cells of this tab and why, written by the same check
-  const names = {}; rows.forEach(r => { if (r.k) names[r.k] = r.n; });
-  const grp = {'@seg': 'Revenue by segment', '@prod': 'Revenue by product', '@dx': 'Domestic / export', '@ch': 'Revenue by channel', '@geo': 'Revenue by region', '@sga': 'SG&A / operating expense detail'};
-  const mine = fullV || st.isF === 'A' ? [] : (co.blank || []).filter(b => b[0][0] === '@' ? st.tab === 'is' : b[0] in names);
-  $('isBlank').hidden = !mine.length;
-  if (mine.length){
-    const kinds = [['c', 'Not given by the company'], ['b', 'Not comparable'], ['x', 'Not read yet']];
-    $('isBlank').innerHTML = `<summary>Blank cells and why (${mine.reduce((n, b) => n + b[4], 0)})</summary>` + kinds.map(([c, t]) => { const m = mine.filter(b => b[1] === c); if (!m.length) return '';
-      const by = {}; m.forEach(b => { (by[b[2]] = by[b[2]] || []).push(`${esc(names[b[0]] || grp[b[0]] || b[0])} ${esc(b[3])}`); });
-      return `<p><b>${t}.</b> ${Object.entries(by).map(([w, l]) => `${l.join('; ')}: ${esc(w)}`).join('. ')}.</p>`; }).join('');
-  }
+  $('isNote').hidden = true; // the user asked for no method notes under the DART tables; the check results stay in dart.json
 }
 $('isTable').addEventListener('click', e => { const tr = e.target.closest('tr.it'); if (!tr) return; st[stmt().sk + (st.isV === 'F' ? 'F' : '')] = tr.dataset.k; saveView(); renderIs(); });
 $('isTable').addEventListener('keydown', e => { const tr = e.target.closest('tr.it'); if (tr && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); tr.click(); } });
