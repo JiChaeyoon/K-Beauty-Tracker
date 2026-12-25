@@ -743,6 +743,41 @@ const CONCURRENCY = 4;
 // One entry per industry in the switch at the top. Everything that differs between industries is here; the tabs
 // themselves are shared. `hash` is the industry's own address (…/#kpop) and `file` starts its Excel file names. Data files are in `dir`, and what the browser remembers is kept apart by K() below.
 const IND = [
+  // no customs data (games are not shipped as goods), so no Exports / Imports and no Search vs exports
+  {id: 'kgame', hash: 'games', old: 'kgame', name: 'Game', file: 'Game_', dir: 'data/kgame/', secs: ['krx','dart','steam','appstore','search','kosis'], ko: ['km','kt','ki'],
+    bok: {tab: 'Game trade', name: 'game', kr: '게임산업', file: 'game', note: 'It counts what Korean game companies earn from and pay to other countries (licences, royalties, services). '},
+    hs: [], cnTop: [], cnTopName: '', sel: {hs: [], cn: []}, view: {gtP: 'PC & console games'},
+    cos: [{k: 'NC', code: '036570', mkt: 'KOSPI'}, {k: 'Krafton', code: '259960', mkt: 'KOSPI'}, {k: 'Pearl Abyss', code: '263750', mkt: 'KOSDAQ'}, {k: 'Shift Up', code: '462870', mkt: 'KOSPI'},
+      {k: 'Netmarble', code: '251270', mkt: 'KOSPI'}, {k: 'Com2uS', code: '078340', mkt: 'KOSDAQ'}, {k: 'Neowiz', code: '095660', mkt: 'KOSDAQ'}, {k: 'Devsisters', code: '194480', mkt: 'KOSPI'}],
+    dartCos: ['NC', 'Krafton', 'Pearl Abyss', 'Shift Up'],
+    gt: [['Mobile games','pubg mobile'],['Mobile games','goddess of victory: nikke'],['PC & console games','black desert online'],['PC & console games','pubg: battlegrounds']], mom: ['PC & console games','Mobile games'], momName: 'game',
+    // Google Search: games in company order (NC, Krafton, Pearl Abyss, Shift Up); gtOff = far above the rest, so off until clicked in the legend
+    gtOrder: ['AION 2','Throne and Liberty','Guild Wars 2','Lineage M','Lineage W','Lineage 2M','PUBG: Battlegrounds','PUBG Mobile','inZOI','Subnautica 2','Subnautica','Subnautica: Below Zero','Eternal Return','Last Epoch','Dinkum','MIMESIS','Black Desert Online','Crimson Desert','Black Desert Mobile','Stellar Blade','Goddess of Victory: Nikke'],
+    gtOff: ['PUBG: Battlegrounds','PUBG Mobile'],
+    sx: [], sxPanel: '', sxHint: ''},
+  // Coupang is listed in New York: its results come from the SEC (US$), and it has no Stocks page
+  {id: 'net', hash: 'internet', name: 'Internet', file: 'Internet_', dir: 'data/net/', secs: ['kosis','krx','dart','search'], ko: ['no','nr','nx','np','na'],
+    hs: [], cnTop: [], cnTopName: '', sel: {hs: [], cn: []}, view: {tab: 'no', gtP: 'Platforms', gtG: 'Korea'},
+    cos: [{k: 'Naver', code: '035420', mkt: 'KOSPI'}, {k: 'Kakao', code: '035720', mkt: 'KOSPI'}],
+    gt: [['Platforms','naver'],['Online shopping','gmarket'],['Online shopping','lotte on'],['AI services','chatgpt'],['AI services','claude'],['AI services','naver ai']], mom: ['Platforms','Online shopping','AI services'], momName: 'service',
+    gtOff: [], gtBase: ['Coupang','ChatGPT'],
+    sx: [], sxPanel: '', sxHint: ''},
+  {id: 'kpop', hash: 'kpop', name: 'K-Pop', file: 'KPop_', dir: 'data/kpop/', secs: ['trade','search','dart','krx','kosis','concert'], ko: ['km','ox'],
+    ox: {name: 'albums, videos and instruments', kr: '음반·비디오·악기', share: 'Group share', file: 'albums', df: false},
+    hs: [{g: 'Albums (8523)', items: [['8523491040','Albums (CD)'],['8523491030','Music video discs (DVD, Blu-ray)'],['8523802030','Vinyl & other audio']]}],
+    // Korean album export markets, first half of 2026 rank (Korea Customs Service / press)
+    cnTop: [['US','United States',1],['CN','China',2],['JP','Japan',3],['DE','Germany',4],['TW','Taiwan',5],['HK','Hong Kong',6],['NL','Netherlands',7],['GB','United Kingdom',8],['FR','France',9],['PL','Poland',10]],
+    cnTopName: 'Korean album exports 1H26', sel: {hs: ['8523491040','8523491030','8523802030'], cn: ['ALL','US','CN','JP','DE','TW']},
+    view: {hs: '8523491040', cpickHs: '8523491040', dpickHs: '8523491040', gtP: 'Boy groups', sxK: 'kp', sxH: '8523491040'},
+    cos: [{k: 'HYBE', code: '352820', mkt: 'KOSPI'}, {k: 'SM Entertainment', code: '041510', mkt: 'KOSDAQ'}, {k: 'JYP Entertainment', code: '035900', mkt: 'KOSDAQ'}, {k: 'YG Entertainment', code: '122870', mkt: 'KOSDAQ'}],
+    gt: [['Boy groups','bts'],['Girl groups','blackpink'],['K-pop','k-pop']], mom: ['Boy groups','Girl groups'], momName: 'group',
+    bok: {tab: 'Music trade', name: 'music', kr: '음악산업', file: 'music', note: 'Physical albums cleared by customs are in Exports / Imports. '},
+    sx: [['kp','K-pop search']], sxPanel: 'K-pop', sxHint: 'Albums 8523491040'},
+  {id: 'telco', hash: 'telco', name: 'Telco', file: 'Telco_', dir: 'data/telco/', secs: ['kosis','krx','dart','search'], ko: ['ts','tt','tf','ti'],
+    hs: [], cnTop: [], cnTopName: '', sel: {hs: [], cn: []}, view: {tab: 'ts', gtP: 'Carriers', gtG: 'Korea', oP: 'All'},
+    cos: [{k: 'SKT', code: '017670', mkt: 'KOSPI'}, {k: 'KT', code: '030200', mkt: 'KOSPI'}, {k: 'LG U+', code: '032640', mkt: 'KOSPI'}],
+    gt: [['Carriers','sk telecom']], mom: ['Carriers'], momName: 'carrier',
+    sx: [], sxPanel: '', sxHint: ''},
   {id: 'beauty', hash: 'kbeauty', name: 'K-Beauty', file: 'KBeauty_', dir: 'data/', secs: ['trade','search','dart','krx','mfds','kosis'], ko: ['oo','ox','or','oa'],
     ox: {name: 'cosmetics', kr: '화장품', share: 'Cosmetics share', file: 'cosmetics', df: true},
     hs: [
@@ -760,29 +795,6 @@ const IND = [
   {k: 'Cosmax', code: '192820', mkt: 'KOSPI'}, {k: 'Kolmar Korea', code: '161890', mkt: 'KOSPI'}, {k: 'Cosmecca Korea', code: '241710', mkt: 'KOSDAQ'}],
     gt: [['K-beauty brands','medicube'],['K-beauty','k-beauty'],['K-culture','korean drama']], mom: ['K-beauty brands'], momName: 'brand',
     sx: [['kb','K-beauty search'],['kc','K-culture index']], sxPanel: 'K-beauty', sxHint: 'Cosmetics 3304'},
-  {id: 'kpop', hash: 'kpop', name: 'K-Pop', file: 'KPop_', dir: 'data/kpop/', secs: ['trade','search','dart','krx','kosis','concert'], ko: ['km','ox'],
-    ox: {name: 'albums, videos and instruments', kr: '음반·비디오·악기', share: 'Group share', file: 'albums', df: false},
-    hs: [{g: 'Albums (8523)', items: [['8523491040','Albums (CD)'],['8523491030','Music video discs (DVD, Blu-ray)'],['8523802030','Vinyl & other audio']]}],
-    // Korean album export markets, first half of 2026 rank (Korea Customs Service / press)
-    cnTop: [['US','United States',1],['CN','China',2],['JP','Japan',3],['DE','Germany',4],['TW','Taiwan',5],['HK','Hong Kong',6],['NL','Netherlands',7],['GB','United Kingdom',8],['FR','France',9],['PL','Poland',10]],
-    cnTopName: 'Korean album exports 1H26', sel: {hs: ['8523491040','8523491030','8523802030'], cn: ['ALL','US','CN','JP','DE','TW']},
-    view: {hs: '8523491040', cpickHs: '8523491040', dpickHs: '8523491040', gtP: 'Boy groups', sxK: 'kp', sxH: '8523491040'},
-    cos: [{k: 'HYBE', code: '352820', mkt: 'KOSPI'}, {k: 'SM Entertainment', code: '041510', mkt: 'KOSDAQ'}, {k: 'JYP Entertainment', code: '035900', mkt: 'KOSDAQ'}, {k: 'YG Entertainment', code: '122870', mkt: 'KOSDAQ'}],
-    gt: [['Boy groups','bts'],['Girl groups','blackpink'],['K-pop','k-pop']], mom: ['Boy groups','Girl groups'], momName: 'group',
-    bok: {tab: 'Music trade', name: 'music', kr: '음악산업', file: 'music', note: 'Physical albums cleared by customs are in Exports / Imports. '},
-    sx: [['kp','K-pop search']], sxPanel: 'K-pop', sxHint: 'Albums 8523491040'},
-  // no customs data (games are not shipped as goods), so no Exports / Imports and no Search vs exports
-  {id: 'kgame', hash: 'games', old: 'kgame', name: 'Games', file: 'Games_', dir: 'data/kgame/', secs: ['krx','dart','steam','appstore','search','kosis'], ko: ['km','kt','ki'],
-    bok: {tab: 'Game trade', name: 'game', kr: '게임산업', file: 'game', note: 'It counts what Korean game companies earn from and pay to other countries (licences, royalties, services). '},
-    hs: [], cnTop: [], cnTopName: '', sel: {hs: [], cn: []}, view: {gtP: 'PC & console games'},
-    cos: [{k: 'NC', code: '036570', mkt: 'KOSPI'}, {k: 'Krafton', code: '259960', mkt: 'KOSPI'}, {k: 'Pearl Abyss', code: '263750', mkt: 'KOSDAQ'}, {k: 'Shift Up', code: '462870', mkt: 'KOSPI'},
-      {k: 'Netmarble', code: '251270', mkt: 'KOSPI'}, {k: 'Com2uS', code: '078340', mkt: 'KOSDAQ'}, {k: 'Neowiz', code: '095660', mkt: 'KOSDAQ'}, {k: 'Devsisters', code: '194480', mkt: 'KOSPI'}],
-    dartCos: ['NC', 'Krafton', 'Pearl Abyss', 'Shift Up'],
-    gt: [['Mobile games','pubg mobile'],['Mobile games','goddess of victory: nikke'],['PC & console games','black desert online'],['PC & console games','pubg: battlegrounds']], mom: ['PC & console games','Mobile games'], momName: 'game',
-    // Google Search: games in company order (NC, Krafton, Pearl Abyss, Shift Up); gtOff = far above the rest, so off until clicked in the legend
-    gtOrder: ['AION 2','Throne and Liberty','Guild Wars 2','Lineage M','Lineage W','Lineage 2M','PUBG: Battlegrounds','PUBG Mobile','inZOI','Subnautica 2','Subnautica','Subnautica: Below Zero','Eternal Return','Last Epoch','Dinkum','MIMESIS','Black Desert Online','Crimson Desert','Black Desert Mobile','Stellar Blade','Goddess of Victory: Nikke'],
-    gtOff: ['PUBG: Battlegrounds','PUBG Mobile'],
-    sx: [], sxPanel: '', sxHint: ''},
   {id: 'kmed', hash: 'kmedical', name: 'K-Medical Aesthetics', file: 'KMedical_', dir: 'data/kmed/', secs: ['trade','krx','dart','search','kosis'], ko: ['oc','oi'],
     hs: [{g: 'Injectables & devices', items: [['3002491000','Botulinum toxin'],['901890','Medical & aesthetic devices']]}],
     recent: true, // an update asks only for last year and this year (see custPlan)
@@ -797,24 +809,12 @@ const IND = [
       {k: 'Hugel', note: 'Hugel makes its toxin and fillers in Chuncheon.', items: [{k: 'Botulinum toxin', hs: '300249', old: '300290', sido: '51', place: '강원특별자치도 춘천시', en: 'Chuncheon, Gangwon', ko: '강원 춘천시'}, {k: 'Dermal fillers & cosmetics', hs: '330499', sido: '51', place: '강원특별자치도 춘천시', en: 'Chuncheon, Gangwon', ko: '강원 춘천시'}]},
       {k: 'L&C Bio', note: 'L&C Bio processes human tissue in Seongnam.', items: [{k: 'Human tissue grafts', hs: '300190', sido: '41', place: '경기도 성남시', en: 'Seongnam, Gyeonggi', ko: '경기 성남시'}]}],
     gt: [['Brands','rejuran'],['Treatments','dermal filler']], mom: ['Brands'], momName: 'brand',
-    sx: [], sxPanel: '', sxHint: ''},
-  {id: 'telco', hash: 'telco', name: 'Telco', file: 'Telco_', dir: 'data/telco/', secs: ['kosis','krx','dart','search'], ko: ['ts','tt','tf','ti'],
-    hs: [], cnTop: [], cnTopName: '', sel: {hs: [], cn: []}, view: {tab: 'ts', gtP: 'Carriers', gtG: 'Korea', oP: 'All'},
-    cos: [{k: 'SKT', code: '017670', mkt: 'KOSPI'}, {k: 'KT', code: '030200', mkt: 'KOSPI'}, {k: 'LG U+', code: '032640', mkt: 'KOSPI'}],
-    gt: [['Carriers','sk telecom']], mom: ['Carriers'], momName: 'carrier',
-    sx: [], sxPanel: '', sxHint: ''},
-  // Coupang is listed in New York: its results come from the SEC (US$), and it has no Stocks page
-  {id: 'net', hash: 'internet', name: 'Internet', file: 'Internet_', dir: 'data/net/', secs: ['kosis','krx','dart','search'], ko: ['no','nr','nx','np','na'],
-    hs: [], cnTop: [], cnTopName: '', sel: {hs: [], cn: []}, view: {tab: 'no', gtP: 'Platforms', gtG: 'Korea'},
-    cos: [{k: 'Naver', code: '035420', mkt: 'KOSPI'}, {k: 'Kakao', code: '035720', mkt: 'KOSPI'}],
-    gt: [['Platforms','naver'],['Online shopping','gmarket'],['Online shopping','lotte on'],['AI services','chatgpt'],['AI services','claude'],['AI services','naver ai']], mom: ['Platforms','Online shopping','AI services'], momName: 'service',
-    gtOff: [], gtBase: ['Coupang','ChatGPT'],
     sx: [], sxPanel: '', sxHint: ''}];
 const CN_REST = [['AU','Australia'],['BR','Brazil'],['DE','Germany'],['IN','India'],['ID','Indonesia'],['IT','Italy'],['KZ','Kazakhstan'],['KG','Kyrgyzstan'],['MY','Malaysia'],['MX','Mexico'],['MN','Mongolia'],['NL','Netherlands'],['PH','Philippines'],['SA','Saudi Arabia'],['SG','Singapore'],['ES','Spain'],['TH','Thailand'],['TR','Türkiye']];
-let ind = IND[0], HS_CAT, CN_TOP, CN_OTHER, CN_ALL, KX_COS, GT_PANELS, SX_K;
+let ind = IND.find(x => x.id === 'beauty'), HS_CAT, CN_TOP, CN_OTHER, CN_ALL, KX_COS, GT_PANELS, SX_K;
 const K = k => ind.id === 'beauty' ? k : `${k}_${ind.id}`; // localStorage key of this industry (K-Beauty keeps the original names)
 function indSet(id){
-  ind = IND.find(x => x.id === id) || IND[0];
+  ind = IND.find(x => x.id === id) || IND.find(x => x.id === 'beauty');
   HS_CAT = ind.hs; CN_TOP = ind.cnTop; KX_COS = ind.cos; GT_PANELS = ind.gt; SX_K = ind.sx;
   const top = new Set(CN_TOP.map(x => x[0])), all = new Map([...CN_REST, ...IND.flatMap(x => x.cnTop)].map(x => [x[0], [x[0], x[1]]]));
   CN_OTHER = [...all.values()].filter(x => !top.has(x[0])).sort((a, b) => a[1] < b[1] ? -1 : 1);
@@ -856,7 +856,7 @@ function stLoad(){
   cache = store.json(K('ch2_cache'), null);
   if (!cache || !cache.s) cache = {from: '', to: '', months: [], s: {}, names: {}, at: 0};
 }
-const hashInd = () => IND.find(x => '#' + x.hash === location.hash || (x.old && '#' + x.old === location.hash)); // #kgame was the first address of Games
+const hashInd = () => IND.find(x => '#' + x.hash === location.hash || (x.old && '#' + x.old === location.hash)); // #kgame was the first address of Game
 indSet((hashInd() || {}).id || store.get('ch_ind')); stLoad();
 const saveSel = () => { store.set(K('ch2_sel'), JSON.stringify(sel)); store.set(K('ch2_custom'), JSON.stringify(custom)); };
 const saveView = () => { const {more, ...v} = st; store.set(K('ch2_view'), JSON.stringify(v)); };
@@ -3860,7 +3860,7 @@ function indGo(id){ // switch industry; false while a download into the current 
   hsSugg.hidden = cnSugg.hidden = true; showAlert(null); qOpen(false); indEnter();
   return true;
 }
-// Home and the industries each have an address (#home, #kbeauty, #kpop, #games, #kmedical, #telco, #internet)
+// Home and the industries each have an address (#home, #games, #internet, #kpop, #telco, #kbeauty, #kmedical)
 function navGo(v){ // false when the switch has to wait for a running update
   if (v === 'home'){ if (!home){ saveView(); home = true; render(); homeScan(); } return true; }
   const was = home; home = false;
