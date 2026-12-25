@@ -1,6 +1,6 @@
 """Download Coupang's quarterly results from the SEC (EDGAR, free, no key) and write data/net/sec.json, in the form of data/net/dart.json but in US$ mn.
 
-Run by .github/workflows/sec.yml. The SEC asks every automated client to name a contact address with each request; it is read from
+Run by .github/workflows/dart.yml. The SEC asks every automated client to name a contact address with each request; it is read from
 the environment variable SEC_CONTACT (repository secret) and must never be printed or saved. Standard library only.
   companyfacts      every figure of the statements by standard account (no segments)
   filing documents  revenue and adjusted EBITDA by segment, from the XBRL file of each 10-Q and 10-K
@@ -21,7 +21,7 @@ FLOW = {  # key: us-gaap accounts, the first that has the period
     'c_cfo': ['NetCashProvidedByUsedInOperatingActivities'], 'c_cfi': ['NetCashProvidedByUsedInInvestingActivities'], 'c_cff': ['NetCashProvidedByUsedInFinancingActivities'], 'c_capex': ['PaymentsToAcquirePropertyPlantAndEquipment']}
 STOCK = {'b_assets': ['Assets'], 'b_liab': ['Liabilities'], 'b_eq': ['StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest', 'StockholdersEquity'], 'b_eqown': ['StockholdersEquity'], 'b_cash': ['CashAndCashEquivalentsAtCarryingValue'],
     'b_inv': ['InventoryNet'], 'b_ca': ['AssetsCurrent'], 'b_cl': ['LiabilitiesCurrent'], 'b_ppe': ['PropertyPlantAndEquipmentNet'], 'b_recv': ['AccountsReceivableNetCurrent'], 'b_pay': ['AccountsPayableCurrent'],
-    'b_stdebt': ['ShortTermBorrowings'], 'b_ltdebt': ['LongTermDebtNoncurrent'], 'b_intang': ['Goodwill']}
+    'b_intang': ['Goodwill']}  # no borrowings: the accounts for them changed over time, so a total would be wrong
 
 
 def get(url):
@@ -91,7 +91,6 @@ def main():
         try: got = segments(f"https://www.sec.gov/Archives/edgar/data/{int(CIK)}/{sub['accessionNumber'][i].replace('-', '')}/{doc.rsplit('.', 1)[0]}_htm.xml")
         except Exception as e: print('  segments of', sub['reportDate'][i], 'not read:', type(e).__name__); continue
         for k, v in got.items(): seg.setdefault(k, {}).update(v)
-    print('segment accounts:', {k: len(v) for k, v in sorted(seg.items())})
     for (m, acc), spans in seg.items():
         kind = 'seg:' if acc in FLOW['rev'] else 'eb:' if acc.startswith('AdjustedEarnings') else None
         if kind is None: continue
@@ -100,12 +99,12 @@ def main():
         if 'rev' in d and 'cogs' in d:
             d['gp'] = d['rev'] - d['cogs']
             if 'op' in d: d['sga'] = d['gp'] - d['op']  # "operating, general and administrative": all costs other than cost of sales
+        if 'b_eqown' not in d and 'b_eq' in d and d.get('np') == d.get('np_all'): d['b_eqown'] = d['b_eq']  # no minority shareholders in recent filings
         if 'c_capex' in d: d['c_capex'] = -d['c_capex']  # outflows are negative, as in dart.json
     P = {p: {k: round(v / 1e6, 1) for k, v in d.items()} for p, d in sorted(P.items()) if 'rev' in d}
     names = sorted({k for d in P.values() for k in d if ':' in k}, reverse=True)
     out = {'updated': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), 'unit': 'US$ mn', 'companies': [{'name': 'Coupang', 'cik': CIK, 'stock_code': 'CPNG', 'basis': 'consolidated',
         'segments': [{'key': n, 'label': re.sub(r'(?<=[a-z])(?=[A-Z])', ' ', n.split(':')[1]), 'group': n.split(':')[0]} for n in names], 'periods': P}]}
-    print('stock accounts found:', [k for k in STOCK if any(k in d for d in P.values())], [n for n in facts if 'Debt' in n or 'Borrow' in n][:40])
     if len(P) < 8: sys.exit('Too few periods; keeping the old file')
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, 'w', encoding='utf-8') as f: json.dump(out, f, ensure_ascii=False, separators=(',', ':'))

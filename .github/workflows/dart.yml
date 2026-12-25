@@ -33,6 +33,11 @@ jobs:
           DART_API_KEY: ${{ secrets.DART_API_KEY }}
           INDUSTRY: ${{ inputs.industry }}
         run: python scripts/fetch_dart.py
+      - name: Internet, also Coupang's results from the SEC
+        if: inputs.industry == 'net'
+        env:
+          SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
+        run: python scripts/fetch_sec.py || echo "::warning::The SEC could not be read; the saved data stays as it is"
       - name: Save data/dart.json
         env:
           INDUSTRY: ${{ inputs.industry }}
@@ -41,6 +46,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           D=data; case "$INDUSTRY" in kpop|kgame|kmed|telco|net) D=data/$INDUSTRY;; esac
           git add $D/dart.json $D/dart_full.json $D/dart_docs.json.gz
+          if [ -f $D/sec.json ]; then git add $D/sec.json; fi
           if [ -f $D/dart_rows.json.gz ]; then git add $D/dart_rows.json.gz; fi
           if git diff --cached --quiet; then echo "No change"; exit 0; fi
           git commit -m "Update DART earnings data"

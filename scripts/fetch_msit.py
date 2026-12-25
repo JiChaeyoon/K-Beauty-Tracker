@@ -1,7 +1,7 @@
 """Download the monthly wired and wireless subscriber / mobile data traffic statistics of the Ministry of Science and ICT (msit.go.kr)
 and write data/telco/msit.json. The ministry publishes a month about the 20th of the next-but-one month, some weeks before KOSIS has it.
 
-Run by .github/workflows/msit.yml. No key. Standard library only (an xlsx file is a zip of XML files).
+Run by .github/workflows/kosis.yml. No key. Standard library only (an xlsx file is a zip of XML files).
 The file is found on the ministry's board: the newest post about these statistics that has the expected Excel file.
 The result has the same form and codes as the KOSIS tables of the same statistics (data/telco/kosis.json), so the page puts the
 months of both together: the ministry's file has the last two years or so, KOSIS the earlier months.

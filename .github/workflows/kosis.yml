@@ -33,6 +33,9 @@ jobs:
           KOSIS_API_KEY: ${{ secrets.KOSIS_API_KEY }}
           INDUSTRY: ${{ inputs.industry }}
         run: python scripts/fetch_kosis.py
+      - name: Telco, also the subscriber file of the Ministry of Science and ICT (weeks ahead of KOSIS)
+        if: inputs.industry == 'telco'
+        run: python scripts/fetch_msit.py || echo "::warning::The ministry's file could not be read; the saved one stays as it is"
       - name: Save data/kosis.json
         env:
           INDUSTRY: ${{ inputs.industry }}
@@ -41,6 +44,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           D=data; case "$INDUSTRY" in kpop|kgame|kmed|telco|net) D=data/$INDUSTRY;; esac
           git add $D/kosis.json
+          if [ -f $D/msit.json ]; then git add $D/msit.json; fi
           if git diff --cached --quiet; then echo "No change"; exit 0; fi
           git commit -m "Update KOSIS data"
           for i in 1 2 3 4 5; do   # another update may be saving at the same moment
