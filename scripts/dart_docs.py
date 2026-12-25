@@ -228,11 +228,18 @@ def game_groups(ts, T):
         if len(d) >= 2 and len(d) > len(res.get('prod', ())): res['prod'] = d
     return res
 
+REGION = re.compile(r'^(국내|한국|대한민국|아시아|북미|미주|미국|일본|중국|유럽|동남아|온라인|기타(국가|지역)?)')
 def rev_groups(ts, T):
     """{group: {label tuple: KRW}} for prod (product / business), dx (domestic / export) and ch (channel)."""
     if KGAME: return game_groups(ts, T)
     res = {}
     for leaf in rev_tables(ts, T):
+        where = [REGION.match(l[-1]) for l, _ in leaf]
+        if all(where) and len({m.group(0) for m in where}) >= 3:  # sales by region (HYBE): one line per region, whatever kind of revenue it stands under
+            if 'geo' not in res:
+                d = res['geo'] = collections.OrderedDict()
+                for l, v in leaf: k = (n_key('geo', l[-1], ()),); d[k] = d.get(k, 0) + v
+            continue
         dom = [next((DOM[x] for x in l if x in DOM), None) for l, _ in leaf]
         if sum(d is not None for d in dom) >= 2:
             if any(CHAN.search(x) for l, _ in leaf for x in l):
@@ -419,6 +426,10 @@ def notes(ts, T, OP):
     for t in ts:
         if 's' not in t['k'] or '연결' not in t['s']: continue
         g = t['g']; res = None
+        body = [r for r in g if any(val(x) is not None and re.search(r'\d', x) for x in r)]
+        if len(body) >= 3 and len({nz(r[0]).replace('합계', '') for r in body}) == 1 and all(len(r) > 2 and val(r[1]) is None for r in body):  # the first column says the same on every line (Pearl Abyss: 지역): the label is the last text cell
+            n = min(next((i for i, x in enumerate(r) if val(x) is not None and re.search(r'\d', x)), len(r)) for r in body)  # label columns
+            g = [[('합계' if '합계' in nz(r[0]) else r[n - 1])] + r[n:] if r in body else r[n - 1:] for r in g]
         for u in (1, 1000, 1000000):
             V = [[(val(x) * u if val(x) is not None and re.search(r'\d', x) or val(x) == 0 and x.strip() in '-–—' else None) if val(x) is not None else None for x in r] for r in g]
             cells = [(i, c) for i, r in enumerate(V) for c, v in enumerate(r) if v is not None and v != 0 and near(v, T, u)]
@@ -461,10 +472,10 @@ def notes(ts, T, OP):
 N_KEYS = {'seg': [(r'조정|제거|내부거래|합계$', ['Adjustment']), (r'^화장품', ['Cosmetics', 'Cosmetic']), (r'DailyBeauty|MassCosmetic|데일리뷰티|헤어', ['HairAndBeauty']),
                   (r'^(의약품|제약|전문의약품)', ['MedicalItem']), (r'^(식품|H&B)', ['FoodService']), (r'^패키징', ['Packaging']), (r'^(의류)?패션', ['Fashion']),
                   (r'^육아', ['BabyCare']), (r'^포토', ['PhotoBooth']), (r'^기타', ['Other'])],
-          'geo': [(r'조정|제거|내부거래|합계$', ['Adjustment']), (r'^(한국|국내|대한민국|본사소재지)', ['CountryOfDomicile']), (r'^(국외|해외|외국|수출)', ['ForeignCountries']), (r'^아시아', ['Asia']),
+          'geo': [(r'조정|제거|내부거래|합계$|^중단영업', ['Adjustment']), (r'^(미주|북미|아메리카).*유럽', ['AmericaEurope']), (r'^온라인', ['OnlineSales']), (r'^(한국|국내|대한민국|본사소재지)', ['CountryOfDomicile']), (r'^(국외|해외|외국|수출)', ['ForeignCountries']), (r'^아시아', ['Asia']),
                   (r'^북미', ['NorthAmerica']), (r'^중국', ['CN']), (r'^(미국|미주)', ['US']), (r'^유럽', ['Europe']), (r'^일본', ['JP']), (r'^러시아', ['RU']), (r'^홍콩', ['HK']),
                   (r'^싱가', ['SG']), (r'^대만', ['TW']), (r'^캐나다', ['Canada']), (r'^프랑스', ['France']), (r'^기타', ['AllOtherGeographicalAreas'])]}
-N_EN = {'Adjustment': 'Consolidation adjustment', 'Cosmetics': 'Cosmetics', 'Cosmetic': 'Cosmetic', 'HairAndBeauty': 'Hair & Beauty', 'MedicalItem': 'Medical Item', 'FoodService': 'Food Service',
+N_EN = {'AmericaEurope': 'Americas & Europe', 'NotByRegion': 'Other revenue (not split by region)', 'OnlineSales': 'Online (not split by region)', 'Adjustment': 'Consolidation adjustment', 'Cosmetics': 'Cosmetics', 'Cosmetic': 'Cosmetic', 'HairAndBeauty': 'Hair & Beauty', 'MedicalItem': 'Medical Item', 'FoodService': 'Food Service',
         'Packaging': 'Packaging', 'Fashion': 'Fashion', 'BabyCare': 'Baby care', 'PhotoBooth': 'Photo booths', 'Other': 'Other', 'CountryOfDomicile': 'Korea', 'ForeignCountries': 'Foreign Countries',
         'Asia': 'Asia', 'NorthAmerica': 'North America', 'CN': 'China', 'US': 'US', 'Europe': 'Europe', 'JP': 'Japan', 'RU': 'Russia', 'HK': 'Hong Kong', 'SG': 'Singapore', 'TW': 'Taiwan',
         'Canada': 'Canada', 'France': 'France', 'AllOtherGeographicalAreas': 'Other'}
@@ -493,6 +504,13 @@ def note_groups(ts, T, OP, have):
             k = n_key(kind, l, have); nd[k] = nd.get(k, 0) + v
             if op: no[k] = no.get(k, 0) + op[l]
         if kind not in res or (len(nd), bool(no)) > (len(res[kind][0]), bool(res[kind][1])): res[kind] = (nd, no)
+    rest = res.get('seg', ({},))[0].get('AllOther')
+    if KGAME and 'geo' not in res and rest and abs(rest) < 0.05 * abs(T):  # regions given for game revenue only (Pearl Abyss): the other revenue stands on a line of its own
+        for kind, d, _ in notes(ts, T - rest, None):
+            if kind != 'geo' or sum(bool(GEOW.match(l)) for l in d) < 3: continue
+            nd = collections.OrderedDict()
+            for l, v in d.items(): k = n_key('geo', l, have); nd[k] = nd.get(k, 0) + v
+            nd['NotByRegion'] = rest; res['geo'] = (nd, None); break
     return res
 
 def nine_months(ts, rev, opex):
@@ -576,7 +594,7 @@ def add(P, rep, cache, have=()):
             if not ts or 'rev' not in rep[(y, k)]: continue
             v3, vc = rep[(y, k)]['rev']
             G[k] = rev_groups(ts, v3 if k in 'A1' else vc)
-        for grp, _ in GROUPS + ([('geo', 'geo')] if KGAME else []):
+        for grp, _ in GROUPS + [('geo', 'geo')]:
             if KPOP and grp == 'ch': continue  # HYBE's regional table reads like channels but is not
             c = {k: G[k].get(grp) for k in G}
             if KGAME and grp == 'prod' and c.get('1') and c.get('2') and set(c['1']) != set(c['2']) and (y + 1, '1') in rep:  # lines split after the first quarter (NC 2Q17: mobile taken out of other): the first quarter as the next year's report repeats it
@@ -646,7 +664,7 @@ def add(P, rep, cache, have=()):
                 for k in ks: del P[p][k]
             else: ndone.update(base(k) for k in ks)
     if KGAME: entries[:] = [e for e in entries if any(e['key'] in d for d in P.values())]
-    ndone |= {k for d in P.values() for k in d if KGAME and k.startswith('geo:')}
+    ndone |= {k for d in P.values() for k in d if k.startswith('geo:') and not k.endswith(':op')}
     used = {k for d in P.values() for k in d if k.split(':')[0] in ('sga', 'prod', 'dx', 'ch')}
     size = lambda k: -max(abs(d.get(k, 0)) for d in P.values())
     out = []
