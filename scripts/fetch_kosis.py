@@ -140,6 +140,14 @@ TABLES = {
         ('423', 'DT_42301N_056', 'Y', '2014', None), ('423', 'DT_42301N_051', 'Y', '2014', None)]}
 
 
+def some(*a, **objs):
+    try:
+        return data(*a, **objs)
+    except RuntimeError as e:
+        if 'KOSIS error 30' in str(e): return []  # nothing in these years
+        raise
+
+
 def whole(org, tbl, prd, start, words, y):
     """one table: {periods, rows: [{c: [codes], n: [names], i: item, u: unit, v: [one value per period]}]} in the order of KOSIS"""
     meta = call('statisticsData.do', method='getMeta', type='ITM', orgId=org, tblId=tbl)
@@ -155,7 +163,7 @@ def whole(org, tbl, prd, start, words, y):
     spans = [(max(start, f'{a}01'[:len(start)]), f'{min(a + step - 1, y)}' + {'M': '12', 'Q': '04', 'Y': ''}[prd]) for a in range(first, y + 1, step)]
     got, per = {}, set()
     with ThreadPoolExecutor(3) as ex:
-        parts = list(ex.map(lambda s: data(org, tbl, 'ALL', prd, *s, **objs), spans))
+        parts = list(ex.map(lambda s: some(org, tbl, 'ALL', prd, *s, **objs), spans))
     for r in (r for part in parts for r in part):
         c = [r[f'C{i}'] for i in range(1, 9) if r.get(f'C{i}')]
         n = [r[f'C{i}_NM'] for i in range(1, 9) if r.get(f'C{i}')]
@@ -170,11 +178,23 @@ def whole(org, tbl, prd, start, words, y):
 
 
 def tables(y):
-    out = {}
+    """every table of the division; one that fails keeps what the last run saved"""
+    try:
+        old = json.load(open(OUT, encoding='utf-8'))['tables']
+    except (OSError, ValueError, KeyError):
+        old = {}
+    out, bad = {}, []
     for org, tbl, prd, start, words in TABLES[INDUSTRY]:
-        out[tbl] = whole(org, tbl, prd, start, words, y)
-        if not out[tbl]['rows']:
-            sys.exit(f'{tbl} came back empty; keeping the old data file.')
+        try:
+            t = whole(org, tbl, prd, start, words, y)
+        except RuntimeError as e:
+            print(f'::warning::{tbl}: {e}', flush=True); t = None
+        if t and t['rows']: out[tbl] = t
+        else:
+            bad.append(tbl)
+            if tbl in old: out[tbl] = old[tbl]
+    if len(bad) == len(TABLES[INDUSTRY]):
+        sys.exit('KOSIS gave nothing; keeping the old data file.')
     return {'tables': out}
 
 
