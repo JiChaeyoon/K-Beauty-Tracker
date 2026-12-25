@@ -2,9 +2,8 @@ name: Update game data
 run-name: Update game data (${{ inputs.source || 'all' }})
 
 on:
-  schedule:            # App Store ranks and Steam reviews: four times a day (03, 09, 15, 21 in Korea). Steam players every hour: steam-hourly.yml.
-    # (schedule registered again on 2026-12-24: GitHub had not started a single scheduled run)
-    - cron: "17 0,6,12,18 * * *"                    # everything
+  # No schedule here: GitHub starts scheduled runs hours late. steam-hourly.yml (scripts/start_due.py) starts this four times a day
+  # (03:17, 09:17, 15:17, 21:17 in Korea) for the App Store ranks and Steam reviews, and reads the Steam players itself every hour.
   workflow_dispatch:   # Update button on K-Game > Steam / App Store (or "Run workflow" on the Actions tab)
     inputs:
       source:

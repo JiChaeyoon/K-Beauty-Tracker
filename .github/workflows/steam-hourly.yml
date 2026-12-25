@@ -1,9 +1,12 @@
 name: Steam players every hour
 run-name: Steam players every hour
 
-# Steam gives the current number of players only, so it has to be read every hour.
-# GitHub starts scheduled runs late or skips them, so the schedule tries every ten minutes:
-# the first run of an hour saves the reading, and the later ones see it and stop after a few seconds.
+# The clock of the site: a short run, started every half hour by an outside alarm (cron-job.org calls "Run workflow")
+# and, as a backup, every ten minutes by GitHub's own schedule, which starts runs hours late or not at all.
+# 1. Steam gives the current number of players only, so it is read every hour:
+#    the first run of an hour saves the reading, and the later ones see it and skip that step.
+# 2. It starts the other updates when they are due (scripts/start_due.py): Google Search, stock prices, App Store ranks.
+#    Those workflows have no schedule of their own, so nothing runs twice.
 on:
   schedule:
     - cron: "*/10 * * * *"
@@ -11,6 +14,7 @@ on:
 
 permissions:
   contents: write
+  actions: write   # to start the other updates
 
 jobs:
   read:
@@ -42,3 +46,8 @@ jobs:
           done
           echo "::warning::This hour's reading was missed ($(date -u +%H:%M) UTC)"
           exit 0
+      - name: Start the other updates that are due
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/start_due.py || true
