@@ -2010,26 +2010,18 @@ function fullRows(co){
 // companies on the DART pages; Stocks has more (ind.cos) and uses the DART results of all of them for PER / PBR
 const dartShown = () => DART.data && ind.dartCos ? {...DART.data, companies: ind.dartCos.map(k => DART.data.companies.find(c => c.name === k)).filter(Boolean)} : DART.data;
 const isCo = () => DART.data && DART.data.companies.find(c => c.name === st.isC);
-// Detail rows as shown (asked by the user: keep revenue and SG&A detail, but simpler). The file keeps every line; the page shows, for the last five years,
-// every revenue line the company reports, and SG&A in the same six lines for every company (its Other is the sum of the remaining lines that were read).
-const DV_GROUPS = ['seg', 'prod', 'dx', 'ch', 'geo'], DV_YEARS = 5;
-const DV_SGA = [['labor', 'Labor', ['pay', 'ben', 'sbc'], 'pay'], ['mkt', 'Marketing', ['adv', 'smp'], 'adv'], ['comm', 'Commissions', ['fee', 'scom'], 'fee'], ['da', 'D&A', ['da'], 'da'], ['rnd', 'R&D', ['rnd'], 'rnd']];
+// Detail rows (revenue breakdowns and SG&A lines): every line as the company files it, for the last five years. Nothing is grouped or worked out here.
+const DV_GROUPS = ['seg', 'prod', 'dx', 'ch', 'geo', 'sga'], DV_YEARS = 5;
 function isView(co){
   const F = st.isF === 'A' ? 'A' : 'Q'; co.view = co.view || {};
   if (co.view[F]) return co.view[F];
   const P = co.periods, per = {}, segs = [], all = Object.keys(P).sort(), mine0 = all.filter(p => F === 'A' ? p.endsWith('FY') : /Q\d$/.test(p));
   const win = mine0.slice(F === 'A' ? -DV_YEARS : -4 * DV_YEARS), put = (p, k, v) => { (per[p] = per[p] || {})[k] = Math.round(v * 100) / 100; };
-  DV_GROUPS.forEach(g => { // revenue breakdowns: every line the company reports in these five years, as it reports them
+  DV_GROUPS.forEach(g => { // every line the company reports in these five years, as it reports them
     const mine = co.segments.filter(x => x.group === g && win.some(p => x.key in P[p] || x.key + ':op' in P[p]));
     mine.forEach(x => { segs.push(x); win.forEach(p => [x.key, x.key + ':op'].forEach(k => { if (P[p][k] !== undefined) put(p, k, P[p][k]); })); });
   });
-  const sq = win.filter(p => Object.keys(P[p]).some(k => k.startsWith('sga:')));
-  const six = DV_SGA.filter(([, , , need]) => sq.filter(p => P[p]['sga:' + need] !== undefined).length * 2 >= sq.length); // a line most reports do not list stays inside Other
-  sq.forEach(p => { const d = P[p], used = new Set();
-    six.forEach(([k, , parts, need]) => { if (d['sga:' + need] === undefined) return; parts.forEach(x => used.add('sga:' + x)); put(p, 'sga:~' + k, parts.reduce((a, x) => a + (d['sga:' + x] || 0), 0)); });
-    put(p, 'sga:~other', Object.keys(d).filter(k => k.startsWith('sga:') && !used.has(k)).reduce((a, k) => a + d[k], 0)); });
-  if (sq.length) [...six, ['other', 'Other']].forEach(([k, n]) => segs.push({key: 'sga:~' + k, label: n, group: 'sga'}));
-  co.segments.filter(x => !DV_GROUPS.includes(x.group) && x.group !== 'sga').forEach(x => { segs.push(x); Object.keys(P).forEach(p => [x.key, x.key + ':op'].forEach(k => { if (P[p][k] !== undefined) put(p, k, P[p][k]); })); });
+  co.segments.filter(x => !DV_GROUPS.includes(x.group)).forEach(x => { segs.push(x); Object.keys(P).forEach(p => [x.key, x.key + ':op'].forEach(k => { if (P[p][k] !== undefined) put(p, k, P[p][k]); })); });
   return co.view[F] = {segs, per};
 }
 const isDetail = k => /^[a-z]+:/.test(k) && !k.startsWith('f:');

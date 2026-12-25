@@ -403,7 +403,6 @@ def non_operating(inc, e):
                                 e.pop('oth', None); found = {'fin_inc': w, 'fin_cost': cost(x), 'oth_inc': y, 'oth_exp': cost(z), 'assoc': eqv}
                                 for k, v in found.items():
                                     if v is not None and v is not none[0]: e[k] = v
-                                    elif k == 'assoc' and not any(num(r['thstrm_amount']) for r in eq): e[k] = zero  # no such line: nothing to report
                                 return
 
 def owners(inc, e, F):
@@ -592,23 +591,6 @@ def add_segments(P, facts):
     order = sorted(used, key=lambda k: (['seg', 'geo', 'prod'].index(k.split(':')[0]), -max(abs(d.get(k, 0)) for d in P.values()), k))
     return [{'key': k, 'label': labels[k], 'group': k.split(':')[0]} for k in order]
 
-NONE = {'b_stdebt': 'cl', 'b_ltdebt': 'ncl', 'b_inv': 'ca', 'b_stfin': 'ca', 'b_invprop': 'nca'}
-def none_such(d, lines):
-    """A balance sheet without a line for borrowings, inventories, short-term financial assets or investment property has none: 0 instead of a blank. Only when the lines of that part of the balance sheet add up to its total, so that a line missing from the data is not taken for nothing (LG U+ 2Q-3Q18 came without its long-term borrowings)."""
-    if 'b_assets' not in d or not lines: return []
-    new = []
-    whole = {}
-    for blk in set(NONE.values()):
-        ls = [l for l in lines if l[5] == blk]
-        head = [l for l in ls if l[1] in BS_BLOCK or re.sub(r'\s', '', l[2]) in BS_BLOCK]
-        v = [l[3] for l in ls if l not in head]
-        rest = sum(x for i, x in enumerate(v) if not any(x and abs(sum(v[i + 1:i + 1 + n]) - x) <= 1e-6 * abs(x) for n in range(1, 7)))  # without the lines that are the sum of the lines below them
-        whole[blk] = bool(head) and abs(rest - head[0][3]) <= 0.002 * abs(head[0][3])
-    for k, blk in NONE.items():
-        if k not in d and whole[blk]: d[k] = 0; new.append(k)
-    if 'b_nci' not in d and 'b_eq' in d and (d.get('b_eqown', d['b_eq']) == d['b_eq']) and not any(re.search('비지배|소수주주', l[2]) and l[3] for l in lines): d['b_nci'] = 0
-    return new
-
 def da_fill(P, rep, years):
     """Depreciation & amortisation for every period: the report notes where they give a full figure (they are more
     complete than the cash flow face for some companies), else the cash flow face, else asset roll-forwards. A quarter
@@ -680,12 +662,6 @@ def build(name, code, stock):
     for p, d in P.items():
         for m in ('c_div', 'c_intang'):
             if 'Q' in p and d.get(m, 0) > 0: del d[m]; MOVED.add((name, p, m))  # an outflow cannot be positive: the company moved amounts between lines during the year
-        if 'c_cfo' in d and not any(re.search('배당', r[2]) and r[3] for r in rep.get((int(p[:4]), 'A' if p[-1] in 'Y4' else p[-1]), {}).get('raw', {}).get('cf', []) if '수취' not in r[2] and '수입' not in r[2] and '수익' not in r[2]): d.setdefault('c_div', 0)  # no dividend line = none paid
-    zero = [(p, k) for p, d in P.items() for k in none_such(d, rep.get((int(p[:4]), 'A' if p[-1] in 'Y4' else p[-1]), {}).get('raw', {}).get('bs', []))]
-    qs = sorted(p for p in P if 'Q' in p)
-    for p, k in zero:  # a large amount in the reports before and after: the line was folded into another one in this report, not gone (LG U+ 2Q-3Q18)
-        near = [next((P[x][k] for x in order if P[x].get(k)), 0) for order in (qs[:qs.index(p)][::-1], qs[qs.index(p) + 1:])] if p in qs else [0]
-        if min(near) > 0.05 * P[p].get('b_liab', 0): del P[p][k]
     da_fill(P, rep, years)
     per = {p: {k: round(v / 1e9, 2) for k, v in d.items()} for p, d in sorted(P.items())}
     again = restated(name, code) if any(n == name for n, _ in RESTATED) else {}
@@ -714,9 +690,7 @@ def build(name, code, stock):
         for d in first.values():
             for k in [k for k in d if ':' in k and k.split(':')[1] in NAMES]: g, n = k.split(':')[:2]; d[f'{g}:{NAMES[n]}'] = d.pop(k)
     if name == 'KT': kt_cloud(rep, per)
-    mend_parts(per)
-    for d in per.values():
-        if 'tax' not in d and None not in (d.get('pbt'), d.get('np_all')) and d['pbt'] == d['np_all']: d['tax'] = 0  # no tax line and pre-tax profit = net profit (Devsisters)
+    mend_parts(per, ('seg:',) if name == 'Kakao' else ())  # Kakao files each segment's sales before internal sales, and no line for the internal sales: shown as filed, so they add up to more than revenue
     found = self_check(name, per, rep)
     blank = blanks(name, per)
     more = {'calc': {p: RESTATED[(name, p)][1] for p in again}, 'newbasis': NEW_BASIS[name]} if name in NEW_BASIS else {}  # calc: quarters worked out from restated figures
@@ -805,10 +779,10 @@ def blanks(name, P):
         return ', '.join(lab(q[a]) if a == b else f'{lab(q[a])}–{lab(q[b])}' for a, b in r)
     return [[row, c, w, runs(ps), len(ps)] for (row, c, w), ps in sorted(out.items(), key=lambda t: (t[0][1], t[0][0]))]
 
-def mend_parts(P):
+def mend_parts(P, skip=()):
     """Breakdowns of revenue (KRW bn). A part that changed its name during the year can hold the year to date instead of the quarter: taking off the earlier quarters must bring the sum back to revenue.
     A missing fourth quarter = year - three quarters, when the parts are the same all year and add up to revenue. A breakdown that still does not add up is left out."""
-    for g in ('seg:', 'geo:', 'prod:', 'dx:', 'ch:'):
+    for g in [g for g in ('seg:', 'geo:', 'prod:', 'dx:', 'ch:') if g not in skip]:
         get = lambda p: {k: v for k, v in P.get(p, {}).items() if k.startswith(g) and not k.endswith(':op') and k[4:] not in NAVER_NEW.values()}
         for p in sorted(P):
             d, rev = get(p), P[p].get('rev')
@@ -881,13 +855,6 @@ def restated_parts(name, rep, P, again, first):
                 now = {k: v * 1e9 for k, v in P[f'{y}FY'].items() if k.startswith(g)} if q == '4' else {k: v for k, v in cum[q].items() if k.startswith(g)}
                 old = {k: v for k, v in cum[prev].items() if k.startswith(g)}
                 if now and (old or q == '1'): P[p].update({k: round((now.get(k, 0) - old.get(k, 0)) / 1e9, 2) for k in {**now, **old}})
-        if name == 'Kakao' and all(f'{y}Q{q}' in first for q in '1234'):  # the correction is in Kakao Mobility: Platform revenue in Korea takes the difference, the other parts stay as reported
-            for g, home in (('prod:', 'Platform'), ('geo:', 'CountryOfDomicile')):
-                old = [{NAMES.get(k.split(':')[1], k.split(':')[1]): v for k, v in first[f'{y}Q{q}'].items() if k.startswith(g)} for q in '123']; fy = {k[len(g):]: v for k, v in P[f'{y}FY'].items() if k.startswith(g)}
-                if not fy or any(set(o) != set(fy) for o in old): continue
-                old.append({k: v - sum(o[k] for o in old) for k, v in fy.items()})
-                for q, o in zip('1234', old):
-                    d = P[f'{y}Q{q}']; o[home] = d['rev'] - sum(v for k, v in o.items() if k != home); d.update({g + k: round(v, 2) for k, v in o.items()})
 
 def net_parts(name, rep, facts, P, segs):
     """Internet: revenue by segment and by region, worked out again from the year-to-date figures of each year's own reports. The next year's report repeats them on
@@ -928,7 +895,6 @@ def net_parts(name, rep, facts, P, segs):
                 a, b = Y.get((y, k), {}).get(g), Y.get((y, prev), {}).get(g) if prev else {}
                 if not a or b is None or p not in P or 'rev' not in P[p] or (prev and set(a) != set(b)): continue
                 d = {m: round(v - b.get(m, 0), 2) for m, v in a.items()}
-                if name == 'Kakao' and g == 'seg': d['Adjustment'] = round(P[p]['rev'] - sum(d.values()), 2)
                 if g != 'new':
                     for m in [m for m in P[p] if m.startswith(grp + ':')]: del P[p][m]
                 P[p].update({f'{grp}:{m}': v for m, v in d.items()})

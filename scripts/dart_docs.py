@@ -444,7 +444,7 @@ def notes(ts, T, OP):
                 head = lambda cc: [nz(g[h][cc]) for h in range(i) if cc < len(g[h]) and val(g[h][cc]) is None and nz(g[h][cc])]
                 rowlab = nz(g[i][0])
                 if REVW.match(rowlab) or '매출' in rowlab or '수익' in rowlab:
-                    head0 = head; span = lambda cc: head0(cc)[-1] if head0(cc) and head0(cc)[-1] in ('3개월', '누적') else None  # each region has a three-month and a year-to-date column (NC)
+                    head0 = head; span = lambda cc: head0(cc)[-1] if head0(cc) and head0(cc)[-1] in ('3개월', '누적') else None  # each part has a three-month and a year-to-date column (KT)
                     if span(c): head = lambda cc: head0(cc)[:-1] if span(cc) == span(c) else []
                     for lo in range(c - 1, 0, -1):
                         cols = [cc for cc in range(lo, c) if V[i][cc] is not None and head(cc) and not TOTW.match(head(cc)[-1])]
@@ -473,6 +473,7 @@ def notes(ts, T, OP):
         if op is not None and (not OP or abs(sum(op.values()) - OP) > max(abs(OP) * 0.01, 2e6)): op = None
         real = [k for k in d if not ADJW.search(k)]
         kind = 'geo' if '지역' in t['c'] or sum(bool(GEOW.match(k)) for k in real) >= max(2, len(real) - 1) else 'seg'
+        if kind == 'geo' and any(re.search('^(상품|제품)', k) for k in d): continue  # goods / products, not regions
         if only and (kind != 'geo' or sum(bool(GEOW.match(k)) for k in real) < len(real)): continue
         out.append((kind, d, op))
     return out
@@ -495,6 +496,23 @@ if KPOP:
 if KGAME:
     N_KEYS['seg'] = [(r'조정|제거|내부거래|합계$', ['Adjustment']), (r'온라인|PC', ['Online']), (r'모바일', ['Mobile']), (r'콘솔', ['Console']), (r'^게임', ['Game']), (r'^기타', ['AllOther'])]
     N_EN.update({'Online': 'PC / online', 'Mobile': 'Mobile', 'Console': 'Console', 'Game': 'Games', 'AllOther': 'Other', 'Americas': 'Americas', 'AmericaEurope': 'Americas & Europe'})
+def by_span(ts, v3, vc, have):
+    """Revenue by region where each region has a three-month and a year-to-date column (NC, Hugel): ({key: KRW} of the quarter, {key: KRW} year to date) or None. Each has to add up to the revenue of the report."""
+    for t in ts:
+        g = t['g']; h = next((i for i, r in enumerate(g) if '3개월' in r and '누적' in r), None)
+        if 'r' not in t['k'] or not h: continue
+        for r in g[h + 1:]:
+            for u in (1, 1000, 1000000):
+                out = []
+                for span, T in (('3개월', v3), ('누적', vc)):
+                    d = collections.OrderedDict()
+                    for cc, x in enumerate(r):
+                        if cc and cc < len(g[h]) and g[h][cc] == span and val(x) is not None and '합계' not in g[h - 1][cc]: k = n_key('geo', n_lab(g[h - 1][cc]), have); d[k] = d.get(k, 0) + val(x) * u
+                    if len(d) < 2 or T is None or not near(sum(d.values()), T, 2 * u): break
+                    out.append(d)
+                if len(out) == 2: return out
+    return None
+
 def n_key(grp, label, have):
     for g in (grp, 'geo'):  # a company whose segments are its regional units gets the region keys
         for rx, ks in N_KEYS[g]:
@@ -527,7 +545,6 @@ def nine_months(ts, rev, opex):
     out = {f'geo:{k}': v for k, v in note_groups(ts, rev, None, ()).get('geo', ({},))[0].items()}
     m = sga_match(ts, opex) or {}
     for l, v in m.items(): out[f'sga:{s_cat(l)}'] = out.get(f'sga:{s_cat(l)}', 0) + v
-    if m: out['sga:other'] = out.get('sga:other', 0) + opex - sum(m.values())
     return out
 
 LESS = re.compile(r'조정|제거|내부|Adjustment|Eliminat')  # lines that are deductions by nature
@@ -536,22 +553,10 @@ def falls(d, share=0.01):
     size = abs(sum(d.values())) or 1
     return [k for k, v in d.items() if v < -share * size and not LESS.search(k if isinstance(k, str) else '/'.join(k))]
 def settle(c):
-    """Year-to-date breakdowns {report: {line: KRW}} of one year, put right where a report contradicts the later ones: a line cannot be larger after six months than after the full year. Two lines given the wrong way round (Cosmax first half 2019, Hugel third quarter 2025) are turned back when that settles it with every other report; else the report is left out."""
+    """Year-to-date breakdowns {report: {line: KRW}} of one year without the reports that contradict the annual one: a line cannot be larger after six months than after the full year (Cosmax first half 2019 and Hugel third quarter 2025 give two lines the wrong way round). Nothing is corrected: those quarters stay blank."""
     c = {k: d for k, d in c.items() if d}
-    def off(k, d):
-        ks = '123A'
-        return [o for o in c if o != k and set(c[o]) == set(d) and falls({x: (c[o][x] - d[x]) * (1 if ks.index(o) > ks.index(k) else -1) for x in d}, 0.02)]
-    for k in [k for k in '123' if k in c]:
-        bad = off(k, c[k])
-        if not bad or len(bad) < len([o for o in c if o != k and set(c[o]) == set(c[k])]) and 'A' not in bad: continue
-        ls = [x for x in c[k] if not LESS.search(x if isinstance(x, str) else '/'.join(x))]
-        turned = []
-        for i, a in enumerate(ls):
-            for b in ls[i + 1:]:
-                d = collections.OrderedDict(c[k]); d[a], d[b] = d[b], d[a]
-                if not off(k, d): turned.append(d)
-        if len(turned) == 1: c[k] = turned[0]
-        elif 'A' in bad: del c[k]
+    for k in [k for k in '123' if k in c and 'A' in c and set(c[k]) == set(c['A'])]:
+        if falls({x: c['A'][x] - c[k][x] for x in c[k]}, 0.02): del c[k]
     return c
 
 GROUPS = [('prod', 'prod'), ('dx', 'dx'), ('ch', 'ch')]
@@ -564,39 +569,40 @@ def add(P, rep, cache, have=()):
         if p not in P or not d or total is None or abs(sum(d.values()) - total) > tol * abs(total) + 2e6: return
         for k, v in d.items(): P[p][f'{grp}:{k}'] = v
     diff = lambda a, b: None if a is None or b is None else collections.OrderedDict((k, a.get(k, 0) - b.get(k, 0)) for k in list(a) + [k for k in b if k not in a])
-    def sga_diff(a, b):
-        """This report minus the previous one, unless items were moved between lines in between (a large line gone or turned negative)."""
+    def sga_diff(a, b, fold=True):
+        """This report minus the previous one, unless items were moved between lines in between (a line gone or turned negative). Grouped items: a small move goes to "other"; lines as filed: none is tolerated."""
         d = diff(a, b)
         if not d: return d
         size = abs(sum(d.values())) or 1
-        moved = [k for k, v in d.items() if k not in ('bad', 'sbc', 'other') and (k not in a and abs(v) > 0.002 * size or v < -0.01 * size)]
+        moved = [k for k, v in d.items() if k not in ('bad', 'sbc', 'other') and not re.search('대손|주식보상|주식기준보상|환입', k) and (k not in a and abs(v) > 0.002 * size or v < -0.01 * size)]
+        if not fold: return None if moved or set(a) != set(b) and sum(abs(v) for k, v in d.items() if k not in a or k not in b) > 0.002 * size else d
         if sum(abs(d[k]) for k in moved) > 0.05 * size: return None
         for k in moved: d['other'] = d.get('other', 0) + d.pop(k)  # a small one goes to "other"
         return d
     for y in years:
         T = {k: cache.get(rep[(y, k)]['rcept_no']) for k in '123A' if (y, k) in rep}
-        # SG&A detail
-        q, cum = {}, {}
-        for k, ts in T.items():
-            if not ts or 'sga' not in rep[(y, k)]: continue
-            v3, vc = rep[(y, k)]['sga']
-            def cats(target):
-                m = sga_match(ts, target)
-                if m is None: return None
-                d = collections.OrderedDict()
-                for l, v in m.items(): d[s_cat(l)] = d.get(s_cat(l), 0) + v
-                d['other'] = d.get('other', 0) + target - sum(d.values())  # rounding of the note vs the statement
-                return d
-            if k == 'A': cum['A'] = cats(v3)
-            else:
-                q[k] = cats(v3); cum[k] = q[k] if k == '1' else cats(vc)
-        for k, prev in (('2', '1'), ('3', '2')):
-            if q.get(k) is None: q[k] = sga_diff(cum.get(k), cum.get(prev))
-            if cum.get(k) is None and q.get(k) and cum.get(prev):
-                cum[k] = collections.OrderedDict((c, q[k].get(c, 0) + cum[prev].get(c, 0)) for c in list(cum[prev]) + [c for c in q[k] if c not in cum[prev]])
-        q['4'] = sga_diff(cum.get('A'), cum.get('3'))
-        for k in '1234': put(f'{y}Q{k}', 'sga', q.get(k), P.get(f'{y}Q{k}', {}).get('sga'), 0.001)
-        put(f'{y}FY', 'sga', cum.get('A'), P.get(f'{y}FY', {}).get('sga'), 0.001)
+        # SG&A detail: the lines as the company files them (sgaf, shown) and grouped into common items (sga, used for the ratios)
+        for kind in ('sgaf', 'sga'):
+            q, cum = {}, {}
+            for k, ts in T.items():
+                if not ts or 'sga' not in rep[(y, k)]: continue
+                v3, vc = rep[(y, k)]['sga']
+                def cats(target):
+                    m = sga_match(ts, target)
+                    if m is None: return None
+                    d = collections.OrderedDict()
+                    for l, v in m.items(): c = s_cat(l) if kind == 'sga' else s_lab(l); d[c] = d.get(c, 0) + v
+                    return d
+                if k == 'A': cum['A'] = cats(v3)
+                else:
+                    q[k] = cats(v3); cum[k] = q[k] if k == '1' else cats(vc)
+            for k, prev in (('2', '1'), ('3', '2')):
+                if q.get(k) is None: q[k] = sga_diff(cum.get(k), cum.get(prev), kind == 'sga')
+                if cum.get(k) is None and q.get(k) and cum.get(prev):
+                    cum[k] = collections.OrderedDict((c, q[k].get(c, 0) + cum[prev].get(c, 0)) for c in list(cum[prev]) + [c for c in q[k] if c not in cum[prev]])
+            q['4'] = sga_diff(cum.get('A'), cum.get('3'), kind == 'sga')
+            for k in '1234': put(f'{y}Q{k}', kind, q.get(k), P.get(f'{y}Q{k}', {}).get('sga'), 0.002)
+            put(f'{y}FY', kind, cum.get('A'), P.get(f'{y}FY', {}).get('sga'), 0.002)
         # revenue breakdowns: the business section gives the year to date, so a quarter = this report minus the previous one
         G = {}
         for k, ts in T.items():
@@ -620,29 +626,30 @@ def add(P, rep, cache, have=()):
                 d = c.get(k) if prev is None else diff(c.get(k), before)
                 if KGAME and prev and d and not set(before) <= set(c[k]): continue  # the layout changed since the previous report: no comparable quarter
                 if grp == 'geo' and any(x.startswith('geo:') for x in P.get(p, ())): continue  # XBRL has it
-                if KGAME and d and prev and ('Mobile',) in d and ('Mobile',) not in before and ('Other',) in before and d.get(('Other',), 0) < 0: d[('Other',)] += d.pop(('Mobile',))  # NC 2Q17: mobile was part of "other" until the first quarter
+                if d and prev and falls(d, 0.03): continue  # a clearly negative line: the two reports do not split revenue the same way
                 if d:
                     for key in d: labels[f'{grp}:{"/".join(key)}'] = en(key)
                     put(p, grp, {'/'.join(key): v for key, v in d.items()}, P.get(p, {}).get('rev'), 0.015)
         # segments (revenue + operating profit) and regions from the notes, for the periods XBRL does not cover
-        N = {}
+        N, Q = {}, {}  # Q: a quarter the report gives by itself
         for k, ts in T.items():
             if not ts or 'rev' not in rep[(y, k)]: continue
             (v3, vc), (o3, oc) = rep[(y, k)]['rev'], rep[(y, k)].get('op', (None, None))
             N[k] = note_groups(ts, v3 if k in 'A1' else vc, o3 if k in 'A1' else oc, have)
+            if k in '23' and by_span(ts, v3, vc, have): Q[k], cum = by_span(ts, v3, vc, have); N[k]['geo'] = (cum, None)
         for grp in ('seg', 'geo'):
             for k, prev, p in (('1', None, f'{y}Q1'), ('2', '1', f'{y}Q2'), ('3', '2', f'{y}Q3'), ('A', '3', f'{y}Q4'), ('A', None, f'{y}FY')):
                 cur, pv = N.get(k, {}).get(grp), N.get(prev, {}).get(grp) if prev else None
-                if not cur or (prev and not pv) or p not in P or any(x.startswith(grp + ':') for x in P[p]): continue
+                if not cur or (prev and not pv and not (grp == 'geo' and k in Q and p[-1] == k)) or p not in P or any(x.startswith(grp + ':') for x in P[p]): continue
                 if KPOP and prev and set(cur[0]) != set(pv[0]): continue  # segments regrouped since the previous report: no comparable quarter
                 now = cur[0]
-                if grp == 'geo' and prev and 'ForeignCountries' in pv[0] and 'ForeignCountries' not in now and 'CountryOfDomicile' in now:  # abroad in one line until the previous report (Devsisters)
+                if grp == 'geo' and prev and pv and 'ForeignCountries' in pv[0] and 'ForeignCountries' not in now and 'CountryOfDomicile' in now:  # abroad in one line until the previous report (Devsisters)
                     now = collections.OrderedDict([('CountryOfDomicile', now['CountryOfDomicile']), ('ForeignCountries', sum(v for x, v in now.items() if x != 'CountryOfDomicile'))])
-                d = now if not prev else diff(now, pv[0]); rev = P[p].get('rev')
+                d = Q[k] if grp == 'geo' and k in Q and p[-2] == 'Q' and p[-1] == k else now if not prev else diff(now, pv[0]); rev = P[p].get('rev')
                 if rev is None or abs(sum(d.values()) - rev) > 0.015 * abs(rev) + 2e6: continue
                 for key, v in d.items(): P[p][f'{grp}:{key}'] = v
                 nper.append((p, grp))
-                o = cur[1] if not prev else diff(cur[1], pv[1]); op = P[p].get('op')
+                o = cur[1] if not prev else diff(cur[1], pv[1]) if pv else None; op = P[p].get('op')
                 if o and op is not None and abs(sum(o.values()) - op) <= 0.02 * abs(op) + 2e6:
                     for key, v in o.items(): P[p][f'{grp}:{key}:op'] = v
     # a line seen in fewer than 4 periods is a one-off layout: drop that breakdown for those periods so the rows stay comparable
@@ -669,7 +676,7 @@ def add(P, rep, cache, have=()):
         for p, g in nper:
             if g != grp: continue
             ks = [k for k in P[p] if k.startswith(grp + ':')]
-            if any(n[base(k)] < 3 for k in ks):
+            if any(n[base(k)] < 3 and not all(base(k) in P[q] for q in newest) for k in ks):
                 for k in ks: del P[p][k]
             else: ndone.update(base(k) for k in ks)
     if KGAME: entries[:] = [e for e in entries if any(e['key'] in d for d in P.values())]
@@ -680,7 +687,12 @@ def add(P, rep, cache, have=()):
     for grp in ('prod', 'dx', 'ch'):
         ks = sorted((k for k in used if k.startswith(grp + ':')), key=lambda k: (bool(re.search(r'기타$|연결조정', k)), size(k)))
         out += [{'key': k, 'label': labels.get(k, k.split(':', 1)[1]), 'group': grp} for k in ks]
-    out += [{'key': f'sga:{k}', 'label': n, 'group': 'sga'} for k, n, _ in SGA_CATS[2:] + SGA_CATS[:2] + [('other', 'Other SG&A', '')] if f'sga:{k}' in used]
+    lines = collections.Counter(); recent = sorted(p for p in P if 'Q' in p)[-1:]
+    for p in sorted(P):
+        for k in P[p]:
+            if k.startswith('sgaf:'): lines[k] = max(lines[k], abs(P[p][k])) if p not in recent else lines[k]; lines[k] += 0
+    order = [k for p in recent + sorted(P, reverse=True) for k in P[p] if k.startswith('sgaf:')]  # in the order of the newest report, older lines after them
+    out += [{'key': k, 'label': k.split(':', 1)[1], 'group': 'sga'} for k in dict.fromkeys(order)]
     last = lambda k: (k.endswith(':Adjustment'), bool(re.search(r'Other', k)))
     out += [{'key': k, 'label': N_EN.get(k.split(':', 1)[1], k.split(':', 1)[1]), 'group': k.split(':')[0]} for k in sorted(ndone - have, key=lambda k: (k.split(':')[0] != 'seg', last(k)))]
     return out
