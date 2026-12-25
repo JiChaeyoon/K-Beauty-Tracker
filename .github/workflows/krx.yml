@@ -2,9 +2,8 @@ name: Update stock prices
 run-name: Update stock prices (${{ inputs.industry || 'all' }})
 
 on:
-  schedule:            # once a day at 14:40 in Korea: data.go.kr posts a trading day on the next business day after 13:00
-    # (schedule registered again on 2026-12-24: GitHub had not started a single scheduled run)
-    - cron: "40 5 * * *"
+  # No schedule here: GitHub starts scheduled runs hours late. steam-hourly.yml (scripts/start_due.py) starts this once a day
+  # at 14:40 in Korea: data.go.kr posts a trading day on the next business day after 13:00.
   workflow_dispatch:   # "Run workflow" on the Actions tab (the Update button of the Stocks pages downloads in the browser instead)
     inputs:
       industry:

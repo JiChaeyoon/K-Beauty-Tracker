@@ -3401,9 +3401,9 @@ async function hAutoScan(){
         hRows.filter(x => x.sec === 'steam').forEach(x => { HA[x.key] = {s: 'ok', at: d.updated}; });
         HA_GOT[file] = true; return;
       }
-      const r = await fetch(`${GH_API}/actions/workflows/${file}/runs?event=schedule&per_page=30`, {cache: 'no-store', headers: {Accept: 'application/vnd.github+json', ...(ghTok() ? {Authorization: `Bearer ${ghTok()}`} : {})}});
+      const r = await fetch(`${GH_API}/actions/workflows/${file}/runs?per_page=60`, {cache: 'no-store', headers: {Accept: 'application/vnd.github+json', ...(ghTok() ? {Authorization: `Bearer ${ghTok()}`} : {})}});
       if (!r.ok) throw new Error(r.status);
-      const runs = (await r.json()).workflow_runs || [];
+      const runs = ((await r.json()).workflow_runs || []).filter(u => u.event === 'schedule' || /\[bot\]$/.test((u.triggering_actor || u.actor || {}).login || '')); // started by the site's clock (scripts/start_due.py), not by the Update button
       hRows.filter(x => H_WF[x.sec] === file).forEach(x => {
         const run = runs.find(u => file === 'trends.yml' ? runInd(u) === x.I.id : x.sec !== 'appstore' || /\(all\)\s*$/.test(u.display_title || '')); // hourly game runs read Steam players only
         if (run) HA[x.key] = {s: run.status !== 'completed' ? 'run' : run.conclusion === 'success' ? 'ok' : 'fail', at: run.run_started_at, url: run.html_url}; else delete HA[x.key];

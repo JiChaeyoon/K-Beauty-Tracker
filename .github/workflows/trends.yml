@@ -1,13 +1,9 @@
 name: Update Google Trends
-run-name: Update Google Trends (${{ inputs.industry || (github.event.schedule == '0 21 * * *' && 'beauty') || (github.event.schedule == '30 21 * * *' && 'kpop') || (github.event.schedule == '0 22 * * *' && 'kgame') || (github.event.schedule == '30 22 * * *' && 'kmed') || 'beauty' }})
+run-name: Update Google Trends (${{ inputs.industry || 'beauty' }})
 
 on:
-  schedule:            # once a day, one industry at a time half an hour apart (Google refuses many requests in a row): 06:00, 06:30, 07:00 and 07:30 in Korea
-    # (schedule registered again on 2026-12-24: GitHub had not started a single scheduled run)
-    - cron: "0 21 * * *"    # K-Beauty
-    - cron: "30 21 * * *"   # K-Pop
-    - cron: "0 22 * * *"    # K-Game
-    - cron: "30 22 * * *"   # K-Medical Aesthetics
+  # No schedule here: GitHub starts scheduled runs hours late. steam-hourly.yml (scripts/start_due.py) starts this once a day,
+  # one industry at a time half an hour apart (Google refuses many requests in a row): 06:00, 06:30, 07:00 and 07:30 in Korea.
   workflow_dispatch:   # started by the Update button on the site, or "Run workflow" on the Actions tab
     inputs:
       industry:
@@ -20,7 +16,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: trends-${{ inputs.industry || (github.event.schedule == '0 21 * * *' && 'beauty') || (github.event.schedule == '30 21 * * *' && 'kpop') || (github.event.schedule == '0 22 * * *' && 'kgame') || (github.event.schedule == '30 22 * * *' && 'kmed') || 'beauty' }}-${{ github.ref_name }}
+  group: trends-${{ inputs.industry || 'beauty' }}-${{ github.ref_name }}
   cancel-in-progress: false
 
 jobs:
@@ -36,11 +32,11 @@ jobs:
           python-version: "3.12"
       - name: Download Google Trends
         env:
-          INDUSTRY: ${{ inputs.industry || (github.event.schedule == '0 21 * * *' && 'beauty') || (github.event.schedule == '30 21 * * *' && 'kpop') || (github.event.schedule == '0 22 * * *' && 'kgame') || (github.event.schedule == '30 22 * * *' && 'kmed') || 'beauty' }}
+          INDUSTRY: ${{ inputs.industry || 'beauty' }}
         run: python scripts/fetch_trends.py
       - name: Save data/trends.json
         env:
-          INDUSTRY: ${{ inputs.industry || (github.event.schedule == '0 21 * * *' && 'beauty') || (github.event.schedule == '30 21 * * *' && 'kpop') || (github.event.schedule == '0 22 * * *' && 'kgame') || (github.event.schedule == '30 22 * * *' && 'kmed') || 'beauty' }}
+          INDUSTRY: ${{ inputs.industry || 'beauty' }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
