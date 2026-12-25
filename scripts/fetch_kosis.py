@@ -26,6 +26,7 @@ K-Medical Aesthetics tables:
 Telco and Internet tables: see TABLES below; they are kept whole, with the names KOSIS gives.
 """
 import json, os, sys, time, urllib.parse, urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 
 KEY = os.environ.get('KOSIS_API_KEY', '').strip()
@@ -150,9 +151,12 @@ def whole(org, tbl, prd, start, words, y):
             if hit: objs[f'objL{i + 1}'] = ' '.join(hit)
         if all(v == 'ALL' for v in objs.values()):
             raise RuntimeError(f'{tbl}: no item named {words}')
-    end = {'M': f'{y}12', 'Q': f'{y}04', 'Y': str(y)}[prd]
+    first, step = int(start[:4]), 20 if words or prd == 'Y' else 2  # KOSIS answers a long table slowly or not at all, so it is asked for two years at a time
+    spans = [(max(start, f'{a}01'[:len(start)]), f'{min(a + step - 1, y)}' + {'M': '12', 'Q': '04', 'Y': ''}[prd]) for a in range(first, y + 1, step)]
     got, per = {}, set()
-    for r in data(org, tbl, 'ALL', prd, start, end, **objs):
+    with ThreadPoolExecutor(3) as ex:
+        parts = list(ex.map(lambda s: data(org, tbl, 'ALL', prd, *s, **objs), spans))
+    for r in (r for part in parts for r in part):
         c = [r[f'C{i}'] for i in range(1, 9) if r.get(f'C{i}')]
         n = [r[f'C{i}_NM'] for i in range(1, 9) if r.get(f'C{i}')]
         t = qkey(r['PRD_DE']) if prd == 'Q' else r['PRD_DE']
