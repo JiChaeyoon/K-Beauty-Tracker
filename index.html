@@ -2191,6 +2191,7 @@ function raVal(co, p, k){
   return null;
 }
 const raFmt = (v, u, dp = 1) => v === null || !isFinite(v) ? '' : u === 'days' ? Math.round(v).toLocaleString('en-US') : u === 'x' ? v.toFixed(dp) + 'x' : v.toFixed(dp) + '%';
+const dartName = I => I.id === 'net' ? 'DART/SEC' : 'DART'; // Coupang files with the SEC
 const isSrcs = t => document.querySelectorAll('#v-is .src').forEach(e => e.textContent = 'Source: ' + t);
 const raSrc = () => ind.id === 'net' ? 'DART (FSS), SEC (EDGAR)' : 'DART (FSS)';
 function renderRa(){
@@ -3098,9 +3099,9 @@ const TL = {
     note: 'Lines at the end of each month. SK Telecom group broadband = SK Broadband plus SKT (resale).'},
   ti: {t: 'Imports of mid-size and large computers', u: 'US$', how: 'sum', src: 'Ministry of Science and ICT (ICT imports, via KOSIS)', rows: () => one('', [{n: 'Mid-size and large computers', v: tlGet('DT_092_115_2009_S024', ((KO.data.tables.DT_092_115_2009_S024 || {rows: [{c: ['']}]}).rows[0] || {c: ['']}).c.join('/')), b: true}]),
     note: 'Imports of mid-size and large computers (중대형컴퓨터), mostly servers. Used as a sign of data center investment in Korea: it covers every buyer, not only the three carriers, and it is not data center revenue. The carriers\' filings with DART give no data center revenue that can be read automatically.'},
-  no: {t: 'Online shopping transactions', u: 'KRW mn', how: 'sum', first: 5, last: 76, rows: tlOnline, src: KO_SRC, note: 'Online shopping transaction value (온라인쇼핑동향) by product group, split by where the order was placed. PC = internet shopping (인터넷쇼핑), mobile = 모바일쇼핑. Series from 2017. The latest months are preliminary.'},
-  nr: {t: 'Retail sales', u: 'KRW mn', how: 'sum', first: 6, last: 38, rows: tlRetail, src: KO_SRC, note: 'Retail sales value at current prices (소매판매액, 경상금액), by product and by type of store. Non-store retail = online, TV home shopping and similar. The latest months are preliminary.'},
-  nx: {t: 'Online purchases from abroad', u: 'KRW mn', how: 'sum', first: 41, last: 363, src: KO_SRC, note: 'Online direct purchases from abroad by buyers in Korea (온라인 해외직접구매), by region of the seller and product group, quarterly.',
+  no: {t: 'Online shopping transactions', u: 'KRW mn', how: 'sum', first: 4, last: 76, rows: tlOnline, src: KO_SRC, note: 'Online shopping transaction value (온라인쇼핑동향) by product group, split by where the order was placed. PC = internet shopping (인터넷쇼핑), mobile = 모바일쇼핑. Series from 2017. The latest months are preliminary.'},
+  nr: {t: 'Retail sales', u: 'KRW mn', how: 'sum', first: 4, last: 38, rows: tlRetail, src: KO_SRC, note: 'Retail sales value at current prices (소매판매액, 경상금액), by product and by type of store. Non-store retail = online, TV home shopping and similar. The latest months are preliminary.'},
+  nx: {t: 'Online purchases from abroad', u: 'KRW mn', how: 'sum', first: 40, last: 363, src: KO_SRC, note: 'Online direct purchases from abroad by buyers in Korea (온라인 해외직접구매), by region of the seller and product group, quarterly.',
     rows: () => { const T = KO.data.tables.DT_1KE1009; if (!T) return one('', []); const cat = [...new Set(T.rows.map(r => r.c[1]))]; return XREG.map(([n, w], i) => [n, cat.map((c, j) => ({r: 41 + i * 17 + j, n: XCAT[j], ex: j ? `${n}, ${(XCAT[j] || '').trim()}` : i ? n : 'All regions', b: !j, v: tlGet('DT_1KE1009', w + '/' + c)}))]); }},
   np: {t: 'Portal & hosting services', u: '2020 = 100', how: 'avg', d: 1, src: KO_SRC, rows: () => one('', [['경상', 'Value (current prices)'], ['불변', 'Volume (constant prices)'], ['계절', 'Volume, seasonally adjusted']].map(([w, n]) => ({n, v: tlGet('DT_1KC2020', 'J631', new RegExp(w)), b: w === '경상'}))),
     note: 'Index of services production (서비스업생산지수, 2020 = 100) for data processing, hosting, portals and other internet information services. It covers the whole industry; KOSIS gives the same figures for portals alone, and none for data centers.'},
@@ -3160,6 +3161,18 @@ function tlRender(){
   $('koNote').textContent = C.note + chk + (labs.some(l => l.endsWith('*')) ? ' * = period to date.' : '');
 }
 const tlSheet = p => { const o = new Map(); TL[st.tab].rows().forEach(([, rows]) => rows.forEach(r => { if (r.r && r.v && !o.has(r.r)) o.set(r.r, r); })); return new Map([...o].map(([k, r]) => [k, {...r, x: r.v(p)}])); };
+// header lines of the workbook, written as KOSIS and the ministry write them (="2026.10" stays text in Excel)
+function tlHdr(p){
+  const y = p.slice(0, 4), m = `="${y}.${p.slice(4)}"`, all = (rows, v) => Object.fromEntries(rows.map(r => [r, v]));
+  return {ts: () => all([5, 13, 36, 66, 131, 156, 174], `${y}.${+p.slice(4)}월`), no: () => ({4: m}), nr: () => ({...all([4, 28], m), ...all([5, 29], '경상금액')}), nx: () => ({40: `${y}.${p.slice(5)}/4`})}[st.tab]();
+}
+// the workbook column of a period: [a known period, its column number]
+function tlCol(p){
+  const [p0, c0] = {ts: ['202608', 50], no: ['202609', 120], nr: ['202609', 158], nx: ['2019Q1', 6]}[st.tab], i = k => k.includes('Q') ? +k.slice(0, 4) * 4 + +k.slice(5) : +k.slice(0, 4) * 12 + +k.slice(4);
+  let n = c0 + i(p) - i(p0), c = ''; if (n < 4) return 'row ';
+  for (; n > 0; n = Math.floor((n - 1) / 26)) c = String.fromCharCode(65 + (n - 1) % 26) + c;
+  return c;
+}
 function tlCheck(p){ // [sums that match, sums checked]
   const S = tlSheet(p), x = r => (S.get(r) || {}).x ?? null, C = []; const add = (tot, parts, tol = 0) => { if (tot !== null && parts.every(v => v !== null)) C.push(Math.abs(tot - parts.reduce((a, b) => a + b, 0)) <= tol); };
   S.forEach((r, k) => { if (r.sub) add(r.x, Array.from({length: r.sub[1] - r.sub[0] + 1}, (_, i) => x(r.sub[0] + i)), st.tab === 'ts' ? 0 : 2); });
@@ -3172,9 +3185,9 @@ function tlCheck(p){ // [sums that match, sums checked]
 $('koSel').onchange = e => { st['tB_' + st.tab] = +e.target.value; delete st['tK_' + st.tab]; saveView(); renderKo(); };
 $('koOneM').onchange = e => { st['tM_' + st.tab] = e.target.value; saveView(); renderKo(); };
 $('koOneB').onclick = () => {
-  const C = TL[st.tab], p = $('koOneM').value, S = tlSheet(p), rows = [];
-  for (let r = C.first; r <= C.last; r++){ const o = S.get(r); rows.push(st.tab === 'ts' && [5, 13, 36, 66, 131, 156, 174].includes(r) ? `${p.slice(0, 4)}.${+p.slice(4)}월` : o && o.x !== null ? String(o.x) : ''); }
-  copyText(rows.join('\n'), `${tlLab(p)} copied: paste at row ${C.first}`);
+  const C = TL[st.tab], p = $('koOneM').value, S = tlSheet(p), H = tlHdr(p), rows = [];
+  for (let r = C.first; r <= C.last; r++){ const o = S.get(r); rows.push(H[r] || (o && o.x !== null ? String(o.x) : '')); }
+  copyText(rows.join('\n'), `${tlLab(p)} copied: paste at ${tlCol(p)}${C.first}`);
 };
 const tlPick = tr => { st['tK_' + st.tab] = tr.dataset.k; saveView(); renderKo(); };
 $('koTable').addEventListener('click', e => { const tr = e.target.closest('tr.it'); if (tr) tlPick(tr); });
@@ -3467,7 +3480,7 @@ function render(){
   document.title = home ? 'TMT & Consumer Tracker' : `${ind.name} – TMT & Consumer Tracker`; document.documentElement.dataset.ind = home ? 'home' : ind.hash;
   $('secbar').hidden = $('tabs').hidden = home; $('v-home').hidden = !home; keysPlace();
   if (home){ ['dc','dv','trend','compare','data','gt','sx','is','kx','mf','ko','ct','gm'].forEach(t => $('v-' + t).hidden = true); $('qCard').hidden = true; return homeView(); }
-  document.querySelectorAll('#secs button').forEach(b => { b.classList.toggle('on', b.dataset.sec === sec); b.hidden = !ind.secs.includes(b.dataset.sec); });
+  document.querySelectorAll('#secs button').forEach(b => { b.classList.toggle('on', b.dataset.sec === sec); b.hidden = !ind.secs.includes(b.dataset.sec); if (b.dataset.sec === 'dart') b.textContent = dartName(ind); });
   document.querySelectorAll('#tabs button').forEach(b => { b.classList.toggle('on', b.dataset.tab === st.tab); b.hidden = b.dataset.sec !== sec || !tabOk(b.dataset.tab); if (b.dataset.tab === 'km' && ind.bok) b.textContent = ind.bok.tab; });
   ['dc','dv','trend','compare','data','gt','sx'].forEach(t => $('v-' + t).hidden = t !== st.tab); $('v-ct').hidden = !CT_TABS.includes(st.tab); $('v-gm').hidden = !GM_TABS.includes(st.tab); $('v-is').hidden = !DTABS.includes(st.tab); $('v-kx').hidden = !KX_TABS.includes(st.tab); $('v-mf').hidden = !MF_TABS.includes(st.tab); $('v-ko').hidden = !KO_TABS.includes(st.tab);
   $('qCard').hidden = sec !== 'trade';
@@ -3510,7 +3523,7 @@ const hUse = ([, sec, only]) => { const R = hRows.filter(r => r.sec === sec && (
 const H_EST = {dart: 'about 5 min', search: '1–4 min', kosis: '2–5 min', concert: '1–4 min', mfds: '2–4 min', steam: 'about 1 min', appstore: 'about 1 min'};
 const H_NEED = {key: 'the data.go.kr API key is missing', tok: 'the GitHub token is missing', kosis: 'the KOSIS API key is missing', kopis: 'the KOPIS API key is missing'};
 const H_POLL = window.H_POLL_T || 10000; // ms between looks at a GitHub run
-const hRows = IND.flatMap(I => H_SECS.filter(s => I.secs.includes(s[0])).map(s => ({key: s[0] + ':' + I.id, sec: s[0], name: s[1], kind: s[2], I})));
+const hRows = IND.flatMap(I => H_SECS.filter(s => I.secs.includes(s[0])).map(s => ({key: s[0] + ':' + I.id, sec: s[0], name: s[0] === 'dart' ? dartName(I) : s[1], kind: s[2], I})));
 const HJ = {};                               // key -> {s: 'q' queued | 'run' | 'ok' | 'fail', msg, note, url, need}
 const HM = store.json('home_meta', {});      // key -> {at, to}: the newest state seen of each section
 const HF = store.json('home_fail', {});      // key -> the last failure, kept until the section updates
