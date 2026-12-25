@@ -206,7 +206,7 @@ def raw_lines(rows):
         out[st] = lines
     return out
 
-def full_statements(rep, periods):
+def full_statements(rep, periods, name=None, again={}):
     """As-reported lines of each statement over time. Line order follows the newest report; lines that only older
     reports have are slotted in after the line they followed there. Lines with the same name in the same section
     that never appear in the same period (a company changing the account code) are joined into one row."""
@@ -233,6 +233,7 @@ def full_statements(rep, periods):
             cur = {l[0]: (l[3], l[4]) for l in rep[(y, k)]['raw'].get(st, [])}
             pk = None if fy or q == '1' else str(int(q) - 1)
             prv = {l[0]: (l[3], l[4]) for l in rep[(y, pk)]['raw'].get(st, [])} if pk and (y, pk) in rep else None
+            if st == 'is' and (name, p) in RESTATED: prv = {l[0]: (l[3], l[4]) for l in again[p]['raw'].get(st, [])} if p in again else None  # nine months as restated a year later
             for key, (v, cum) in cur.items():
                 level = st == 'bs' or 'AtEndOfPeriod' in key or 'AtBeginningOfPeriod' in key or re.search(r'기말|기초', info[key][1])
                 if level or fy or (st == 'is' and q != '4') or (st == 'cf' and q == '1'): x = v
@@ -369,6 +370,25 @@ def mem_label(k):
     s = re.sub(r'(?<=[a-z])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])', ' ', k).replace(' And ', ' & ')
     return s[:1].upper() + s[1:]
 
+def restated(name, code):
+    """{'2021Q4': the nine months of that year as the next year's third-quarter report shows them}: the same basis as the annual report, so that Q4 = year - nine months works."""
+    out, kept = {}, DOCS.setdefault('_again', {})
+    for (n, p), (y, _) in {k: v for k, v in RESTATED.items() if v}.items():
+        if n != name: continue
+        k = f'{code}|{y}-3'
+        if k not in kept and not RAW_IN:
+            d = get_json('fnlttSinglAcntAll.json', corp_code=code, bsns_year=y, reprt_code=REPORTS['3'], fs_div='CFS')
+            if d.get('status') != '000': print('  restated figures not read:', k, flush=True); continue
+            kept[k] = [{**{f: r.get(f) for f in ('sj_div', 'account_id', 'account_nm', 'ord')}, 'thstrm_amount': r.get('frmtrm_q_amount'), 'thstrm_add_amount': r.get('frmtrm_add_amount')} for r in d['list'] if r.get('sj_div') in ('IS', 'CIS')]
+            DIRTY.append('restated figures')
+        if k in kept:
+            e = {'raw': raw_lines(kept[k])}
+            for key, ids, names in ITEMS:
+                r = pick(kept[k], ids, names, key)
+                if r: e[key] = num(r.get('thstrm_add_amount'))
+            out[p] = e
+    return out
+
 def add_segments(P, facts):
     """Put segment / region values into the periods of P. A group (segments, regions) is kept for a
     period only if its parts add up to total revenue, so intersegment sales, mixed member sets or
@@ -474,11 +494,17 @@ def build(name, code, stock):
                 elif prev in cum and (m in cum[prev] or m in ('c_div', 'c_intang')): P[pk][m] = v - cum[prev].get(m, 0)
     da_fill(P, rep, years)
     per = {p: {k: round(v / 1e9, 2) for k, v in d.items()} for p, d in sorted(P.items())}
-    FULL[name] = dict(full_statements(rep, sorted(P)), periods=sorted(P))
+    again = restated(name, code) if any(n == name for n, _ in RESTATED) else {}
+    for p in [p for n, p in RESTATED if n == name and p in per]:
+        fy = rep[(int(p[:4]), 'A')]
+        for k in [k for k in per[p] if not k.startswith(('b_', 'c_'))]: del per[p][k]
+        per[p].update({m: round((fy[m][0] - v) / 1e9, 2) for m, v in again.get(p, {}).items() if m != 'raw' and v is not None and m in fy and fy[m][0] is not None})
+    FULL[name] = dict(full_statements(rep, sorted(P), name, again), periods=sorted(P))
     if INDUSTRY in ('kgame', 'telco', 'net'): tidy_game(per); fill_owner_profit(per, FULL[name])
     if INDUSTRY in ('telco', 'net'): segs = tidy_telco(name, per, segs)
     if name == 'KT': kt_cloud(rep, per)
-    return {'name': name, 'corp_code': code, 'stock_code': stock, 'basis': 'separate' if fs_used == {'OFS'} else 'consolidated', 'segments': segs, 'periods': per}
+    more = {'calc': {p: RESTATED[(name, p)][1] for p in again}, 'newbasis': NEW_BASIS[name]} if name in NEW_BASIS else {}  # calc: quarters worked out from restated figures
+    return {'name': name, 'corp_code': code, 'stock_code': stock, 'basis': 'separate' if fs_used == {'OFS'} else 'consolidated', 'segments': segs, 'periods': per, **more}
 
 def tidy_game(P):
     """K-Game, Telco and Internet: these companies report one line of operating expenses, read above as cost of sales (NC with a minus sign in 2019-2020).
@@ -489,9 +515,12 @@ def tidy_game(P):
         if 'gp' not in d or abs(d['gp'] - d['rev']) < 0.02:
             for k in ('cogs', 'gp', 'sga'): d.pop(k, None)
 
-# Fourth quarters that cannot be worked out: the annual report was restated, the quarterly reports were not.
+# Fourth quarters where the annual report is on another basis than that year's quarterly reports, so year - nine months does not work.
 # SKT 2021: SK Square was split off (discontinued operations). Kakao 2022 and 2023: Kakao Mobility's revenue was corrected in the annual reports.
-RESTATED = {('SKT', '2021Q4'), ('Kakao', '2022Q4'), ('Kakao', '2023Q4')}
+# Value = (year of the third-quarter report that restates the nine months, its name), checked against the companies' own releases on 2026-12-25:
+# SKT 4Q21 4,295 here, 4,298 in its release; Kakao 4Q23 1,998 here, about 1,999 from the growth rate in its 4Q24 release. Kakao's 3Q23 report did not restate 2022 (1,466 against 1,774), so 4Q22 stays blank.
+RESTATED = {('SKT', '2021Q4'): (2022, '3Q22'), ('Kakao', '2022Q4'): None, ('Kakao', '2023Q4'): (2024, '3Q24')}
+NEW_BASIS = {'SKT': ['2021Q4', '2021FY'], 'Kakao': ['2023Q4', '2022FY']}  # first quarter and first year on the new basis: the page gives no growth rate across it
 NAMES = {  # Korean or XBRL segment name -> one key and English name, so that a segment keeps one row when its name changes between reports
     '무선통신사업': 'Wireless', 'WirelessServiceContracts': 'Wireless', '유선통신사업': 'Fixed line', 'WiredCommunicationContract': 'Fixed line', '보안사업': 'Security', '보안': 'Security', '커머스사업': 'Commerce', '커머스': 'Commerce',
     '기타사업': 'Other', '기타': 'Other', 'AllOther': 'Other', '금융': 'Finance', '위성방송': 'Satellite TV', '부동산': 'Real estate', '기업': 'Enterprise', '기업사업부분': 'Enterprise', 'Marketing/Customer': 'Marketing / customer', '연결조정': 'Adjustment',
@@ -501,9 +530,7 @@ NAMES = {  # Korean or XBRL segment name -> one key and English name, so that a 
     'GlobalExpanding': 'Global business', 'ForeignCountries': 'Overseas'}
 
 def tidy_telco(name, P, segs):
-    """Telco and Internet: one key per segment, and no fourth quarter worked out from reports that do not compare."""
-    for p in [p for n, p in RESTATED if n == name and p in P]:
-        for k in [k for k in P[p] if not k.startswith(('b_', 'c_'))]: del P[p][k]
+    """Telco and Internet: one key per segment."""
     for d in P.values():
         for k in [k for k in d if ':' in k]:
             g, n, *op = k.split(':')

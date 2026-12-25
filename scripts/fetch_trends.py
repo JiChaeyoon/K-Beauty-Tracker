@@ -147,12 +147,25 @@ if INDUSTRY == "telco":
     TOPIC_QUERIES = {"SK Telecom": ["SKT", "SK텔레콤"], "KT": ["KT Corporation", "케이티", "KT 통신"], "LG U+": ["LG Uplus", "LG유플러스", "유플러스"]}
     TOPIC_TYPE = re.compile(r"compan|corporation|telecom|provider|carrier|business|operator", re.I)  # KT is also a baseball club
 if INDUSTRY == "net":
+    # the page joins the requests of one group through a shared name; the small ones sit with a small shared name (Lotte ON, Naver AI), because Google rounds to whole numbers
     REQUESTS = [
         ("platforms", ["Naver", "KakaoTalk", "Coupang", "Daum"], NOT_KR),
         ("shopping", ["Coupang", "Gmarket", "11st", "AliExpress", "Temu"], NOT_KR),
+        ("shopping2", ["Gmarket", "Naver Shopping", "Auction", "Musinsa", "Interpark"], NOT_KR),
+        ("shopping3", ["Gmarket", "Kurly", "TMON", "WeMakePrice", "Lotte ON"], NOT_KR),
+        ("shopping4", ["Lotte ON", "SSG.COM", "Oasis Market", "Hello Nature", "Naver Plus Store"], NOT_KR),
+        ("ai", ["ChatGPT", "Gemini", "Claude"], NOT_KR),
+        ("ai2", ["Claude", "Naver AI"], NOT_KR),
+        ("ai3", ["Naver AI", "CLOVA X", "Kanana", "ChatGPT for Kakao"], NOT_KR),
     ]
-    TOPIC_QUERIES = {"Naver": ["네이버"], "KakaoTalk": ["카카오톡"], "Coupang": ["쿠팡"], "Daum": ["다음 포털", "Daum portal"], "Gmarket": ["G마켓", "지마켓"], "11st": ["11번가", "11street"],
-                     "AliExpress": ["알리익스프레스"], "Temu": ["테무"]}
+    # ids compared with the plain Korean search terms in Korea, 2021-2026 (2026-12-25). None = no topic, or (Kurly, Musinsa) one that Google only began to fill recently, which would show growth that is not there
+    TOPIC_IDS = {"Naver": "/m/0dd0pv", "KakaoTalk": "/m/0h3nw66", "Coupang": "/m/0wxzbrq", "Daum": "/g/11b6hhqwv0", "Gmarket": "/m/08rvrc", "11st": "/m/0bk49zc", "AliExpress": "/g/12qbh1s54", "Temu": "/g/11v42qw6xn",
+                 "Naver Shopping": "/g/11jfr_gh14", "Auction": "/g/11jg1qbmwx", "Interpark": "/m/0x1g_3y", "TMON": "/m/0v4gytf", "WeMakePrice": "/m/0x23vtd",
+                 "ChatGPT": "/g/11khcfz0y2", "Gemini": "/g/11ts49p01g", "Claude": "/g/11kq5ghr35",
+                 **{t: None for t in ("Musinsa", "Kurly", "Lotte ON", "SSG.COM", "Oasis Market", "Hello Nature", "Naver Plus Store", "Naver AI", "CLOVA X", "Kanana", "ChatGPT for Kakao")}}
+    TOPIC_QUERIES = {}
+    SPELLINGS = {"Musinsa": "무신사 + musinsa", "Kurly": "컬리 + 마켓컬리 + kurly", "Lotte ON": "롯데온 + 롯데ON", "SSG.COM": "SSG닷컴 + 쓱닷컴 + ssg.com", "Oasis Market": "오아시스마켓 + 오아시스 마켓", "Hello Nature": "헬로네이처",
+                 "Naver Plus Store": "네이버플러스 스토어 + 네이버플러스스토어", "Naver AI": "네이버 AI + AI탭 + AI 탭", "CLOVA X": "클로바X + 클로바 X + clova x", "Kanana": "카나나", "ChatGPT for Kakao": "챗GPT 포 카카오 + 챗지피티 포 카카오 + chatgpt for kakao"}
 # interval -> periods to ask for, longest first (a date = from then to today; a number = that many days up to today).
 # If Google answers with a coarser interval than wanted, the next period is tried. Limits checked 2026-12-22: 269 days is still daily (270 weekly), 1889 still weekly (1900 monthly).
 MONTH_FROM = "2015-01-01"  # first month to show; Google has data since 2004
