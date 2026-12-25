@@ -1,0 +1,26 @@
+name: Try telecom and internet sources
+on:
+  push:
+    branches: [claude/project-thread-wtuz1n]
+    paths: ['probe/**', '.github/workflows/probe_telco.yml']
+permissions:
+  contents: read
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: python probe/web.py || true
+      - uses: actions/upload-artifact@v4
+        with: {name: web, path: out, if-no-files-found: ignore}
+  dart:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix: {stock: ['017670', '030200', '032640', '035420', '035720']}
+    steps:
+      - uses: actions/checkout@v4
+      - env: {DART_API_KEY: "${{ secrets.DART_API_KEY }}", STOCK: "${{ matrix.stock }}"}
+        run: python probe/dart.py || true
