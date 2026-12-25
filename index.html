@@ -807,8 +807,8 @@ const IND = [
   {id: 'net', hash: 'internet', name: 'Internet', file: 'Internet_', dir: 'data/net/', secs: ['kosis','krx','dart','search'], ko: ['no','nr','nx','np','na'],
     hs: [], cnTop: [], cnTopName: '', sel: {hs: [], cn: []}, view: {tab: 'no', gtP: 'Platforms', gtG: 'Korea'},
     cos: [{k: 'Naver', code: '035420', mkt: 'KOSPI'}, {k: 'Kakao', code: '035720', mkt: 'KOSPI'}],
-    gt: [['Platforms','naver'],['Online shopping','gmarket'],['Online shopping','lotte on'],['AI services','claude'],['AI services','naver ai']], mom: ['Platforms','Online shopping','AI services'], momName: 'service',
-    gtOff: [],
+    gt: [['Platforms','naver'],['Online shopping','gmarket'],['Online shopping','lotte on'],['AI services','chatgpt'],['AI services','claude'],['AI services','naver ai']], mom: ['Platforms','Online shopping','AI services'], momName: 'service',
+    gtOff: [], gtBase: ['Coupang','ChatGPT'],
     sx: [], sxPanel: '', sxHint: ''}];
 const CN_REST = [['AU','Australia'],['BR','Brazil'],['DE','Germany'],['IN','India'],['ID','Indonesia'],['IT','Italy'],['KZ','Kazakhstan'],['KG','Kyrgyzstan'],['MY','Malaysia'],['MX','Mexico'],['MN','Mongolia'],['NL','Netherlands'],['PH','Philippines'],['SA','Saudi Arabia'],['SG','Singapore'],['ES','Spain'],['TH','Thailand'],['TR','Türkiye']];
 let ind = IND[0], HS_CAT, CN_TOP, CN_OTHER, CN_ALL, KX_COS, GT_PANELS, SX_K;
@@ -1592,7 +1592,8 @@ function gtBuild(){
   const out = [];
   groups.forEach(g => {
     // a direct monthly panel beats one averaged from weeks (it is only downloaded again when a month ends); then newest first
-    g.ps.sort((a, b) => (a.derived ? 1 : 0) - (b.derived ? 1 : 0) || (b.stamp > a.stamp ? 1 : b.stamp < a.stamp ? -1 : 0) || b.series.length - a.series.length);
+    const main = q => ind.gtBase && q.series.some(s => ind.gtBase.includes(s.name)) ? 0 : 1; // the request the others are joined to, where one is far smaller than another
+    g.ps.sort((a, b) => (a.derived ? 1 : 0) - (b.derived ? 1 : 0) || main(a) - main(b) || (b.stamp > a.stamp ? 1 : b.stamp < a.stamp ? -1 : 0) || b.series.length - a.series.length);
     const base = g.ps[0], dates = base.dates.slice(), series = base.series.map(s => ({name: s.name, v: s.v.slice(), k: 1})), files = [base.file];
     let via = '';
     const left = g.ps.slice(1), add1 = q => {
@@ -1676,7 +1677,7 @@ function renderGt(){
     + (topics ? ' · Google topics' + (terms.length ? ` (search term: ${terms.join(', ')})` : '') : '') + (p.derived ? ' · monthly average of weekly data' : '') + (p.note ? ` · ${p.note}` : '') + (p.partial ? ` · latest point incomplete (data to ${p.asof})` : '');
   $('gtLegend').className = 'legend' + (pick ? ' pk' : '');
   $('gtLegend').innerHTML = pick ? p.series.map(s => { const c = cols.find(x => x.name === s.name); return `<button type="button" data-on="${esc(s.name)}" class="${c ? '' : 'off'}" title="${c ? 'Click to hide' : 'Click to show'}"><i class="ln" style="background:${c ? c.color : 'var(--mute)'}"></i>${esc(s.name)}</button>`; }).join('')
-    + (allOn ? '' : '<button type="button" class="link" data-on="*">Show all</button>') + (ind.gtOff ? '<button type="button" class="link" data-on="">Reset</button>' : '')
+    + (allOn ? '' : '<button type="button" class="link" data-on="*">Show all</button>') + (ind.gtOff && (!allOn || first().size < p.series.length) ? '<button type="button" class="link" data-on="">Reset</button>' : '')
     : cols.map(c => `<span title=""${esc(p.kinds[c.name] && p.kinds[c.name] !== 'term' ? 'Google topic: ' + p.kinds[c.name] : 'Search term')}"><i class="ln" style="background:${c.color}"></i>${esc(c.name)}</span>`).join('');
   const dec = cols.some(c => c.v.some(v => v !== null && v % 1)) ? 1 : 0;
   chart('gtFig', {labels: lab, stacks: [], lines: cols, partial: p.partial && !ma, yUnit: 'Index', yFmt: t => String(t),
