@@ -10,14 +10,14 @@ File: {v, at, f: {at, n, m: {yyyymm: [manufacturers, brand owners]}},
   r: {at, n, last, m: {yyyymm: [korea, imported, claim0..claim5]}, co: {key: [name, [month no., count, month no., count, ...]]}}}
 at = ms since 1970; claims in the order of MF_CLAIM in index.html; company months are numbered from January 2000 (0).
 """
+import http.client
 import json
 import os
 import re
 import sys
+import threading
 import time
-import urllib.error
 import urllib.parse
-import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data', 'mfds.json')
@@ -28,22 +28,37 @@ REPORTS = 'FtnltCosmRptPrdlstInfoService01/getRptPrdlstInq01'
 ROWS, AT_ONCE, TRIES = 500, 4, 6
 
 
-def page(ep, n):
+LINE = threading.local()
+
+
+def ask(path):
+    """(HTTP status, text); every thread keeps its connection open, because the server drops clients that open a new one for each page"""
+    u = urllib.parse.urlsplit(BASE)
+    if not getattr(LINE, 'c', None):
+        LINE.c = (http.client.HTTPConnection if u.scheme == 'http' else http.client.HTTPSConnection)(u.netloc, timeout=30)
+    try:
+        LINE.c.request('GET', u.path + path, headers={'User-Agent': 'Mozilla/5.0'})
+        r = LINE.c.getresponse()
+        return r.status, r.read().decode('utf-8', 'replace')
+    except Exception:
+        LINE.c.close()
+        LINE.c = None
+        raise
+
+
+def page(ep, n, tries=TRIES):
     """(rows in the whole list, rows of page n)"""
     key = KEY if '%' in KEY else urllib.parse.quote(KEY, safe='')
-    url = f'{BASE}{ep}?serviceKey={key}&type=json&numOfRows={ROWS}&pageNo={n}'
-    for k in range(TRIES):
+    path = f'{ep}?serviceKey={key}&type=json&numOfRows={ROWS}&pageNo={n}'
+    for k in range(tries):
         if k:
-            time.sleep(3 * k)
+            print(f'page {n}: {why}, asking again')
+            time.sleep(5 * k)
         try:
-            text = urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'}), timeout=60).read().decode('utf-8')
-        except urllib.error.HTTPError as e:
-            text = e.read().decode('utf-8', 'replace')
-            why = f'HTTP {e.code}'
+            status, text = ask(path)
+            why = f'HTTP {status}, not an answer in JSON'
         except Exception as e:
             text, why = '', f'no answer ({type(e).__name__})'
-        else:
-            why = 'not an answer in JSON'
         try:
             r = json.loads(text)
             r = r.get('response') or r
@@ -128,6 +143,7 @@ def main():
             old = json.load(f)
     except (OSError, ValueError):
         old = {}
+    page(FIRMS, 1, tries=2)  # some GitHub machines cannot reach data.go.kr at all: give up soon, mfds.yml then tries another one
     n, rows = everything(FIRMS, 'firms')
     firms = {'at': int(time.time() * 1000), 'n': n, 'm': count_firms(rows)}
     n, rows = everything(REPORTS, 'reports')
