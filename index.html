@@ -625,9 +625,8 @@ thead th,#isTable th:first-child,#raTable th:first-child,#mfCoTable th{backgroun
   </section>
   <section id="v-mf" hidden>
     <div class="card">
-      <div class="gthead"><span class="stat" id="mfStat"></span><span id="mfUpd" class="upd"></span></div>
-      <div class="prog" id="mfProg" hidden><div></div></div>
-      <div class="alert" id="mfAlert" hidden></div>
+      <div class="run" id="mfRun" hidden></div>
+      <div class="gthead"><span class="stat" id="mfStat">Loading MFDS data…</span><span id="mfUpd" class="upd"></span></div>
       <div class="bar" id="mfV"><div class="seg" data-s="mV"></div></div>
       <div class="bar"><div class="seg" data-s="mF"></div><div class="seg" data-s="mP"></div><span id="mfShareSeg" style="display:contents"><div class="seg" data-s="mS"></div></span></div>
       <div class="kq" id="mfTtl"></div>
@@ -2574,14 +2573,9 @@ const kxRo = new ResizeObserver(() => { if (st.tab === 'kp') kxCandle(); else if
 kxRo.observe($('kFig')); kxRo.observe($('kFFig'));
 
 /* ---------- Industry: MFDS cosmetics firms + functional cosmetics reports (data.go.kr) ---------- */
-// Update calls data.go.kr from this page with the data.go.kr key (same key as customs).
+// scripts/fetch_mfds.py downloads both lists on GitHub (mfds.yml, started by the Update button) and saves monthly counts in data/mfds.json; this page only reads that file.
 // Firms: 식약처_화장품 관련 정보 (about 33,000). Functional cosmetics reports: 식약처_기능성화장품 보고품목정보 (about 200,000 since 2008).
-// Update reads the last months again (MF_BACK) and replaces them, so new reports and recent corrections come in; the months before stay as saved.
-// Full update reads both lists from the start (15–20 minutes), which also picks up corrections and withdrawals of older reports; the page says when one is due.
-// Only monthly counts are kept: in this browser (mf_cache) and, with the GitHub token, in data/mfds.json so other PCs see them.
-const MF_EP = {f: 'https://apis.data.go.kr/1471000/CsmtcsMfcrtrInfoService02/getCsmtcsMfcrtrInfoList02',
-  r: 'https://apis.data.go.kr/1471000/FtnltCosmRptPrdlstInfoService01/getRptPrdlstInq01'};
-const MF_PATH = 'data/mfds.json', MF_ROWS = 500, MF_BACK = 4, MF_FULL_DAYS = 30, MF_QUIET = 24, MF_TABS = ['mn','ml','mc'];
+const MF_PATH = 'data/mfds.json', MF_TABS = ['mn','ml','mc'];
 const MF_FIRM = [['Manufacturers', 'var(--c1)'], ['Brand owners (responsible sellers)', 'var(--c2)']];
 const MF_CLAIM = [['Sun protection', 'var(--c2)'], ['Whitening + anti-wrinkle', 'var(--c4)'], ['Whitening', 'var(--c1)'], ['Anti-wrinkle', 'var(--c5)'], ['Hair (dye, hair loss)', 'var(--c3)'], ['Other / not stated', 'var(--c8)']];
 const MF_ORIG = [['Made in Korea', 'var(--c1)'], ['Imported', 'var(--c2)']];
@@ -2589,177 +2583,21 @@ const MF_ORIG = [['Made in Korea', 'var(--c1)'], ['Imported', 'var(--c2)']];
 const MF_LISTED = {'2208889441': 'APR', '1068643373': 'Amorepacific', '8408800333': "d'Alba Global", '1438119635': 'Cosmax',
   '3038124119': 'Cosmecca Korea', '3078138444': 'Kolmar Korea', '3078102816': 'Kolmar Korea', '1078198143': 'LG H&H'};
 const MF_FOLLOW = ['APR', 'Amorepacific', "d'Alba Global", 'Cosmax', 'Kolmar Korea', 'Cosmecca Korea', 'LG H&H'];
-// claim group of one report: sun protection first (SPF/PA or a UV claim), then whitening / wrinkle, hair, other
-function mfClaim(ee, spf){
-  const t = ee || '';
-  if (spf || /자외선/.test(t)) return 0;
-  const w = /미백/.test(t), r = /주름/.test(t);
-  if (w && r) return 1; if (w) return 2; if (r) return 3;
-  if (/모발|염모|탈색|탈염|탈모|두피|머리카락/.test(t)) return 4;
-  return 5;
-}
-// cache: {v, at, f: {at, n, m: {yyyymm: [manufacturers, brand owners]}},
+// file: {v, at, f: {at, n, m: {yyyymm: [manufacturers, brand owners]}},
 //   r: {at, n, last, m: {yyyymm: [korea, imported, claim0..claim5]}, co: {key: [name, [month no., count, month no., count, …]]}}}
-// f.n / r.n = number of rows in the list; r.full = time of the last full read (files before 2026-12-25: every read was full).
-// Company months are numbered from January 2000 (0) to keep the file small.
-const mfEmpty = () => ({v: 1, at: 0, f: null, r: null});
-let MF = store.json('mf_cache', null); if (!MF || MF.v !== 1) MF = mfEmpty();
-const mf = {busy: false, done: 0, total: 0, err: '', share: '', what: '', co: ''};
-const mfSave = () => { if (!store.set('mf_cache', JSON.stringify(MF))) store.del('mf_cache'); };
-const mfYm = d => /^\d{8}$/.test(d || '') ? d.slice(0, 6) : '';
+// f.n / r.n = number of rows in the list. Company months are numbered from January 2000 (0) to keep the file small.
+let MF = {v: 1, at: 0, f: null, r: null};
+const mf = {err: '', co: ''};
 const mfMi = ym => (+ym.slice(0,4) - 2000) * 12 + +ym.slice(4,6) - 1, mfYmOf = i => `${2000 + Math.floor(i / 12)}${String(i % 12 + 1).padStart(2, '0')}`;
 const mfName = n => (n || '').replace(/주식회사|유한책임회사|유한회사|[(（]\s*(주|유|유한)\s*[)）]|㈜/g, ' ').replace(/\s+/g, ' ').trim() || n;
-const mfCoKey = (biz, name) => (biz || '').replace(/\D/g, '') || 'n:' + (name || '').replace(/\s+/g, '');
-// count API rows into R
-function mfAddReports(R, items){
-  for (const x of items){
-    if (x.CANCEL_APPROVAL_YN === 'Y') continue;
-    const ym = mfYm(x.REPORT_DATE); if (!ym) continue;
-    const m = R.m[ym] || (R.m[ym] = [0,0,0,0,0,0,0,0]);
-    m[x.REPORT_FLAG_NAME === '수입' || (!x.REPORT_FLAG_NAME && x.REPORT_FLAG_CODE === 'F') ? 1 : 0]++; // 제조 A, 수입 F, 제조/수입 G (counted as Korea)
-    m[2 + mfClaim(x.EE_NAME, x.SPF || x.PA)]++;
-    const k = mfCoKey(x.BIZRNO, x.ENTP_NAME), c = R.co[k] || (R.co[k] = [x.ENTP_NAME || k, []]), mi = mfMi(ym), a = c[1];
-    if (x.ENTP_NAME) c[0] = x.ENTP_NAME;
-    let j = a.length - 2; while (j >= 0 && a[j] > mi) j -= 2;
-    if (j >= 0 && a[j] === mi) a[j + 1]++; else a.splice(j + 2, 0, mi, 1);
-    if (x.REPORT_DATE > (R.last || '')) R.last = x.REPORT_DATE;
-  }
-}
-function mfFirms(items){
-  const m = {};
-  for (const x of items){ const ym = mfYm(x.ENTP_PERMIT_DATE); if (!ym) continue; (m[ym] || (m[ym] = [0, 0]))[/제조/.test(x.INDUTY || '') ? 0 : 1]++; }
-  return m;
-}
-
-/* fetching */
-async function mfPage(kind, page, more = {}){
-  const q = new URLSearchParams({type: 'json', numOfRows: String(MF_ROWS), pageNo: String(page), ...more});
-  for (let a = 0; ; a++){
-    let res, text;
-    try { res = await fetch(`${MF_EP[kind]}?serviceKey=${encKey(getKey())}&${q}`); text = await res.text(); }
-    catch(e){ if (a < 4){ await new Promise(r => setTimeout(r, 2000 * (a + 1))); continue; } throw Object.assign(new Error('Could not reach data.go.kr from this page (network or browser block).'), {kind: 'network'}); }
-    let j = null; try { j = JSON.parse(text); } catch(e){}
-    const body = j && (j.body || (j.response && j.response.body)), head = j && (j.header || (j.response && j.response.header));
-    if (!body || !head){
-      const auth = (text.match(/SERVICE_[A-Z_]+|LIMITED_NUMBER[A-Z_]*|UNREGISTERED[A-Z_]*|Unauthorized|Forbidden/i) || [''])[0];
-      if (/LIMITED/.test(auth)) throw Object.assign(new Error('Daily call limit reached for this key. Try again tomorrow.'), {kind: 'limit'});
-      if (auth) throw Object.assign(new Error(auth), {kind: 'key'});
-      if (a < 4){ await new Promise(r => setTimeout(r, 2000 * (a + 1))); continue; }
-      throw new Error(`HTTP ${res.status}`);
-    }
-    if (head.resultCode && !/^0+$/.test(String(head.resultCode))) throw new Error(`API ${head.resultCode} ${head.resultMsg || ''}`);
-    let it = body.items; if (it && it.item) it = it.item; it = !it ? [] : Array.isArray(it) ? it : [it];
-    return {total: +body.totalCount || 0, items: it};
-  }
-}
-// pages from..to of one list, four at a time
-async function mfPages(kind, from, to, first){
-  const out = new Array(Math.max(0, to - from + 1)); let next = from;
-  const work = async () => { while (next <= to){ const p = next++; out[p - from] = p === 1 && first ? first.items : (await mfPage(kind, p)).items; mf.done++; mfProgress(); } };
-  await Promise.all(Array.from({length: Math.min(4, out.length)}, work));
-  return out.flat();
-}
-const mfFullAt = () => MF.r ? MF.r.full || MF.r.at : 0, mfDue = () => !!MF.r && Date.now() - mfFullAt() > MF_FULL_DAYS * 864e5;
-// first month (yyyymm) a short update reads again: this month and the MF_BACK before it, or further back when the saved data is older than that
-const mfFrom = () => { const d = new Date(), a = idxYm(d.getFullYear() * 12 + d.getMonth() - MF_BACK).replace('-', ''), b = mfYm(MF.r && MF.r.last); return b && b < a ? b : a; };
-async function mfAllFirms(){
-  const p1 = await mfPage('f', 1), pages = Math.ceil(p1.total / MF_ROWS);
-  mf.total = pages; mf.done = 0;
-  const items = await mfPages('f', 1, pages, p1);
-  if (items.length < p1.total * 0.98) throw new Error('the firm list came back incomplete');
-  return {at: Date.now(), n: p1.total, m: mfFirms(items)};
-}
-async function mfAllReports(){
-  const p1 = await mfPage('r', 1), pages = Math.ceil(p1.total / MF_ROWS);
-  mf.done = 0; mf.total = pages;
-  const rows = await mfPages('r', 1, pages, p1);
-  if (!rows.length || rows.length < p1.total - 100) throw new Error('the report list came back incomplete'); // less than one page short
-  const R = {at: Date.now(), full: Date.now(), n: rows.length, last: '', m: {}, co: {}};
-  mfAddReports(R, rows);
-  return R;
-}
-async function mfNewFirms(from){ // the register can be asked for by month of registration
-  const ms = monthRange(from.slice(0, 4) + '-' + from.slice(4), idxYm(new Date().getFullYear() * 12 + new Date().getMonth())).map(x => x.replace('-', '')), m = {...MF.f.m}, all = await mfPage('f', 1);
-  mf.done = 0; mf.total = ms.length;
-  for (const ym of ms){
-    const p1 = await mfPage('f', 1, {entp_permit_date: ym}), items = p1.items.slice();
-    for (let p = 2; p <= Math.ceil(p1.total / MF_ROWS); p++) items.push(...(await mfPage('f', p, {entp_permit_date: ym})).items);
-    if (items.length < p1.total) throw new Error('the firm list came back incomplete');
-    if (items.some(x => mfYm(x.ENTP_PERMIT_DATE) !== ym)) throw new Error('the firm list came back for other months');
-    delete m[ym]; Object.assign(m, mfFirms(items)); mf.done++; mfProgress();
-  }
-  return {at: Date.now(), n: all.total, m};
-}
-async function mfNewReports(from){ // the list runs from old to new and cannot be asked for by date: read from the end until the pages hold only older months
-  const old = MF.r, guess = Math.max(1, Math.ceil(old.n / MF_ROWS)), total = (await mfPage('r', guess)).total, pages = Math.ceil(total / MF_ROWS), rows = [];
-  if (total < old.n * 0.98) throw new Error('the report list came back incomplete');
-  mf.done = 0; mf.total = 0;
-  for (let to = pages, quiet = 0; to > 0 && quiet < MF_QUIET; to -= 4){
-    const a = Math.max(1, to - 3), got = [];
-    await Promise.all(Array.from({length: to - a + 1}, async (_, k) => { got[k] = (await mfPage('r', a + k)).items; mf.done++; mfProgress(); }));
-    if (got.some((g, k) => g.length < (a + k === pages ? total - (pages - 1) * MF_ROWS : MF_ROWS))) throw new Error('the report list came back incomplete');
-    rows.unshift(...got.flat());
-    for (const g of got.reverse()) quiet = g.some(x => mfYm(x.REPORT_DATE) >= from) ? 0 : quiet + 1;
-  }
-  const R = {at: Date.now(), full: mfFullAt(), n: total, last: '', m: {}, co: {}}, mi = mfMi(from);
-  for (const ym in old.m) if (ym < from) R.m[ym] = old.m[ym].slice();
-  for (const k in old.co){ const [name, a] = old.co[k], b = []; for (let i = 0; i < a.length; i += 2) if (a[i] < mi) b.push(a[i], a[i + 1]); if (b.length) R.co[k] = [name, b]; }
-  mfAddReports(R, rows.filter(x => mfYm(x.REPORT_DATE) >= from));
-  if (!R.last) throw new Error('the report list came back incomplete');
-  return R;
-}
-async function mfUpdate(full, fromHome){
-  if (mf.busy) return;
-  if (fromHome !== true && hBusy('mfds:beauty')) return toast('Already updating from Home');
-  if (!getKey()){ toast('Add your data.go.kr key first'); return keyEditView(); }
-  if (!MF.f || !MF.r) full = true; // nothing saved yet
-  const from = full ? '' : mfFrom();
-  mf.busy = true; mf.full = full; mf.err = ''; mf.done = mf.total = 0; mf.what = 'firms'; render();
-  const errs = [];
-  // the saved counts are replaced only when everything asked for arrived
-  try { MF.f = full ? await mfAllFirms() : await mfNewFirms(from); } catch(e){ errs.push(e); }
-  if (!errs.some(e => e.kind === 'network' || e.kind === 'limit')) try {
-    mf.what = 'reports'; mf.done = mf.total = 0; mfProgress();
-    MF.r = full ? await mfAllReports() : await mfNewReports(from);
-  } catch(e){ errs.push(e); }
-  mf.busy = false;
-  if (errs.length < 2 && !(errs.length && mf.what === 'firms')){ MF.at = Date.now(); mfSave(); }
-  if (errs.length){
-    const e = errs[0];
-    mf.err = e.kind === 'network' ? 'Could not reach data.go.kr from this page. Check the internet connection and try again.'
-      : e.kind === 'limit' ? esc(e.message)
-      : e.kind === 'key' ? `The key was refused (${esc(e.message)}). Check that 식품의약품안전처_화장품 관련 정보 and 식품의약품안전처_기능성화장품 보고품목정보 are approved for this key; a new approval can take an hour or two to work.`
-      : `Some data could not be loaded (${esc(e.message)}).`;
-  } else toast('MFDS data updated');
-  render();
-  if (errs.length < 2 && !(errs.length && mf.what === 'firms')) mfShareSave();
-}
-function mfProgress(){ const p = $('mfProg'); p.hidden = !mf.busy; p.firstElementChild.style.width = (mf.total ? Math.min(100, mf.done / mf.total * 100) : 0) + '%'; if (mf.busy) mfHead(); }
-async function mfShareSave(){
-  if (!ghTok()){ mf.share = 'off'; return mfHead(); }
-  mf.share = 'saving'; mfHead();
+async function mfLoad(){
+  store.del('mf_cache'); // copy that this browser kept while it did the download itself
   try {
-    for (let k = 0; k < 3; k++){
-      const g = await ghFetch(`/contents/${MF_PATH}?ref=main`);
-      if (g.status !== 200 && g.status !== 404) throw g;
-      const sha = g.status === 200 ? (await g.json()).sha : undefined;
-      const r = await ghFetch(`/contents/${MF_PATH}`, {method: 'PUT', headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({message: `Save MFDS data (reports to ${MF.r && MF.r.last || '?'})`, content: b64(JSON.stringify(MF)), branch: 'main', ...(sha ? {sha} : {})})});
-      if (r.ok){ mf.share = 'ok'; return mfHead(); }
-      if (r.status !== 409 && r.status !== 422) throw r;
-    }
-    throw new Error('Could not save — try again.');
-  } catch(e){
-    mf.share = e instanceof Response ? (e.status === 401 || e.status === 403 || e.status === 404 ? 'Not shared: the token needs Contents: Read and write' : `Not shared (GitHub error ${e.status})`) : 'Not shared: could not reach GitHub';
-    mfHead();
-  }
-}
-async function mfShareLoad(){
-  try {
-    const r = await fetch(MF_PATH, {cache: 'no-cache'}); if (!r.ok) return;
-    const d = await r.json();
-    if (d && d.v === 1 && d.at > (MF.at || 0) && !mf.busy){ MF = d; mfSave(); mf.share = 'ok'; if (secOf(st.tab) === 'mfds') render(); }
-  } catch(e){}
+    const r = await fetch(MF_PATH, {cache: 'no-cache'}); if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const d = await r.json(); if (d.at > MF.at) MF = d;
+    mf.err = '';
+  } catch(e){ mf.err = e.message; }
+  if (secOf(st.tab) === 'mfds') render();
 }
 
 /* series */
@@ -2781,21 +2619,9 @@ const mfLastDay = () => MF.r && MF.r.last || '';
 
 /* header */
 function mfHead(){
-  const any = MF.f || MF.r;
-  const sh = mf.share === 'saving' ? 'Saving for other PCs…' : mf.share === 'ok' ? '<span style="color:var(--pos)">✓ Shared with other PCs</span>'
-    : mf.share === 'off' ? 'Not shared with other PCs <button class="link" id="mfTok" type="button">Add token</button>' : mf.share ? `<span style="color:var(--yoy)">${esc(mf.share)}</span> <button class="link" id="mfRetry" type="button">Retry</button>` : '';
   const ld = mfLastDay();
-  $('mfStat').innerHTML = any ? `<span>Last updated ${kstUtc(MF.at)}</span>${ld ? `<span>Reports to <b>${kxDate(ld)}</b></span>` : ''}${MF.f && st.tab === 'mn' ? `<span>${mfFmt(MF.f.n)} firms registered</span>` : ''}<span>${sh}</span>`
-    : '<span>No MFDS data yet. Press Update to load it (the first time every report since 2008 is read, which takes 15–20 minutes).</span>';
-  const prog = mf.total ? ` ${mf.done}/${mf.total}` : mf.done ? ` ${mf.done}` : '', due = mfDue();
-  $('mfUpd').innerHTML = mf.busy ? `<span class="stat">${mf.full ? 'Full update: takes 15–20 min; keep this tab open' : 'Reading the last months again; keep this tab open'}</span> <button class="btn sm" type="button" disabled>Updating ${mf.what}…${prog}</button>`
-    : (MF.r ? `${due ? '<span style="color:var(--yoy)">Full update due</span>' : ''}<button class="link" id="mfFullBtn" type="button" title="Last full update: ${kstUtc(mfFullAt()).slice(3, 13)}. Update reads this month and the last ${MF_BACK} months again. A full update reads every report since 2008, so corrections and withdrawals of older reports come in too; once every ${MF_FULL_DAYS} days is enough.">Full update (15–20 min)</button>` : '')
-      + '<button class="btn go" id="mfUpdBtn" type="button" style="height:32px;padding:0 18px">Update</button>';
-  if ($('mfUpdBtn')) $('mfUpdBtn').onclick = () => mfUpdate(false);
-  if ($('mfFullBtn')) $('mfFullBtn').onclick = () => mfUpdate(true);
-  if ($('mfTok')) $('mfTok').onclick = tokOpen;
-  if ($('mfRetry')) $('mfRetry').onclick = mfShareSave;
-  const a = $('mfAlert'); a.hidden = !mf.err; if (a.hidden === false){ a.className = 'alert err'; a.innerHTML = mf.err; }
+  $('mfStat').innerHTML = MF.r ? `<span>Last updated ${kstUtc(MF.at)}</span>${ld ? `<span>Reports to <b>${kxDate(ld)}</b></span>` : ''}${MF.f && st.tab === 'mn' ? `<span>${mfFmt(MF.f.n)} firms registered</span>` : ''}`
+    : mf.err ? `<span style="color:var(--yoy)">Could not read MFDS data (${esc(mf.err)}).</span>` : '<span>Loading MFDS data…</span>';
 }
 
 /* one stacked chart + period table, shared by the three tabs */
@@ -3480,7 +3306,7 @@ function render(){
 // One row per section of each industry. Sections that download in this page ('br': data.go.kr, with the key saved in this
 // browser) run one after another; sections that run on GitHub ('gh') all start at once. Each row shows its own result as soon as it has one.
 let home = !hashInd();
-const H_SECS = [['krx','Stocks','br'],['dart','DART','gh'],['trade','Exports / Imports','br'],['search','Google Search','gh'],['mfds','MFDS','br'],['kosis','KOSIS','gh'],['concert','KOPIS','gh'],['steam','Steam','gh'],['appstore','App Store','gh']];
+const H_SECS = [['krx','Stocks','br'],['dart','DART','gh'],['trade','Exports / Imports','br'],['search','Google Search','gh'],['mfds','MFDS','gh'],['kosis','KOSIS','gh'],['concert','KOPIS','gh'],['steam','Steam','gh'],['appstore','App Store','gh']];
 // every API the site uses: src = [source, section it feeds, industries when not all of the section's have it], one line each; box = the field its key is typed into (none = no key)
 const H_API = [
   {name: 'data.go.kr', url: 'https://www.data.go.kr', box: 'keyBox', src: [['Financial Services Commission', 'krx'], ['Korea Customs Service', 'trade'], ['Ministry of Food and Drug Safety', 'mfds']]},
@@ -3493,7 +3319,7 @@ const H_API = [
   {name: 'GitHub', url: 'https://github.com/settings/personal-access-tokens', box: 'tokBox', src: [['Not a source: runs the updates', '']]}];
 // "Stocks  K-Beauty, K-Pop"
 const hUse = ([, sec, only]) => { const R = hRows.filter(r => r.sec === sec && (!only || only.split(' ').includes(r.I.id))); return R.length ? `${esc(R[0].name)} <small>${R.length === IND.length ? 'all divisions' : R.map(r => esc(r.I.name)).join(', ')}</small>` : 'All sections that update on GitHub'; };
-const H_EST = {dart: 'about 5 min', search: '1–4 min', kosis: '2–5 min', concert: '1–4 min', steam: 'about 1 min', appstore: 'about 1 min'};
+const H_EST = {dart: 'about 5 min', search: '1–4 min', kosis: '2–5 min', concert: '1–4 min', mfds: '2–4 min', steam: 'about 1 min', appstore: 'about 1 min'};
 const H_NEED = {key: 'the data.go.kr API key is missing', tok: 'the GitHub token is missing', kosis: 'the KOSIS API key is missing', kopis: 'the KOPIS API key is missing'};
 const H_POLL = window.H_POLL_T || 10000; // ms between looks at a GitHub run
 const hRows = IND.flatMap(I => H_SECS.filter(s => I.secs.includes(s[0])).map(s => ({key: s[0] + ':' + I.id, sec: s[0], name: s[1], kind: s[2], I})));
@@ -3588,7 +3414,6 @@ async function homeScan(){
   hRows.forEach(r => { // what this browser has, then the files other PCs saved
     if (r.sec === 'krx') hNote(r, r.I === ind ? KX : store.json(KI(r.I, 'kx_cache'), null));
     if (r.sec === 'trade') hNote(r, r.I === ind ? cache : store.json(KI(r.I, 'ch2_cache'), null));
-    if (r.sec === 'mfds') hNote(r, MF);
   });
   homeView();
   await Promise.all(hRows.map(async r => { const d = await hGet(hFile(r)); if (hNote(r, r.sec === 'trade' ? d && d.cache : d)) homeRowView(r); }));
@@ -3605,7 +3430,7 @@ function homeRowView(r){
   hCell('hs-' + k, j.s === 'q' ? '<span class="hst q">Queued</span>'
     : j.s === 'run' ? `<span class="hst"><span class="spin"></span>${esc(j.msg || 'Updating…')}</span>${a}`
     : j.s === 'ok' ? '<span class="hst ok">✓ Updated</span>' + (j.note ? ` <small>${esc(j.note)}</small>` : '')
-    : j.s === 'fail' ? `<span class="hst fail">${j.need ? 'Not updated' : 'Failed'}: ${esc(j.msg)}</span>${a}` + (j.need ? `<button class="link" type="button" data-need="${j.need}">Add it</button>` : '') : r.sec === 'mfds' && mfDue() ? '<span class="hst q">Full update due (15–20 min, in MFDS)</span>' : '');
+    : j.s === 'fail' ? `<span class="hst fail">${j.need ? 'Not updated' : 'Failed'}: ${esc(j.msg)}</span>${a}` + (j.need ? `<button class="link" type="button" data-need="${j.need}">Add it</button>` : '') : '');
   hCell('ha-' + k, hBusy(r.key) ? '' : `<button class="link" type="button" data-run="${r.key}">${j.s === 'fail' ? 'Retry' : 'Update'}</button>`);
 }
 function homeView(){
@@ -3621,7 +3446,7 @@ function homeView(){
   IND.forEach(I => { document.querySelector(`[data-all="${I.id}"]`).disabled = hRows.filter(r => r.I === I).every(r => hBusy(r.key)); });
 }
 // Update button and progress box of the section on screen, from the state of its Home job (sections that run on GitHub)
-const H_BOX = {search: 'gt', dart: 'is', kosis: 'ko', concert: 'ct', steam: 'gm', appstore: 'gm'};
+const H_BOX = {search: 'gt', dart: 'is', kosis: 'ko', concert: 'ct', mfds: 'mf', steam: 'gm', appstore: 'gm'};
 const secKey = () => home ? '' : secOf(st.tab) + ':' + ind.id;
 function secUpd(){
   const key = secKey(), box = H_BOX[key.split(':')[0]]; if (!box) return;
@@ -3652,12 +3477,12 @@ function homeRun(keys, going){ // going: {key: run} of updates that already run 
   HB.total += rows.length;
   let need = '';
   rows.forEach(r => {
-    const miss = going ? '' : r.kind === 'br' ? (getKey() ? '' : 'key') : !ghTok() ? 'tok' : r.sec === 'kosis' && !store.get('kosis_key') ? 'kosis' : r.sec === 'concert' && !store.get('kopis_key') ? 'kopis' : '';
+    const miss = going ? '' : r.kind === 'br' ? (getKey() ? '' : 'key') : !ghTok() ? 'tok' : r.sec === 'kosis' && !store.get('kosis_key') ? 'kosis' : r.sec === 'concert' && !store.get('kopis_key') ? 'kopis' : r.sec === 'mfds' && !getKey() && hNoKey ? 'key' : '';
     if (miss){ need = need || miss; return hDone(r, 'fail', {msg: H_NEED[miss], need: miss}); }
     HJ[r.key] = {s: 'q'}; if (going) H_GOING[r.key] = going[r.key];
     if (r.kind === 'gh') hStart(r); else HQ.push(r);
   });
-  const ord = r => ['krx','trade','mfds'].indexOf(r.sec) * 10 + IND.indexOf(r.I); // the long MFDS download last
+  const ord = r => ['krx','trade'].indexOf(r.sec) * 10 + IND.indexOf(r.I);
   HQ.sort((a, b) => ord(a) - ord(b));
   homeView(); hPump();
   if (need) hNeed(need);
@@ -3667,8 +3492,8 @@ const H_GOING = {};
 async function homeResume(){
   if (!ghTok()) return;
   const I = ind;
-  await Promise.all(hRows.filter(r => r.I === I && ['search', 'dart', 'kosis', 'concert'].includes(r.sec) && !hBusy(r.key)).map(async r => {
-    try { const run = (await wfRuns({search: 'trends', dart: 'dart', kosis: 'kosis', concert: 'kopis'}[r.sec] + '.yml')).find(x => x.status !== 'completed' && (r.sec === 'concert' || runInd(x) === I.id)); if (run) homeRun([r.key], {[r.key]: run}); } catch(e){}
+  await Promise.all(hRows.filter(r => r.I === I && ['search', 'dart', 'kosis', 'concert', 'mfds'].includes(r.sec) && !hBusy(r.key)).map(async r => {
+    try { const run = (await wfRuns({search: 'trends', dart: 'dart', kosis: 'kosis', concert: 'kopis', mfds: 'mfds'}[r.sec] + '.yml')).find(x => x.status !== 'completed' && (['concert', 'mfds'].includes(r.sec) || runInd(x) === I.id)); if (run) homeRun([r.key], {[r.key]: run}); } catch(e){}
   }));
 }
 function hNeedDone(n){ // the missing key was saved: its "Not updated" lines go
@@ -3699,13 +3524,14 @@ async function hWorkflow(r, say, file, inputs, prep){
     const x = await ghFetch(`/actions/runs/${run.id}`); if (!x.ok) throw new Error(authMsg(x));
     run = await x.json();
   }
-  if (run.conclusion !== 'success') throw Object.assign(new Error(run.conclusion === 'cancelled' ? 'the run was cancelled' : r.sec === 'search' ? 'Google may have refused the requests' : r.sec === 'steam' || r.sec === 'appstore' ? `the run failed on GitHub (${r.name} may not have answered)` : `the run failed on GitHub (check the ${r.name} API key)`), {url: run.html_url});
+  if (run.conclusion !== 'success') throw Object.assign(new Error(run.conclusion === 'cancelled' ? 'the run was cancelled' : r.sec === 'search' ? 'Google may have refused the requests' : r.sec === 'steam' || r.sec === 'appstore' ? `the run failed on GitHub (${r.name} may not have answered)` : `the run failed on GitHub (check the ${r.sec === 'mfds' ? 'data.go.kr' : r.name} API key)`), {url: run.html_url});
   // read the new file straight from the repository; the public page takes a minute or two to catch up
   const f = await ghFetch(`/contents/${hFile(r)}?ref=main`, {headers: {Accept: 'application/vnd.github.raw+json'}});
   if (!f.ok) return;
   const d = await f.json(); hNote(r, d);
   if (r.sec === 'kosis'){ if (r.I === ind){ KO.data = d; KO.err = ''; } }
   else if (r.sec === 'concert'){ CT.data = d; CT.err = ''; }
+  else if (r.sec === 'mfds'){ MF = d; mf.err = ''; }
   else if (r.sec === 'steam' || r.sec === 'appstore'){ GM[r.sec] = d; GM.err[r.sec] = ''; }
   else if (r.I === ind && r.sec === 'dart'){ DART.data = d; DART.err = ''; FULL.data = null; if (st.isV === 'F') fullLoad(true); }
   else if (r.I === ind){ GT.json = d; GT.err = ''; gtBuild(); }
@@ -3715,6 +3541,7 @@ const H_JOB = {
   dart: (r, say) => hWorkflow(r, say, 'dart.yml', {industry: r.I.id}, () => secretPush('dart_key', 'DART_API_KEY', 'DART')),
   search: (r, say) => hWorkflow(r, say, 'trends.yml', {industry: r.I.id}),
   kosis: (r, say) => hWorkflow(r, say, 'kosis.yml', {industry: r.I.id}, () => secretPush('kosis_key', 'KOSIS_API_KEY', 'KOSIS')),
+  mfds: (r, say) => hWorkflow(r, say, 'mfds.yml', null, () => secretPush('ch_key', 'DATAGO_API_KEY', 'data.go.kr')),
   concert: (r, say) => hWorkflow(r, say, 'kopis.yml', null, () => secretPush('kopis_key', 'KOPIS_API_KEY', 'KOPIS')),
   steam: (r, say) => hWorkflow(r, say, 'games.yml', {source: 'steam'}),
   appstore: (r, say) => hWorkflow(r, say, 'games.yml', {source: 'appstore'}),
@@ -3766,14 +3593,6 @@ const H_JOB = {
     const sh = await shareSave(I, S, next);
     if (errors.length) throw new Error(`${errors.length} of ${plan.tasks.length} calls failed (the rest was updated): ` + hWhy(errors[0].err));
     return hShared(sh);
-  },
-  async mfds(r, say){
-    if (!mf.busy) mfUpdate(false, true); // the section's own update; a download that is already running is followed instead
-    while (mf.busy){ say(`Updating ${mf.what} ${mf.done}${mf.total ? ` / ${mf.total}` : ''}${mf.full ? ' (full update, 15–20 min)' : ''}`); await sleep(1000); }
-    while (mf.share === 'saving') await sleep(500);
-    hNote(r, MF);
-    if (mf.err){ const t = document.createElement('div'); t.innerHTML = mf.err; throw new Error(t.textContent.replace(/\.$/, '')); }
-    return hShared(mf.share);
   }};
 $('hAll').onclick = () => homeRun(hRows.map(r => r.key));
 $('v-home').onclick = e => {
@@ -3795,7 +3614,7 @@ function indEnter(){ // show the industry set by indSet(): remembered state firs
   $('pTo').value = per && per.to || cache.to || last;
   trimMonths(); hsChips(); cnChips(); footer(); render();
   gtLoad(); shareLoad(); dartLoad(); kxBonusLoad(); kxShareLoad(); koLoad(); homeResume();
-  if (ind.id === 'beauty' && !beautyLoaded){ beautyLoaded = true; mfShareLoad(); }
+  if (ind.id === 'beauty' && !beautyLoaded){ beautyLoaded = true; mfLoad(); }
   if (ind.id === 'kpop' && !popLoaded){ popLoaded = true; ctLoad(); }
   if (ind.id === 'kgame' && !gameLoaded){ gameLoaded = true; gmLoad(); }
 }
