@@ -465,6 +465,35 @@ def restated(name, code):
             out[p] = e
     return out
 
+FIRST_FILED = {('Kakao', '2022Q4')}  # the year was corrected, its nine months never were: the quarter = the annual report as first filed minus the nine months
+def first_filed(code, y):
+    """The annual report of year y as first filed: {'is': {key: KRW}, 'parts': {'geo:..' | 'sga:..' | 'prod:..': KRW}}, read once. The statements API only knows the corrected version, so the XBRL file and the document of the first one are read."""
+    kept, k = DOCS.setdefault('_first', {}), f'{code}|{y}'
+    if k in kept or RAW_IN: return kept.get(k)
+    d = get_json('list.json', corp_code=code, bgn_de=f'{y + 1}0101', end_de=f'{y + 1}0831', pblntf_ty='A', last_reprt_at='N', page_count=100)
+    no = min((x['rcept_no'] for x in d.get('list', []) if f'사업보고서 ({y}.12)' in x['report_nm']), default=None)
+    if not no: print('  first annual report not found', k, flush=True); return None
+    N, z = '{http://www.xbrl.org/2003/instance}', None
+    try:
+        z = zipfile.ZipFile(io.BytesIO(urllib.request.urlopen(f'{API}fnlttXbrl.xml?crtfc_key={KEY}&rcept_no={no}&reprt_code={REPORTS["A"]}', timeout=300).read()))
+        t = ET.fromstring(z.read(next(n for n in z.namelist() if n.endswith('.xbrl'))))
+    except Exception as e: print('  first annual report not read', k, type(e).__name__, flush=True); return None
+    ok = set()
+    for c in t.iter(N + 'context'):
+        dims = [m.text.split(':')[-1] for m in c.iter('{http://xbrl.org/2006/xbrldi}explicitMember')]
+        if dims == ['ConsolidatedMember'] and c.findtext(f'{N}period/{N}startDate') == f'{y}-01-01' and c.findtext(f'{N}period/{N}endDate') == f'{y}-12-31': ok.add(c.get('id'))
+    got = {el.tag.split('}')[1]: num(el.text) for el in t if el.get('contextRef') in ok and num(el.text) is not None}
+    I = {key: next((got[i] for i in ids if i in got), None) for key, ids, _ in ITEMS}
+    if I.get('rev') is None: I['rev'] = I.get('gp')  # Kakao tagged its operating revenue as gross profit
+    I = {a: b for a, b in I.items() if b is not None and a not in ('cogs', 'gp', 'sga')}
+    x = docs.download(no, API, KEY); parts = {}
+    if x and 'rev' in I and 'op' in I:
+        ts = docs.pick(docs.tables(x)); parts = docs.nine_months(ts, I['rev'], I['rev'] - I['op'])
+        parts.update({f'prod:{a[0]}': v for a, v in docs.rev_groups(ts, I['rev']).get('prod', {}).items()})
+    print('  first filed', k, no, {a: round(b / 1e9, 2) for a, b in {**I, **parts}.items()}, flush=True)
+    kept[k] = {'is': I, 'parts': parts}; DIRTY.append('first filed')
+    return kept[k]
+
 def add_segments(P, facts):
     """Put segment / region values into the periods of P. A group (segments, regions) is kept for a
     period only if its parts add up to total revenue, so intersegment sales, mixed member sets or
@@ -590,11 +619,24 @@ def build(name, code, stock):
     if INDUSTRY == 'net':
         segs = net_parts(name, rep, dict(zip(order, facts)), per, segs)
         restated_parts(name, rep, per, again, first)
+        for p in [p for n, p in FIRST_FILED if n == name and p in per]:
+            y, f = int(p[:4]), first_filed(code, int(p[:4])); d = per[p]
+            three = lambda k: [first.get(f'{y}Q{q}', per[f'{y}Q{q}']).get(k) for q in '123']
+            for k, v in f['is'].items() if f else ():
+                if None not in three(k): d[k] = round(v / 1e9 - sum(three(k)), 2)
+            if 'rev' in d and 'op' in d: d['opex'] = round(d['rev'] - d['op'], 2)
+            for g, t in (('geo:', 'rev'), ('prod:', 'rev'), ('sga:', 'opex')):
+                x = {g + NAMES.get(k[len(g):], k[len(g):]): v / 1e9 for k, v in f['parts'].items() if k.startswith(g)} if f else {}
+                x = {k: round(v - sum(a or 0 for a in three(k)), 2) for k, v in x.items()}
+                if x and t in d and abs(sum(x.values()) - d[t]) <= 0.01 * abs(d[t]): d.update(x)
+        tidy_game(first)
+        for d in first.values():
+            for k in [k for k in d if ':' in k and k.split(':')[1] in NAMES]: g, n = k.split(':')[:2]; d[f'{g}:{NAMES[n]}'] = d.pop(k)
     if name == 'KT': kt_cloud(rep, per)
     mend_parts(per)
     found = self_check(name, per, rep)
     more = {'calc': {p: RESTATED[(name, p)][1] for p in again}, 'newbasis': NEW_BASIS[name]} if name in NEW_BASIS else {}  # calc: quarters worked out from restated figures
-    return {'name': name, 'corp_code': code, 'stock_code': stock, 'basis': 'separate' if fs_used == {'OFS'} else 'consolidated', 'segments': segs, 'periods': per, **more, **({'check': found} if found else {})}
+    return {'name': name, 'corp_code': code, 'stock_code': stock, 'basis': 'separate' if fs_used == {'OFS'} else 'consolidated', 'segments': segs, 'periods': per, **more, **({'check': found} if found else {}), **({'first': {p: d for p, d in first.items() if d and not p.endswith('Q4')}} if INDUSTRY == 'net' and first else {})}
 
 NAVER_NEW = {'NaverPlatform': 'NaverPlatform', 'FinancialPlatform': 'FinancialPlatform', 'GlobalExpanding': 'Global business'}  # Naver's segments since 2026, given next to the old ones for 2025
 CORE = {'rev': 'revenue', 'op': 'operating profit', 'pbt': 'pre-tax profit', 'tax': 'income tax', 'np_all': 'net profit', 'np': 'net profit (owners)', 'b_assets': 'total assets', 'b_liab': 'total liabilities', 'b_eq': 'total equity',
@@ -660,11 +702,11 @@ def tidy_game(P):
 # Fourth quarters where the annual report is on another basis than that year's quarterly reports, so year - nine months does not work.
 # SKT 2021: SK Square was split off (discontinued operations). Kakao 2022 and 2023: Kakao Mobility's revenue was corrected in the annual reports.
 # Value = (year of the third-quarter report that restates the nine months, its name), checked against the companies' own releases on 2026-12-25:
-# SKT 4Q21 4,295 here, 4,298 in its release; Kakao 4Q23 1,998 here, about 1,999 from the growth rate in its 4Q24 release. Kakao's 3Q23 report did not restate 2022 (1,466 against 1,774), so 4Q22 stays blank.
+# SKT 4Q21 4,295 here, 4,298 in its release; Kakao 4Q23 1,998 here, about 1,999 from the growth rate in its 4Q24 release. Kakao's 3Q23 report did not restate 2022 (1,466 against 1,774), so 4Q22 comes from the annual report as first filed (FIRST_FILED).
 # Kakao 1Q-3Q23 (the same correction) and Naver 1Q-2Q20 (LINE left the accounts) are taken from the next year's reports, so that the four quarters add up to the year.
 RESTATED = {('SKT', '2021Q4'): (2022, '3Q22'), ('Kakao', '2022Q4'): None, ('Kakao', '2023Q1'): (2024, '1Q24'), ('Kakao', '2023Q2'): (2024, '2Q24'), ('Kakao', '2023Q3'): (2024, '3Q24'), ('Kakao', '2023Q4'): (2024, '3Q24'),
             ('Naver', '2020Q1'): (2021, '1Q21'), ('Naver', '2020Q2'): (2021, '2Q21')}
-NEW_BASIS = {'SKT': ['2021Q4', '2021FY'], 'Kakao': ['2023Q1', '2022FY'], 'Naver': ['2020Q1', '2020FY']}  # first quarter and first year on the new basis: the page gives no growth rate across it
+NEW_BASIS = {'SKT': ['2021Q4', '2021FY'], 'Kakao': ['2023Q1', '2022FY', '2023Q4'], 'Naver': ['2020Q1', '2020FY', '2020Q3']}  # first quarter and first year on the new basis (and the first such quarter in the lines as filed): the page gives no growth rate across it
 NAMES = {  # Korean or XBRL segment name -> one key and English name, so that a segment keeps one row when its name changes between reports
     '무선통신사업': 'Wireless', 'WirelessServiceContracts': 'Wireless', '유선통신사업': 'Fixed line', 'WiredCommunicationContract': 'Fixed line', '보안사업': 'Security', '보안': 'Security', '커머스사업': 'Commerce', '커머스': 'Commerce',
     '기타사업': 'Other', '기타': 'Other', 'AllOther': 'Other', '금융': 'Finance', '위성방송': 'Satellite TV', '부동산': 'Real estate', '기업': 'Enterprise', '기업사업부분': 'Enterprise', 'Marketing/Customer': 'Marketing / customer', '연결조정': 'Adjustment',

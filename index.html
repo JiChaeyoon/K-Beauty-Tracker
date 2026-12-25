@@ -2053,11 +2053,14 @@ const isPct = k => ['gpm','sgar','opm','npm','b_le','b_cr','c_fcfm'].includes(k)
 // A company that restated a year (newbasis = first quarter and first year on the new basis): no growth rate across the change, unless the item adds up over that year (net profit does when only a business was split off)
 function isCut(co, p, q, k){
   const nb = co.newbasis; if (!nb || /^[bc]_|^int$/.test(k) || (k.startsWith('f:') && st.tab !== 'is')) return false;
-  const b = p.endsWith('FY') ? nb[1] : nb[0]; if ((p >= b) === (q >= b)) return false;
+  const filed = k.startsWith('f:'), b = p.endsWith('FY') ? nb[1] : filed && nb[2] || nb[0]; if ((p >= b) === (q >= b)) return false; // nb[2]: first quarter on the new basis in the lines as filed
+  if (nb[0].endsWith('Q1') && !filed) return !(co.name === 'Naver' && ['np', 'np_all', 'nci'].includes(k)); // every quarter of that year is restated; LINE leaving did not change Naver's net profit
   const key = isPct(k) ? 'rev' : k, y = b.slice(0, 4), v = x => { const z = isVal(co, y + x, key); return z === null ? NaN : z; }, fy = v('FY');
   return !(Math.abs(v('Q1') + v('Q2') + v('Q3') + v('Q4') - fy) <= Math.abs(fy) * .005);
 }
-function isYoy(co, p, k){ if (isCut(co, p, isPrev(p), k)) return null; const a = isVal(co, p, k), b = isVal(co, isPrev(p), k); if (a === null || b === null) return null; return isPct(k) ? a - b : b > 0 ? (a / b - 1) * 100 : null; }
+// quarters restated later (co.first = as first reported): growth over the year before compares the figures as first reported on both sides
+const isFirst = (co, p, q, k) => co.first && co.first[p] && p >= co.newbasis[0] && q < co.newbasis[0] && !k.startsWith('f:') ? {...co, periods: {...co.periods, [p]: {...co.periods[p], ...co.first[p]}}} : null;
+function isYoy(co, p, k){ const f = isFirst(co, p, isPrev(p), k); if (!f && isCut(co, p, isPrev(p), k)) return null; const a = isVal(f || co, p, k), b = isVal(co, isPrev(p), k); if (a === null || b === null) return null; return isPct(k) ? a - b : b > 0 ? (a / b - 1) * 100 : null; }
 const isNum = v => v === null || !isFinite(v) ? '' : v.toLocaleString('en-US', {minimumFractionDigits: 1, maximumFractionDigits: 1});
 function renderIs(){
   const ra = st.tab === 'ra'; $('isW').hidden = $('isCard2').hidden = ra; $('raW').hidden = $('raCard').hidden = !ra;
@@ -2113,9 +2116,9 @@ function renderIs(){
     : `${co.name}: statements from ${isLab(all[0])}${firstSeg ? `; segment / region lines from ${isLab(firstSeg)}` : ''}. Q4 = full year minus 9-month cumulative. ${common} Segment and region lines come from the XBRL notes for recent reports and from the segment note tables in each report's text for older ones; they are shown only for periods where the parts add up to total revenue (where a company reports segments before intercompany eliminations, the elimination is its own line, Consolidation adjustment). Segment operating profit is shown only when it adds up to operating profit. Product, domestic / export, channel and SG&A detail lines are read from the tables in each report's text (business section and notes) and are used only when the table's total equals revenue / SG&A in the same report; quarters there = year-to-date minus the previous report. SG&A lines are grouped into the same items for every company.` + (co.name === 'JYP Entertainment' ? ' JYP regrouped its product lines in 2026: merchandise became its own line and part of Other moved into Recorded music, so 2026 YoY for those lines is not like for like; concerts, advertising and appearance fees did not change.' : '');
   if (st.tab === 'is' && co.newbasis){
     const why = {SKT: 'without the SK Square businesses', Kakao: '(Kakao Mobility revenue)', Naver: 'without LINE'}[co.name] || '', ps = Object.keys(calc), q4 = ps.filter(p => p.endsWith('Q4')), own = ps.filter(p => !p.endsWith('Q4'));
-    $('isNote').textContent += ` The company restated its ${co.newbasis[1].slice(0, 4)} results ${why}.${st.isF === 'Q' ? (own.length ? ` † ${own.map(isLab).join(', ')}: as repeated in the report of the same quarter a year later.` : '') + q4.map(p => ` † ${isLab(p)}: the restated full year minus the restated nine months in the ${calc[p]} report.`).join('') : ''} Earlier ${st.isF === 'Q' ? 'quarters' : 'years'} are as first reported, so no growth rate is given across that change.${co.name === 'Kakao' ? ' 4Q22 is blank because the nine months of 2022 were never restated in a report. The 2023 split by product and region is not restated there, so the whole correction is put on Platform and Korea.' : ''}`;
+    $('isNote').textContent += ` The company restated its ${co.newbasis[1].slice(0, 4)} results ${why}.${st.isF === 'Q' ? (own.length ? ` † ${own.map(isLab).join(', ')}: as repeated in the report of the same quarter a year later.` : '') + q4.map(p => ` † ${isLab(p)}: the restated full year minus the restated nine months in the ${calc[p]} report.`).join('') : ''} Earlier ${st.isF === 'Q' ? 'quarters' : 'years'} are as first reported, and growth over them uses the first reported figures of both quarters; where those do not exist, no growth rate is given.${co.name === 'Kakao' ? ' 4Q22 = the annual report as first filed minus nine months, because the nine months of 2022 were never restated. The 2023 split by product and region is not restated there, so the whole correction is put on Platform and Korea.' : ''}`;
   }
-  const open = {}; (co.check || []).forEach(([p, x]) => { if (!(co.name === 'Kakao' && p === '2022Q4')) (open[x] = open[x] || []).push(/^\d/.test(p) ? isLab(p) : p); }); // found by the check that runs on every update
+  const open = {}; (co.check || []).forEach(([p, x]) => { (open[x] = open[x] || []).push(/^\d/.test(p) ? isLab(p) : p); }); // found by the check that runs on every update
   if (Object.keys(open).length && !fullV) $('isNote').textContent += ` Open points from the automatic check: ${Object.entries(open).map(([x, p]) => `${p.join(', ')} ${x}`).join('; ')}.`;
 }
 $('isTable').addEventListener('click', e => { const tr = e.target.closest('tr.it'); if (!tr) return; st[stmt().sk + (st.isV === 'F' ? 'F' : '')] = tr.dataset.k; saveView(); renderIs(); });
@@ -2190,7 +2193,10 @@ function raTtm(co, p, k){
   if (co.newbasis && !/^c_|^int$/.test(k)){ // four quarters that are not all on one basis: the restated year itself, or nothing
     const b = co.newbasis[0], chk = k === 'ebitda' ? 'op' : k;
     if (p === b && p.endsWith('Q4')) return raFlow(co, p.slice(0, 4) + 'FY', k);
-    if (p > b && isCut(co, p, qShift(p, 3), chk)) return null;
+    if (p >= b && isCut(co, p, qShift(p, 3), chk)){
+      if (!co.first || !co.first[p]) return null;
+      let s = 0; for (let i = 0; i < 4; i++){ const x = qShift(p, i), v = raFlow(co.first[x] ? {...co, periods: {[x]: {...co.periods[x], ...co.first[x]}}} : co, x, k); if (v === null) return null; s += v; } return s; // all four as first reported
+    }
   }
   let s = 0; for (let i = 0; i < 4; i++){ const v = raFlow(co, qShift(p, i), k); if (v === null) return null; s += v; } return s;
 }
@@ -2220,8 +2226,8 @@ function raVal(co, p, k){
     case 'roa': return raDiv(T('np_all'), raAvg(co, p, 'b_assets'), 100);
     case 'roic': { const op = T('op'), pbt = T('pbt'), tx = T('tax'); let t = pbt > 0 && tx !== null ? tx / pbt : .22; if (t < 0 || t > .5) t = .22;
       const ic = raAvg(co, p, 'b_eq'), nd = raAvg(co, p, 'b_netdebt'); return op === null || ic === null || nd === null ? null : raDiv(op * (1 - t), ic + nd, 100); }
-    case 'revy': return isCut(co, p, isPrev(p), 'rev') ? null : raGrow(f('rev'), raFlow(co, isPrev(p), 'rev'));
-    case 'opy': return isCut(co, p, isPrev(p), 'op') ? null : raGrow(f('op'), raFlow(co, isPrev(p), 'op'));
+    case 'revy': if (isFirst(co, p, isPrev(p), 'rev')) return isYoy(co, p, 'rev'); return isCut(co, p, isPrev(p), 'rev') ? null : raGrow(f('rev'), raFlow(co, isPrev(p), 'rev'));
+    case 'opy': if (isFirst(co, p, isPrev(p), 'op')) return isYoy(co, p, 'op'); return isCut(co, p, isPrev(p), 'op') ? null : raGrow(f('op'), raFlow(co, isPrev(p), 'op'));
     case 'revt': return isCut(co, p, isPrev(p), 'rev') ? null : raGrow(T('rev'), raTtm(co, isPrev(p), 'rev'));
     case 'opt': return isCut(co, p, isPrev(p), 'op') ? null : raGrow(T('op'), raTtm(co, isPrev(p), 'op'));
     case 'dio': return raDiv(raBal(co, p, 'b_inv'), T('cogs'), 365);
