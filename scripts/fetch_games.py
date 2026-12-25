@@ -11,7 +11,7 @@ Steam gives only the current number of players and Apple only the current rankin
 be filled in later. Steam's review history goes back to the release of each game and is read again on every run.
 
 steam.json:    now {app: [players, UTC time]}
-               days {day (Korea time): {app: [24 readings, one per hour from 00h]}}   first reading of each hour; days to 2026-12-25 have 4 (one per six hours)
+               days {day (Korea time): {app: [48 readings, one per half hour from 00:00]}}   first reading of each half hour; 2026-12-25 was hourly until 21:30, days before have 4 (one per six hours)
                hist {app: [[month, average players, peak players], ...]}   months before our own readings, never changed here
                rev {app: [[month, positive, negative], ...]}, r30 {app: [positive, negative]} (last 30 days)
 appstore.json: days {day (Korea time): {country: {game: rank}}}   the last run of the day; a game not listed was outside the top 100
@@ -110,11 +110,14 @@ def steam():
                 raise RuntimeError(f'no player count for {app}')
             n = r['player_count']
             now[k] = [n, d['updated']]
-            slot = day.setdefault(k, [None] * 24)
+            slot = day.setdefault(k, [None] * 48)
             if len(slot) == 4:  # the day the readings went from 4 to 24: keep what was read, in the hour that starts its quarter
-                slot = day[k] = [slot[i // 6] if i % 6 == 0 else None for i in range(24)]
-            if slot[KST.hour] is None:
-                slot[KST.hour] = n
+                slot = [slot[i // 6] if i % 6 == 0 else None for i in range(24)]
+            if len(slot) == 24:  # the day the readings went from 24 to 48: what was read stays in the first half of its hour
+                slot = day[k] = [slot[i // 2] if i % 2 == 0 else None for i in range(48)]
+            i = KST.hour * 2 + (KST.minute >= 30)
+            if slot[i] is None:
+                slot[i] = n
         except Exception as e:
             bad.append(f'{name} players: {e}')
         if LIGHT:  # hourly run: players only; reviews change slowly and are read with the App Store ranks

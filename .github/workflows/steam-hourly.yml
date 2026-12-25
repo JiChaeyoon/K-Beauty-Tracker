@@ -1,10 +1,10 @@
-name: Steam players every hour
-run-name: Steam players every hour
+name: Steam players and the daily updates
+run-name: Steam players and the daily updates
 
 # The clock of the site: a short run, started every half hour by an outside alarm (cron-job.org calls "Run workflow")
 # and, as a backup, every ten minutes by GitHub's own schedule, which starts runs hours late or not at all.
-# 1. Steam gives the current number of players only, so it is read every hour:
-#    the first run of an hour saves the reading, and the later ones see it and skip that step.
+# 1. Steam gives the current number of players only, so it is read every half hour:
+#    the first run of a half hour saves the reading, and the later ones see it and skip that step.
 # 2. It starts the other updates when they are due (scripts/start_due.py): Google Search, stock prices, App Store ranks.
 #    Those workflows have no schedule of their own, so nothing runs twice.
 on:
@@ -24,15 +24,15 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.ref_name }}
-      - name: Read the players if this hour has no reading yet
+      - name: Read the players if this half hour has no reading yet
         env:
           LIGHT: "1"   # players only; reviews are read with the App Store ranks (games.yml)
         run: |
           set +e   # a missed reading must never fail the run (a failed run sends an email)
-          have() {   # is this hour (Korea time) already saved for most games?
-            python3 -c "import json, datetime as t; k = t.datetime.now(t.timezone.utc) + t.timedelta(hours=9); d = json.load(open('data/kgame/steam.json')); day = d.get('days', {}).get(k.strftime('%Y-%m-%d'), {}); n = sum(1 for s in day.values() if len(s) == 24 and s[k.hour] is not None); raise SystemExit(0 if n * 2 > len(d.get('games', [])) else 1)"
+          have() {   # is this half hour (Korea time) already saved for most games?
+            python3 -c "import json, datetime as t; k = t.datetime.now(t.timezone.utc) + t.timedelta(hours=9); d = json.load(open('data/kgame/steam.json')); day = d.get('days', {}).get(k.strftime('%Y-%m-%d'), {}); n = sum(1 for s in day.values() if len(s) == 48 and s[k.hour * 2 + (k.minute >= 30)] is not None); raise SystemExit(0 if n * 2 > len(d.get('games', [])) else 1)"
           }
-          if have; then echo "This hour is already saved"; exit 0; fi
+          if have; then echo "This half hour is already saved"; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           for i in 1 2 3; do   # another update may be saving at the same moment: take its file and add this reading to it
@@ -42,9 +42,9 @@ jobs:
             git commit -q -m "Update game data" && git push -q && exit 0
             sleep $((i * 5))
             git fetch -q origin "$GITHUB_REF_NAME" && git reset -q --hard "origin/$GITHUB_REF_NAME"
-            if have; then echo "Another run saved this hour"; exit 0; fi
+            if have; then echo "Another run saved this half hour"; exit 0; fi
           done
-          echo "::warning::This hour's reading was missed ($(date -u +%H:%M) UTC)"
+          echo "::warning::This reading was missed ($(date -u +%H:%M) UTC)"
           exit 0
       - name: Start the other updates that are due
         if: always()

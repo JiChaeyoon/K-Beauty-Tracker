@@ -3378,9 +3378,12 @@ function gmPick(cols, rows, key, file, src){
 }
 const gmN = (v, d = 0) => ({t: koN(v, d), x: koC(v, d)}), gmP = v => ({t: fmtP(v), c: cls(v), x: pctCell(v)});
 const gmBack = (ym, n) => idxYm(ymIdx(ym) - n), gmKeep = a => a.slice(-({'1Y': 12, '3Y': 36}[st.gP] || 1e9));
-// readings of one day -> [average, highest, number of readings, readings a full day has]. 24 a day (4 until 2026-12-25); the average needs 20 of 24 (all 4 of 4):
+// readings of one day -> [average, highest, number of readings, readings a full day has]. 48 a day, every half hour (24 on 2026-12-25, 4 before).
+// The average of a 48-reading day is taken hour by hour (the mean of an hour's readings first), so hours with two readings do not weigh double; it needs 20 of the 24 hours (20 of 24 readings, all 4 of 4 on the older days):
 // a few evening readings alone are far above the day's average, but GitHub sometimes skips a run
-const gmDay = r => { const v = (r || []).filter(x => x !== null), n = (r || []).length; return v.length ? [v.length >= (n === 4 ? 4 : Math.ceil(n * 5 / 6)) ? v.reduce((a, b) => a + b, 0) / v.length : null, Math.max(...v), v.length, n] : null; };
+const gmDay = r => { const v = (r || []).filter(x => x !== null), n = (r || []).length, mean = a => a.reduce((x, y) => x + y, 0) / a.length; if (!v.length) return null;
+  const h = n === 48 ? Array.from({length: 24}, (_, i) => r.slice(i * 2, i * 2 + 2).filter(x => x !== null)).filter(x => x.length).map(mean) : v;
+  return [h.length >= (n === 4 ? 4 : 20) ? mean(h) : null, Math.max(...v), v.length, n]; };
 // daily players of a game, date -> [average, high, number of readings]: past days from SteamDB files (true average and peak, readings null), then our own readings
 function gmDays(id){
   const out = new Map(), h = GM.sdb[id], t0 = h && Date.parse(h.from);
@@ -3436,7 +3439,7 @@ function gmPlayers(){
     koTable(head, labs.map((l, j) => [l, ...row(j)]).reverse(), 12, 'gm');
     grids.gm = {src, file: `Steam_players_${G[1].replace(/[^\w]+/g, '_')}_${daily ? 'daily' : 'monthly'}${span(labs)}`, head: head.map(c => c[0] + (c[1] ? ` (${c[1]})` : '')), rows: labs.map((l, j) => [l, ...row(j).map(c => c.x ?? null)])};
   }
-  gmNoteSet(`Players in the game on Steam at the same time. ${daily ? 'Readings = how many of the 24 hourly readings were taken (– = day from the SteamDB file); * = fewer than 20, so no average.' : '* = month not complete (no MoM or YoY).'}`, `Steam gives only the current number of players, so it is read every hour, 24 times a day (Korea time; 4 times a day until 2026-12-25). The high is the highest of those readings, so the true peak of a day can be a little higher. The average needs at least 20 of the 24 readings of a day (all 4 on the earlier days), and at least five such days for a month. Our own readings start on ${days[0]}.`
+  gmNoteSet(`Players in the game on Steam at the same time. ${daily ? 'Readings = how many of the 48 half-hourly readings were taken (– = day from the SteamDB file); * = fewer than 20 hours with a reading, so no average.' : '* = month not complete (no MoM or YoY).'}`, `Steam gives only the current number of players, so it is read every half hour, 48 times a day (Korea time; every hour on 2026-12-25 until 21:30, 4 times a day before). The high is the highest of those readings, so the true peak of a day can be a little higher. The average is taken hour by hour and needs a reading in at least 20 of the 24 hours of a day (all 4 on the earlier days), and at least five such days for a month. Our own readings start on ${days[0]}.`
     + (hd ? ` Days to ${hd.to} are from a chart file downloaded from SteamDB: the real average and peak of each day (UTC); ${hd.avg[0] === null ? `it has no daily averages before ${new Date(Date.parse(hd.from) + hd.avg.findIndex(v => v !== null) * 864e5).toISOString().slice(0, 10)}, so earlier monthly averages are from SteamCharts` : 'monthly numbers are worked out from them'}.${st.gS === '29720' ? ' Before December 2025 this is the original Guild Wars, which had the same Steam page.' : ''}${hd.peak.includes(null) ? ' Gaps: SteamDB has no numbers for those days.' : ''}` : '')
     + (hd ? '' : D.hist && (D.hist[st.gS] || []).length ? ` Months to ${D.hist[st.gS][D.hist[st.gS].length - 1][0]} are the monthly average and peak published by SteamCharts, which reads the same Steam number every hour.` : ' SteamCharts has no earlier months for this game.') + '');
 }
@@ -3629,14 +3632,14 @@ async function datagoPush(){
   try { await secretPush('ch_key', 'DATAGO_API_KEY', 'data.go.kr'); store.set('dg_pushed', sig); hNoKey = false; } catch(e){ toast(e.message); }
   if (home) hRows.forEach(homeRowView);
 }
-// When each section updates by itself, in UTC as in the workflow files: t = times of day, h = every hour at that minute. None = only with the Update button.
+// When each section updates by itself, in UTC as in the workflow files: t = times of day, h = every hour at that minute (p = every p minutes instead). None = only with the Update button.
 const H_AUTO = {krx: {n: 'Daily', t: ['05:40']}, search: {beauty: {n: 'Daily', t: ['21:00']}, kpop: {n: 'Daily', t: ['21:30']}, kgame: {n: 'Daily', t: ['22:00']}, kmed: {n: 'Daily', t: ['22:30']}, telco: {n: 'Daily', t: ['23:00']}, net: {n: 'Daily', t: ['23:30']}},
-  steam: {n: 'Every hour', h: 0}, appstore: {n: '4 times a day', t: ['00:17', '06:17', '12:17', '18:17']}};
+  steam: {n: 'Every 30 min', h: 0, p: 30}, appstore: {n: '4 times a day', t: ['00:17', '06:17', '12:17', '18:17']}};
 const H_WF = {krx: 'krx.yml', search: 'trends.yml', steam: 'steam-hourly.yml', appstore: 'games.yml'}, HA = {}, HA_GOT = {}; // HA_GOT[file]: true = run list read, false = could not read it
 const hSpec = r => { const a = H_AUTO[r.sec]; return a && (a.n ? a : a[r.I.id]); };
 // [the last time a run was due, the next time], in ms
 function hDue(a, now){
-  if (a.h !== undefined){ let d = Math.floor(now / 36e5) * 36e5 + a.h * 6e4; if (d > now) d -= 36e5; return [d, d + 36e5]; }
+  if (a.h !== undefined){ const P = (a.p || 60) * 6e4; let d = Math.floor(now / P) * P + a.h * 6e4; if (d > now) d -= P; return [d, d + P]; }
   const day = Math.floor(now / 864e5) * 864e5, all = [-1, 0, 1].flatMap(k => a.t.map(x => day + k * 864e5 + (+x.slice(0, 2) * 60 + +x.slice(3)) * 6e4)).sort((x, y) => x - y);
   return [all.filter(x => x <= now).pop(), all.find(x => x > now)];
 }
@@ -3645,7 +3648,7 @@ const hClock = (t, now) => { const k = new Date(t + 9 * 36e5), n = new Date(now 
 // Automatic column: the last scheduled run (manual runs are not counted), whether GitHub started the run that was due, and when the next one is due
 function hAuto(r){
   const a = hSpec(r); if (!a) return '<span class="hst q">–</span>';
-  const now = Date.now(), [D, N] = hDue(a, now), run = HA[r.key], got = HA_GOT[H_WF[r.sec]], grace = (a.h !== undefined ? 40 : 90) * 6e4; // GitHub often starts a scheduled run late
+  const now = Date.now(), [D, N] = hDue(a, now), run = HA[r.key], got = HA_GOT[H_WF[r.sec]], grace = (a.h !== undefined ? a.p ? 20 : 40 : 90) * 6e4; // GitHub often starts a scheduled run late
   const fresh = run && +new Date(run.at) >= D - 12e4, wait = !fresh && now - D <= grace;
   const show = u => u.s === 'run' ? `<span class="hst"><span class="spin"></span>Running</span>`
     : u.s === 'ok' ? `<span class="hst ok" title="${r.sec === 'steam' ? 'The last reading that was saved' : 'The automatic run finished without an error'}">✓ ${hClock(+new Date(u.at), now)}</span>`
@@ -3653,13 +3656,13 @@ function hAuto(r){
   const top = r.sec === 'krx' && hNoKey ? '<span class="hst q" title="The daily update needs the data.go.kr key on GitHub. Save the data.go.kr key and the GitHub token below; it is stored there by itself.">Key not on GitHub yet</span>'
     : got === undefined ? '<span class="hst q">Checking…</span>' : got === false && !run ? '<span class="hst q" title="GitHub did not answer. Reload the page to try again.">Could not check</span>'
     : fresh ? show(run) : wait ? (run ? show(run) : '<span class="hst q">No run yet</span>')
-    : `<span class="hst fail" title="${r.sec === 'steam' ? 'No reading was saved for this hour' : 'GitHub did not start the automatic run that was due at this time'}. Press Update to fill it in.">Not run ${hClock(D, now)}</span>`;
+    : `<span class="hst fail" title="${r.sec === 'steam' ? 'No reading was saved for this half hour' : 'GitHub did not start the automatic run that was due at this time'}. Press Update to fill it in.">Not run ${hClock(D, now)}</span>`;
   return `${top}<small class="hnx"><span class="hlb">${a.n} · </span>${wait ? 'due' : 'next'} ${hClock(wait ? D : N, now)}</small>`;
 }
 async function hAutoScan(){
   await Promise.all([...new Set(Object.values(H_WF))].map(async file => {
     try {
-      if (file === 'steam-hourly.yml'){ // GitHub is asked every ten minutes and only the first run of an hour saves, so the proof is the time of the last reading in the data
+      if (file === 'steam-hourly.yml'){ // an outside alarm starts a short run every half hour and only the first run of a half hour saves, so the proof is the time of the last reading in the data
         const d = await (await fetch('data/kgame/steam.json?t=' + Date.now(), {cache: 'no-store'})).json();
         hRows.filter(x => x.sec === 'steam').forEach(x => { HA[x.key] = {s: 'ok', at: d.updated}; });
         HA_GOT[file] = true; return;
