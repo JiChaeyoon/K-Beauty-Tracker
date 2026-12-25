@@ -37,6 +37,7 @@ def tables(x):
         if grid: out.append({'s': section[:60], 'c': ctx, 'g': grid})
     return out
 
+R_GEO = re.compile(r'^(한국|국내|대한민국|본사소재지|외국|해외|국외|일본|중국|대만|미국|북미|유럽|아시아)')
 NUM = re.compile(r'^\(?-?[\d,]{4,}\)?$')
 def pick(ts):
     """Keep SG&A-like tables (flag g) and the tables of the business section (flag b)."""
@@ -50,7 +51,10 @@ def pick(ts):
         # segment / region notes: a note table that names segments or regions and carries revenue
         seg = (len(g) <= 40 and re.search(r'주석|부문', t['s']) and re.search(r'매출|영업수익|수익\(', flat)
                and re.search(r'부문|지역|국내|한국|대한민국|중국|아시아|북미|미국|본사 소재지', t['c'] + ' ' + flat))
-        if sga or biz or da or seg: keep.append({'s': t['s'], 'c': t['c'], 'g': g, 'k': ('g' if sga else '') + ('b' if biz else '') + ('d' if da else '') + ('s' if seg else '')})
+        # revenue by region in the revenue note ("revenue from contracts with customers" by region: NC, L&C Bio), whatever the note is called
+        reg = (not seg and len(g) <= 40 and re.search(r'생기는\s*수익|영업수익|매출', flat) and not re.search(r'지분율|결산월|장부금액|소유주식', flat)
+               and len({m.group(0) for r in g for c in r for m in [R_GEO.match(c.replace(' ', ''))] if m}) >= 2)
+        if sga or biz or da or seg or reg: keep.append({'s': t['s'], 'c': t['c'], 'g': g, 'k': ('g' if sga else '') + ('b' if biz else '') + ('d' if da else '') + ('s' if seg else '') + ('r' if reg else '')})
     return keep
 
 def load_cache():
@@ -77,14 +81,15 @@ def ensure(cache, rcepts, api, key):
     """Download the documents that are not cached yet. Returns how many were added."""
     seen = set(cache.setdefault('_d2', []))  # reports already read with the depreciation tables kept (older cache entries lack them)
     seen &= set(cache.setdefault('_s1', []))  # ... and with the segment / region note tables kept
+    seen &= set(cache.setdefault('_r1', []))  # ... and with the revenue-by-region tables of the revenue note kept
     todo = [r for r in rcepts if r not in cache or r not in seen]
     def one(r):
         x = download(r, api, key)
         return r, (pick(tables(x)) if x is not None else None)
     with ThreadPoolExecutor(3) as ex:
         for r, t in ex.map(one, todo):
-            if t is not None: cache[r] = t; cache['_d2'].append(r); cache['_s1'].append(r)
-    cache.pop('_d', None); cache['_d2'] = sorted(set(cache['_d2'])); cache['_s1'] = sorted(set(cache['_s1']))
+            if t is not None: cache[r] = t; cache['_d2'].append(r); cache['_s1'].append(r); cache['_r1'].append(r)
+    cache.pop('_d', None); cache['_d2'] = sorted(set(cache['_d2'])); cache['_s1'] = sorted(set(cache['_s1'])); cache['_r1'] = sorted(set(cache['_r1']))
     return len(todo)
 
 # ---------- reading the tables ----------
@@ -424,7 +429,8 @@ def notes(ts, T, OP):
     out = []
     if not T: return out
     for t in ts:
-        if 's' not in t['k'] or '연결' not in t['s']: continue
+        only = 'r' in t['k'] and 's' not in t['k']  # a table kept for its regions: nothing else is read from it
+        if not only and ('s' not in t['k'] or '연결' not in t['s']): continue
         g = t['g']; res = None
         body = [r for r in g if any(val(x) is not None and re.search(r'\d', x) for x in r)]
         if len(body) >= 3 and len({nz(r[0]).replace('합계', '') for r in body}) == 1 and all(len(r) > 2 and val(r[1]) is None for r in body):  # the first column says the same on every line (Pearl Abyss: 지역): the label is the last text cell
@@ -438,6 +444,8 @@ def notes(ts, T, OP):
                 head = lambda cc: [nz(g[h][cc]) for h in range(i) if cc < len(g[h]) and val(g[h][cc]) is None and nz(g[h][cc])]
                 rowlab = nz(g[i][0])
                 if REVW.match(rowlab) or '매출' in rowlab or '수익' in rowlab:
+                    head0 = head; span = lambda cc: head0(cc)[-1] if head0(cc) and head0(cc)[-1] in ('3개월', '누적') else None  # each region has a three-month and a year-to-date column (NC)
+                    if span(c): head = lambda cc: head0(cc)[:-1] if span(cc) == span(c) else []
                     for lo in range(c - 1, 0, -1):
                         cols = [cc for cc in range(lo, c) if V[i][cc] is not None and head(cc) and not TOTW.match(head(cc)[-1])]
                         if len(cols) >= 2 and near(sum(V[i][cc] for cc in cols), T, 2 * u):
@@ -465,6 +473,7 @@ def notes(ts, T, OP):
         if op is not None and (not OP or abs(sum(op.values()) - OP) > max(abs(OP) * 0.01, 2e6)): op = None
         real = [k for k in d if not ADJW.search(k)]
         kind = 'geo' if '지역' in t['c'] or sum(bool(GEOW.match(k)) for k in real) >= max(2, len(real) - 1) else 'seg'
+        if only and (kind != 'geo' or sum(bool(GEOW.match(k)) for k in real) < len(real)): continue
         out.append((kind, d, op))
     return out
 

@@ -33,11 +33,6 @@ jobs:
           DART_API_KEY: ${{ secrets.DART_API_KEY }}
           INDUSTRY: ${{ inputs.industry }}
         run: python scripts/fetch_dart.py
-      - name: One-off check of the filings (branch only)
-        if: hashFiles('scripts/probe.py') != ''
-        env:
-          DART_API_KEY: ${{ secrets.DART_API_KEY }}
-        run: python scripts/probe.py || true
       - name: Internet, also Coupang's results from the SEC
         if: inputs.industry == 'net'
         env:
