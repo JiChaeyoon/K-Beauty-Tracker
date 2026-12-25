@@ -822,6 +822,22 @@ function indSet(id){
 }
 const SHORT = {ALL:'World', US:'US', CN:'China', JP:'Japan', GB:'UK', AE:'UAE', HK:'Hong Kong', ROW:'Rest of world'};
 const PAL = ['var(--c1)','var(--c2)','var(--c3)','var(--c4)','var(--c5)','var(--c6)','var(--c7)','var(--c8)'];
+// line colour of each company or service, from its logo: [dark mode, light mode]. Shifted where two on one chart would look alike or a colour would not show
+// (black logos are white in dark mode). No logo colour was found for: SM (its pink), TMON, WeMakePrice, Hello Nature, Devsisters, Cosmecca Korea, L&C Bio, d'Alba.
+const CO_COLOR = {
+  'skt': ['#ff8a1a','#f27000'], 'sk telecom': ['#ff8a1a','#f27000'], 'kt': ['#fe2e36','#e6141c'], 'lg u+': ['#eb3fa8','#d6007f'], // telecom
+  'naver': ['#03c75a','#02ab4d'], 'naver shopping': ['#03c75a','#02ab4d'], 'naver ai': ['#03c75a','#02ab4d'], 'kakao': ['#ffcd00','#dba900'], 'kakaotalk': ['#ffcd00','#dba900'], 'coupang': ['#e94b22','#e94b22'], 'daum': ['#1e84ff','#1e84ff'], // internet
+  'gmarket': ['#2f9dff','#067dfd'], '11st': ['#ff6f9c','#f0447a'], 'aliexpress': ['#ff9d94','#ff7a70'], 'temu': ['#fb8f1a','#f08a00'], 'naver plus store': ['#8fe3b4','#6fc795'], 'auction': ['#d8305f','#c0184f'], 'interpark': ['#6472ff','#4154ff'], 'musinsa': ['#f0f3f6','#1f2328'], 'kurly': ['#b05cd6','#5f0080'], 'tmon': ['#c49a6c','#a67a4a'], 'wemakeprice': ['#c08fb0','#a56a92'], 'lotte on': ['#a84a32','#8a2210'], 'ssg.com': ['#f8dc46','#c9ae00'], 'oasis market': ['#a9c94a','#8aa02e'], 'hello nature': ['#5f8f86','#4d7d74'], // online shopping
+  'chatgpt': ['#f0f3f6','#1f2328'], 'gemini': ['#4c8df6','#4285f4'], 'claude': ['#d97757','#d97757'], 'clova x': ['#7fe0cf','#35b5c0'], 'kanana': ['#ffcd00','#dba900'], 'chatgpt for kakao': ['#917a22','#8f7000'], // AI services
+  'hybe': ['#f0f3f6','#1f2328'], 'sm entertainment': ['#ff5fa2','#e63f8a'], 'jyp entertainment': ['#009ce7','#009ce7'], 'yg entertainment': ['#a1845f','#8a7a66'], // entertainment
+  'nc': ['#3a83c9','#004f8c'], 'krafton': ['#f0f3f6','#1f2328'], 'pearl abyss': ['#a9b1ba','#7d8791'], 'shift up': ['#5fae49','#569a43'], 'netmarble': ['#b5794f','#7a4a30'], 'com2us': ['#f04040','#dc2828'], 'neowiz': ['#8f7dff','#5a55e0'], 'devsisters': ['#ff9a2e','#f28500'], // games
+  'apr': ['#d59b44','#c4862a'], 'amorepacific': ['#35a7e0','#1f87c9'], "d'alba global": ['#c39ae2','#a57ad0'], 'cosmax': ['#e8434a','#ce1d22'], 'kolmar korea': ['#5a6cff','#162d99'], 'cosmecca korea': ['#3fb950','#30a147'], // beauty
+  'pharmaresearch': ['#2fb457','#1f9a45'], 'classys': ['#9ad4f5','#70b6e1'], 'hugel': ['#2a86c8','#006fa0'], 'l&c bio': ['#f0883e','#eb670f'], // medical
+};
+CO_COLOR["d'alba"] = CO_COLOR["d'alba global"];
+{ const v = i => Object.values(CO_COLOR).map((c, n) => `--b${n}:${c[i]}`).join(';'), el = document.createElement('style'); // as CSS variables, so that Light / Dark switches them at once
+  el.textContent = `:root{${v(0)}}:root[data-theme=light]{${v(1)}}`; document.head.append(el); }
+const coColor = (name, other) => { const i = Object.keys(CO_COLOR).indexOf(name.toLowerCase()); return i < 0 ? other : `var(--b${i})`; };
 const FLOW = {exp:'Exports',imp:'Imports',bal:'Trade balance'};
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1552,7 +1568,7 @@ $('tradeUpd').onclick = load;
 const GT_ANCHOR = 'medicube';
 // line colour per brand, close to each brand's own colour (lower-case name -> colour); others use PAL
 const BRAND_COLOR = {'medicube':'#e8338b', 'cosrx':'#7a8ba6', 'laneige':'var(--c1)', 'anua':'#6fb35a',
-  'beauty of joseon':'#c0504d', 'dr.melaxin':'#d4a84b', 'aestura':'#2fb3c0', "d'alba":'#a98bd6'};
+  'beauty of joseon':'#c0504d', 'dr.melaxin':'#d4a84b', 'aestura':'#2fb3c0'};
 const GT_GEO = {'':'Worldwide', WW:'Worldwide', WORLDWIDE:'Worldwide', WORLD:'Worldwide', US:'US', 'UNITED STATES':'US', GB:'UK', UK:'UK', 'UNITED KINGDOM':'UK',
   DE:'Germany', GERMANY:'Germany', FR:'France', FRANCE:'France', JP:'Japan', JAPAN:'Japan', KR:'Korea', KOREA:'Korea', 'SOUTH KOREA':'Korea',
   '미국':'US', '영국':'UK', '독일':'Germany', '프랑스':'France', '일본':'Japan', '대한민국':'Korea', '한국':'Korea', '전 세계':'Worldwide', '전세계':'Worldwide'};
@@ -1671,7 +1687,7 @@ function renderGt(){
   $('gtLegend').onclick = e => { const b = e.target.closest('[data-on]'); if (!b) return; const k = b.dataset.on;
     if (k === '*') GT.on[onKey] = new Set(p.series.map(s => s.name)); else if (k === '') GT.on[onKey] = first(); else if (on.has(k)){ if (on.size > 1) on.delete(k); } else on.add(k);
     renderGt(); };
-  const lab = p.dates.slice(from), cols = S.map((s, k) => ({name: s.name, color: BRAND_COLOR[s.name.toLowerCase()] || PAL[(p.series.length > PAL.length ? k : s.i) % PAL.length], v: sm(s.v).slice(from)}));
+  const lab = p.dates.slice(from), cols = S.map((s, k) => ({name: s.name, color: BRAND_COLOR[s.name.toLowerCase()] || coColor(s.name, PAL[(p.series.length > PAL.length ? k : s.i) % PAL.length]), v: sm(s.v).slice(from)}));
   const terms = S.map(x => x.name).filter(nm => p.kinds[nm] === 'term'), topics = p.series.some(x => p.kinds[x.name] && p.kinds[x.name] !== 'term');
   $('gtSub').textContent = `${p.geo} · ${GT_GRAN[p.gran]} · ${p.dates[from]} to ${p.dates[N-1]} · index, 100 = peak ${allOn ? 'in this panel and region' : 'of the lines shown, in this region'}`
     + (topics ? ' · Google topics' + (terms.length ? ` (search term: ${terms.join(', ')})` : '') : '') + (p.derived ? ' · monthly average of weekly data' : '') + (p.note ? ` · ${p.note}` : '') + (p.partial ? ` · latest point incomplete (data to ${p.asof})` : '');
@@ -2227,9 +2243,9 @@ function renderRa(){
   // chart: the clicked ratio for all six (the picked company drawn bold)
   $('raTtl').textContent = name; $('raDef').textContent = def;
   const on = D.companies.map((c, j) => ({c, j})).filter(x => ix.some(i => val[x.j][i] !== null));
-  $('raLeg').innerHTML = on.map(x => `<span style="${!cmp && x.j !== sel ? 'opacity:.55' : ''}"><i class="ln" style="background:${RA_CLR[x.j % 6]}"></i>${esc(x.c.name)}</span>`).join('');
+  $('raLeg').innerHTML = on.map(x => `<span style="${!cmp && x.j !== sel ? 'opacity:.55' : ''}"><i class="ln" style="background:${coColor(x.c.name, RA_CLR[x.j % 6])}"></i>${esc(x.c.name)}</span>`).join('');
   if (!ix.length || !on.length) noData('raFig', 'No data for this ratio.');
-  else chart('raFig', {labels: ix.map(i => isLab(all[i])), stacks: [], lines: on.map(x => ({color: RA_CLR[x.j % 6], o: cmp || x.j === sel ? 1 : .35, v: ix.map(i => val[x.j][i]), w: cmp ? 2 : x.j === sel ? 3 : 1.4}))
+  else chart('raFig', {labels: ix.map(i => isLab(all[i])), stacks: [], lines: on.map(x => ({color: coColor(x.c.name, RA_CLR[x.j % 6]), o: cmp || x.j === sel ? 1 : .35, v: ix.map(i => val[x.j][i]), w: cmp ? 2 : x.j === sel ? 3 : 1.4}))
       .sort((a, b) => a.w - b.w),
     yUnit: u, yFmt: t => t.toLocaleString('en-US', {maximumFractionDigits: Math.abs(t) < 10 ? 1 : 0}),
     tipRows: k => on.map(x => [x.c.name, val[x.j][ix[k]]]).sort((a, b) => (b[1] ?? -Infinity) - (a[1] ?? -Infinity)).map(([n, v]) => `${n} ${v === null ? '–' : raFmt(v, u, dp)}`)});
@@ -2548,7 +2564,7 @@ function kxCandle(){
 /* Performance */
 function kxPerf(){
   const seg = $('kFR'); fix('kFR', KX_FRG.map(r => r[0])); seg.innerHTML = segHtml(KX_FRG.map(r => [r[0], r[0]]), st.kFR);
-  $('kFChips').innerHTML = KX_COS.map((c, i) => `<button type="button" data-c="${c.code}" style="--c:${KX_CLR[i]}" class="${st.kF.includes(c.code) ? 'on' : ''}"><i></i>${esc(c.k)}</button>`).join('')
+  $('kFChips').innerHTML = KX_COS.map((c, i) => `<button type="button" data-c="${c.code}" style="--c:${coColor(c.k, KX_CLR[i])}" class="${st.kF.includes(c.code) ? 'on' : ''}"><i></i>${esc(c.k)}</button>`).join('')
     + KX_IDX.map((x, i) => `<button type="button" class="on" disabled style="--c:${KX_ICLR[i]}"><i></i>${x.k}</button>`).join('');
   kxPerfDraw();
 }
@@ -2557,7 +2573,7 @@ function kxPerfData(){
   const days = (KX_FRG.find(r => r[0] === st.kFR) || KX_RG[3])[1], all = [...new Set([...KX_COS.flatMap(c => (KX.s[c.code] || []).map(r => r[0])), ...KX_IDX.flatMap(x => (KX.i[x.k] || []).map(r => r[0]))])].sort();
   let D; if (st.kFR === 'YTD'){ const y0 = (all[all.length - 1] || '').slice(0, 4) + '0101', j = all.findIndex(d => d >= y0); D = all.slice(Math.max(0, j - 1)); } else D = all.slice(-Math.min(all.length, days + 1));
   const d0 = D[0];
-  const ser = [...KX_COS.map((c, i) => ({k: c.k, c: KX_CLR[i], rows: kxDaily(c.code), on: st.kF.includes(c.code)})), ...KX_IDX.map((x, i) => ({k: x.k, c: KX_ICLR[i], rows: KX.i[x.k] || [], idx: 1, on: true}))]
+  const ser = [...KX_COS.map((c, i) => ({k: c.k, c: coColor(c.k, KX_CLR[i]), rows: kxDaily(c.code), on: st.kF.includes(c.code)})), ...KX_IDX.map((x, i) => ({k: x.k, c: KX_ICLR[i], rows: KX.i[x.k] || [], idx: 1, on: true}))]
     .filter(s => s.on).map(s => { const r = s.rows.filter(x => x[0] >= d0); if (!r.length) return null; const m = new Map(r.map(x => [x[0], x[4] / r[0][4] * 100])); return {...s, m, last: r[r.length - 1][4] / r[0][4] * 100}; }).filter(Boolean);
   return {D, ser};
 }
