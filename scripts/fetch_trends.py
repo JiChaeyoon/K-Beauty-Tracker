@@ -143,6 +143,7 @@ if INDUSTRY in ("telco", "net"):
     TOPIC_IDS = {}
 if INDUSTRY == "telco":
     REQUESTS = [("carriers", ["SK Telecom", "KT", "LG U+"], NOT_KR)]
+    TOPIC_IDS = {"SK Telecom": "/m/02fz1t", "KT": "/m/03p2j86", "LG U+": "/m/08rznv"}  # the companies, from the lookup in the run log (2026-12-25)
     TOPIC_QUERIES = {"SK Telecom": ["SKT", "SK텔레콤"], "KT": ["KT Corporation", "케이티", "KT 통신"], "LG U+": ["LG Uplus", "LG유플러스", "유플러스"]}
     TOPIC_TYPE = re.compile(r"compan|corporation|telecom|provider|carrier|business|operator", re.I)  # KT is also a baseball club
 if INDUSTRY == "net":
