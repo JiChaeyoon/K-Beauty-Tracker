@@ -333,7 +333,7 @@ def complete(rows, e):
         if 'b_nci' in b: b['b_eqown'] = b['b_eq'] - b['b_nci']
         elif not any('비지배' in r['account_nm'] or '소수주주' in r['account_nm'] for r in bs): b['b_eqown'] = b['b_eq']
     line = lambda rx: next((num(r['thstrm_amount']) for r in cf if re.fullmatch(rx, anm(r)) and num(r['thstrm_amount']) is not None), None)
-    for k, rx in (('c_cfo', '영업활동(으로인한|으로부터의)?현금흐름'), ('c_capex', '유형자산(및투자부동산)?의+취득'), ('c_intang', '무형자산의취득'), ('c_div', '배당금의?지급'), ('c_cash', '(기말|당기말|반기말|분기말)의?(연결)?(재무상태표상의?)?현금및현금성자산')):
+    for k, rx in (('c_cfo', '영업활동(으로인한|으로부터의)?현금흐름'), ('c_capex', '유형자산(및투자부동산)?의+취득'), ('c_intang', '무형자산의취득'), ('c_div', '배당금?의?지급|현금배당'), ('c_cash', '(기말|당기말|반기말|분기말)의?(연결)?(재무상태표상의?)?현금및현금성자산')):
         v = line(rx) if k not in c else None
         if v is not None: c[k] = v if k in ('c_cfo', 'c_cash') else -abs(v)
     if 'c_cff' not in c and any(aid(r) == 'CashFlowsFromUsedInFinancingActivities' for r in cf) and 'c_cfo' in c: c['c_cff'] = 0  # the line is there, left empty
@@ -702,13 +702,13 @@ def restated_parts(name, rep, P, again, first):
                 now = {k: v * 1e9 for k, v in P[f'{y}FY'].items() if k.startswith(g)} if q == '4' else {k: v for k, v in cum[q].items() if k.startswith(g)}
                 old = {k: v for k, v in cum[prev].items() if k.startswith(g)}
                 if now and (old or q == '1'): P[p].update({k: round((now.get(k, 0) - old.get(k, 0)) / 1e9, 2) for k in {**now, **old}})
-        if name == 'Kakao' and all(f'{y}Q{q}' in first or q == '4' for q in '1234'):  # the correction is in Kakao Mobility, so Content stays and Platform takes the difference
-            for q in '123':
-                c = first[f'{y}Q{q}'].get('prod:Content')
-                if c: P[f'{y}Q{q}'].update({'prod:Content': c, 'prod:Platform': round(P[f'{y}Q{q}']['rev'] - c, 2)})
-            c = P[f'{y}FY'].get('prod:Content')
-            if c and all('prod:Content' in P[f'{y}Q{q}'] for q in '123'):
-                c = round(c - sum(P[f'{y}Q{q}']['prod:Content'] for q in '123'), 2); P[f'{y}Q4'].update({'prod:Content': c, 'prod:Platform': round(P[f'{y}Q4']['rev'] - c, 2)})
+        if name == 'Kakao' and all(f'{y}Q{q}' in first for q in '1234'):  # the correction is in Kakao Mobility: Platform revenue in Korea takes the difference, the other parts stay as reported
+            for g, home in (('prod:', 'Platform'), ('geo:', 'CountryOfDomicile')):
+                old = [{NAMES.get(k.split(':')[1], k.split(':')[1]): v for k, v in first[f'{y}Q{q}'].items() if k.startswith(g)} for q in '123']; fy = {k[len(g):]: v for k, v in P[f'{y}FY'].items() if k.startswith(g)}
+                if not fy or any(set(o) != set(fy) for o in old): continue
+                old.append({k: v - sum(o[k] for o in old) for k, v in fy.items()})
+                for q, o in zip('1234', old):
+                    d = P[f'{y}Q{q}']; o[home] = d['rev'] - sum(v for k, v in o.items() if k != home); d.update({g + k: round(v, 2) for k, v in o.items()})
 
 def net_parts(name, rep, facts, P, segs):
     """Internet: revenue by segment and by region, worked out again from the year-to-date figures of each year's own reports. The next year's report repeats them on
