@@ -14,12 +14,14 @@ if not CONTACT: sys.exit('SEC_CONTACT is not set')
 CIK = '0001834584'
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data', 'net', 'sec.json')
 FLOW = {  # key: us-gaap accounts, the first that has the period
-    'rev': ['Revenues', 'RevenueFromContractWithCustomerExcludingAssessedTax'], 'cogs': ['CostOfRevenue', 'CostOfGoodsAndServicesSold'], 'gp': ['GrossProfit'], 'sga': ['OperatingExpenses', 'SellingGeneralAndAdministrativeExpense'],
+    'rev': ['Revenues', 'RevenueFromContractWithCustomerExcludingAssessedTax'], 'cogs': ['CostOfRevenue', 'CostOfGoodsAndServicesSold'], 'gp': ['GrossProfit'], 
     'op': ['OperatingIncomeLoss'], 'pbt': ['IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest', 'IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments'], 'tax': ['IncomeTaxExpenseBenefit'],
-    'np_all': ['ProfitLoss', 'NetIncomeLoss'], 'np': ['NetIncomeLoss'], 'da': ['DepreciationDepletionAndAmortization', 'DepreciationAndAmortization'],
+    'np_all': ['ProfitLoss', 'NetIncomeLoss'], 'np': ['NetIncomeLoss'],
+    'c_da': ['DepreciationDepletionAndAmortization', 'DepreciationAndAmortization'],
     'c_cfo': ['NetCashProvidedByUsedInOperatingActivities'], 'c_cfi': ['NetCashProvidedByUsedInInvestingActivities'], 'c_cff': ['NetCashProvidedByUsedInFinancingActivities'], 'c_capex': ['PaymentsToAcquirePropertyPlantAndEquipment']}
-STOCK = {'b_assets': ['Assets'], 'b_liab': ['Liabilities'], 'b_equity': ['StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest', 'StockholdersEquity'], 'b_cash': ['CashAndCashEquivalentsAtCarryingValue'],
-    'b_inv': ['InventoryNet'], 'b_ca': ['AssetsCurrent'], 'b_cl': ['LiabilitiesCurrent']}
+STOCK = {'b_assets': ['Assets'], 'b_liab': ['Liabilities'], 'b_eq': ['StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest', 'StockholdersEquity'], 'b_eqown': ['StockholdersEquity'], 'b_cash': ['CashAndCashEquivalentsAtCarryingValue'],
+    'b_inv': ['InventoryNet'], 'b_ca': ['AssetsCurrent'], 'b_cl': ['LiabilitiesCurrent'], 'b_ppe': ['PropertyPlantAndEquipmentNet'], 'b_recv': ['AccountsReceivableNetCurrent'], 'b_pay': ['AccountsPayableCurrent'],
+    'b_stdebt': ['ShortTermBorrowings'], 'b_ltdebt': ['LongTermDebtNoncurrent'], 'b_intang': ['Goodwill']}
 
 
 def get(url):
@@ -91,13 +93,19 @@ def main():
         for k, v in got.items(): seg.setdefault(k, {}).update(v)
     print('segment accounts:', {k: len(v) for k, v in sorted(seg.items())})
     for (m, acc), spans in seg.items():
-        kind = '' if acc in FLOW['rev'] else ':op' if 'EBITDA' in acc.upper() else None
+        kind = 'seg:' if acc in FLOW['rev'] else 'eb:' if acc.startswith('AdjustedEarnings') else None
         if kind is None: continue
-        for p, v in periods(spans).items(): P.setdefault(p, {})[f'seg:{m[:-6] if m.endswith("Member") else m}{kind}'] = v
+        for p, v in periods(spans).items(): P.setdefault(p, {})[kind + re.sub('(Segment)?(Member)?$', '', m)] = v
+    for d in P.values():
+        if 'rev' in d and 'cogs' in d:
+            d['gp'] = d['rev'] - d['cogs']
+            if 'op' in d: d['sga'] = d['gp'] - d['op']  # "operating, general and administrative": all costs other than cost of sales
+        if 'c_capex' in d: d['c_capex'] = -d['c_capex']  # outflows are negative, as in dart.json
     P = {p: {k: round(v / 1e6, 1) for k, v in d.items()} for p, d in sorted(P.items()) if 'rev' in d}
-    names = sorted({k.split(':')[1] for d in P.values() for k in d if k.startswith('seg:')})
+    names = sorted({k for d in P.values() for k in d if ':' in k}, reverse=True)
     out = {'updated': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), 'unit': 'US$ mn', 'companies': [{'name': 'Coupang', 'cik': CIK, 'stock_code': 'CPNG', 'basis': 'consolidated',
-        'segments': [{'key': 'seg:' + n, 'label': re.sub(r'(?<=[a-z])(?=[A-Z])', ' ', n), 'group': 'seg'} for n in names], 'periods': P}]}
+        'segments': [{'key': n, 'label': re.sub(r'(?<=[a-z])(?=[A-Z])', ' ', n.split(':')[1]), 'group': n.split(':')[0]} for n in names], 'periods': P}]}
+    print('stock accounts found:', [k for k in STOCK if any(k in d for d in P.values())], [n for n in facts if 'Debt' in n or 'Borrow' in n][:40])
     if len(P) < 8: sys.exit('Too few periods; keeping the old file')
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, 'w', encoding='utf-8') as f: json.dump(out, f, ensure_ascii=False, separators=(',', ':'))
