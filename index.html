@@ -672,7 +672,7 @@ thead th,#isTable th:first-child,#raTable th:first-child,#mfCoTable th{backgroun
       <div class="tools">
         <button class="btn sm" data-copy="ko" type="button">Copy table</button>
         <button class="btn sm" data-xlsx="ko" type="button">Download Excel</button>
-        <span id="koOne" hidden><select class="kosel" id="koOneM" aria-label="Period to copy" style="height:28px"></select> <button class="btn sm" id="koOneB" type="button">Copy one column</button></span>
+        <span id="koOne" hidden style="white-space:nowrap"><label>From <select class="kosel" id="koOneM" aria-label="First period to copy" style="height:28px"></select></label> <span id="koOneTo"></span> <button class="btn sm" id="koOneB" type="button">Copy columns</button></span>
         <span class="src" id="koSrc">Source: Statistics Korea (KOSIS)</span>
       </div>
     </div>
@@ -3154,9 +3154,11 @@ function tlRender(){
   const ok1 = !!C.first && (koF() === 'M' || (t === 'nx' && koF() === 'Q')); $('koOne').hidden = !ok1;
   let chk = '';
   if (ok1){
-    const opts = per.slice().reverse(), m = opts.includes(st['tM_' + t]) ? st['tM_' + t] : opts[0];
-    $('koOneM').innerHTML = opts.map(p => `<option value="${p}"${p === m ? ' selected' : ''}>${tlLab(p)}</option>`).join('');
-    const ck = tlCheck(m); chk = ` Copy one column = every line of the sheet for one ${t === 'nx' ? 'quarter' : 'month'}, rows ${C.first} to ${C.last} of the workbook in order. ` + (ck[1] ? `Sums for ${tlLab(m)}: ${ck[0]} of ${ck[1]} match.` : '');
+    const opts = per.slice().reverse(), cols = tlCols(per), n = cols.length, w = t === 'nx' ? 'quarter' : 'month';
+    $('koOneM').innerHTML = opts.map((p, i) => `<option value="${i + 1}"${i + 1 === n ? ' selected' : ''}>${tlLab(p)}</option>`).join('');
+    $('koOneTo').textContent = `to ${tlLab(opts[0])}`; $('koOneB').textContent = n > 1 ? `Copy ${n} columns` : 'Copy 1 column';
+    const ck = cols.map(tlCheck).reduce((a, b) => [a[0] + b[0], a[1] + b[1]], [0, 0]);
+    chk = ` Copy columns = every line of the sheet, one column for each ${w}, rows ${C.first} to ${C.last} of the workbook in order.` + (ck[1] ? ` Sums for ${tlLab(cols[0])}${n > 1 ? ' to ' + tlLab(opts[0]) : ''}: ${ck[0]} of ${ck[1]} match.` : '');
   }
   $('koNote').textContent = C.note + chk + (labs.some(l => l.endsWith('*')) ? ' * = period to date.' : '');
 }
@@ -3183,11 +3185,14 @@ function tlCheck(p){ // [sums that match, sums checked]
   return [C.filter(Boolean).length, C.length];
 }
 $('koSel').onchange = e => { st['tB_' + st.tab] = +e.target.value; delete st['tK_' + st.tab]; saveView(); renderKo(); };
-$('koOneM').onchange = e => { st['tM_' + st.tab] = e.target.value; saveView(); renderKo(); };
+$('koOneM').onchange = e => { st['tN_' + st.tab] = +e.target.value; saveView(); renderKo(); };
+// the newest periods to copy, oldest first. KOSIS revises recent figures, so the last three months (two quarters) are copied unless another start is picked; subscriber numbers are final
+let tlPer = [];
+const tlCols = per => (tlPer = per).slice(-Math.min(per.length, st['tN_' + st.tab] || {no: 3, nr: 3, nx: 2}[st.tab] || 1));
 $('koOneB').onclick = () => {
-  const C = TL[st.tab], p = $('koOneM').value, S = tlSheet(p), H = tlHdr(p), rows = [];
-  for (let r = C.first; r <= C.last; r++){ const o = S.get(r); rows.push(H[r] || (o && o.x !== null ? String(o.x) : '')); }
-  copyText(rows.join('\n'), `${tlLab(p)} copied: paste at ${tlCol(p)}${C.first}`);
+  const C = TL[st.tab], ps = tlCols(tlPer), cols = ps.map(p => [tlHdr(p), tlSheet(p)]), rows = [];
+  for (let r = C.first; r <= C.last; r++) rows.push(cols.map(([H, S]) => { const o = S.get(r); return H[r] || (o && o.x !== null ? String(o.x) : ''); }).join('\t'));
+  copyText(rows.join('\n'), `${tlLab(ps[0])}${ps.length > 1 ? ' to ' + tlLab(ps[ps.length - 1]) : ''} copied: paste at ${tlCol(ps[0])}${C.first}`);
 };
 const tlPick = tr => { st['tK_' + st.tab] = tr.dataset.k; saveView(); renderKo(); };
 $('koTable').addEventListener('click', e => { const tr = e.target.closest('tr.it'); if (tr) tlPick(tr); });
