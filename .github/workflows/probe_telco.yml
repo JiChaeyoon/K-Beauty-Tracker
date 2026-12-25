@@ -6,21 +6,12 @@ on:
 permissions:
   contents: read
 jobs:
-  web:
+  kosis:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - run: python probe/web.py || true
+      - env: {KOSIS_API_KEY: "${{ secrets.KOSIS_API_KEY }}"}
+        run: python probe/kosis.py || true
       - uses: actions/upload-artifact@v4
-        with: {name: web, path: out, if-no-files-found: ignore}
-  dart:
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix: {stock: ['017670', '030200', '032640', '035420', '035720']}
-    steps:
-      - uses: actions/checkout@v4
-      - env: {DART_API_KEY: "${{ secrets.DART_API_KEY }}", STOCK: "${{ matrix.stock }}"}
-        run: python probe/dart.py || true
+        with: {name: kosis, path: out, if-no-files-found: ignore}
