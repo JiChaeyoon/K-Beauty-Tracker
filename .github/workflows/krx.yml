@@ -10,7 +10,7 @@ on:
       industry:
         description: Which industry to update
         type: choice
-        options: [all, beauty, kpop, kgame, kmed]
+        options: [all, beauty, kpop, kgame, kmed, telco, net]
         default: all
 
 permissions:

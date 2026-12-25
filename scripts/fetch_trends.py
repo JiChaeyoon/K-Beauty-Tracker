@@ -39,10 +39,10 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-# INDUSTRY picks what to track: "" = K-Beauty (data/trends.json), "kpop" = K-Pop (data/kpop/trends.json), "kgame" = K-Game (data/kgame/trends.json), "kmed" = K-Medical Aesthetics (data/kmed/trends.json)
+# INDUSTRY picks what to track: "" = K-Beauty (data/trends.json), "kpop" = K-Pop (data/kpop/trends.json), "kgame" = K-Game (data/kgame/trends.json), "kmed" = K-Medical Aesthetics (data/kmed/trends.json), "telco" = Telco, "net" = Internet
 SPELLINGS = {}  # search term -> what to ask Google for instead
 INDUSTRY = os.environ.get("INDUSTRY", "").strip().replace("beauty", "")
-if INDUSTRY not in ("", "kpop", "kgame", "kmed"):
+if INDUSTRY not in ("", "kpop", "kgame", "kmed", "telco", "net"):
     sys.exit("Unknown INDUSTRY %r" % INDUSTRY)
 OUT = os.path.join(ROOT, "data", INDUSTRY, "trends.json")
 
@@ -138,6 +138,20 @@ if INDUSTRY == "kmed":
     # terms without a topic: count the Korean spelling (and the Korean brand name) too; "a + b" = searches for a or b
     SPELLINGS = {"Ultraformer": "ultraformer + shurink + 슈링크", "Volnewmer": "volnewmer + 볼뉴머", "Botulax": "botulax + 보툴렉스", "Letybo": "letybo + 레티보",
                  "Re2O": "re2o + 리투오", "Skin booster": "skin booster + skin boosters + 스킨부스터"}
+if INDUSTRY in ("telco", "net"):
+    NOT_KR = ["US", "GB", "DE", "FR", "JP"]  # Korean services: Korea and Worldwide only
+    TOPIC_IDS = {}
+if INDUSTRY == "telco":
+    REQUESTS = [("carriers", ["SK Telecom", "KT", "LG U+"], NOT_KR)]
+    TOPIC_QUERIES = {"SK Telecom": ["SKT", "SK텔레콤"], "KT": ["KT Corporation", "케이티", "KT 통신"], "LG U+": ["LG Uplus", "LG유플러스", "유플러스"]}
+    TOPIC_TYPE = re.compile(r"compan|corporation|telecom|provider|carrier|business|operator", re.I)  # KT is also a baseball club
+if INDUSTRY == "net":
+    REQUESTS = [
+        ("platforms", ["Naver", "KakaoTalk", "Coupang", "Daum"], NOT_KR),
+        ("shopping", ["Coupang", "Gmarket", "11st", "AliExpress", "Temu"], NOT_KR),
+    ]
+    TOPIC_QUERIES = {"Naver": ["네이버"], "KakaoTalk": ["카카오톡"], "Coupang": ["쿠팡"], "Daum": ["다음 포털", "Daum portal"], "Gmarket": ["G마켓", "지마켓"], "11st": ["11번가", "11street"],
+                     "AliExpress": ["알리익스프레스"], "Temu": ["테무"]}
 # interval -> periods to ask for, longest first (a date = from then to today; a number = that many days up to today).
 # If Google answers with a coarser interval than wanted, the next period is tried. Limits checked 2026-12-22: 269 days is still daily (270 weekly), 1889 still weekly (1900 monthly).
 MONTH_FROM = "2015-01-01"  # first month to show; Google has data since 2004

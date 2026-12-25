@@ -16,9 +16,9 @@ import dart_docs as docs
 
 KEY = os.environ.get('DART_API_KEY', '').strip()
 if not KEY: sys.exit('DART_API_KEY is not set')
-# INDUSTRY picks the companies: '' = K-Beauty (data/dart.json), 'kpop' = K-Pop (data/kpop/dart.json), 'kgame' = K-Game (data/kgame/dart.json), 'kmed' = K-Medical Aesthetics (data/kmed/dart.json)
+# INDUSTRY picks the companies: '' = K-Beauty (data/dart.json), 'kpop' = K-Pop (data/kpop/dart.json), 'kgame' = K-Game (data/kgame/dart.json), 'kmed' = K-Medical Aesthetics (data/kmed/dart.json), 'telco' = Telco, 'net' = Internet (Coupang files with the SEC, not here)
 INDUSTRY = os.environ.get('INDUSTRY', '').strip().replace('beauty', '')
-if INDUSTRY not in ('', 'kpop', 'kgame', 'kmed'): sys.exit(f'Unknown INDUSTRY {INDUSTRY!r}')
+if INDUSTRY not in ('', 'kpop', 'kgame', 'kmed', 'telco', 'net'): sys.exit(f'Unknown INDUSTRY {INDUSTRY!r}')
 DATA = os.path.join(os.path.dirname(__file__), '..', 'data', INDUSTRY)
 OUT = os.path.join(DATA, 'dart.json')
 API = 'https://opendart.fss.or.kr/api/'
@@ -35,6 +35,10 @@ if INDUSTRY == 'kgame':
         ('Com2uS', None, '078340'), ('Neowiz', None, '095660'), ('Devsisters', None, '194480')]
 if INDUSTRY == 'kmed':
     COMPANIES = [('PharmaResearch', None, '214450'), ('Classys', None, '214150'), ('Hugel', None, '145020'), ('L&C Bio', None, '290650')]
+if INDUSTRY == 'telco':
+    COMPANIES = [('SKT', None, '017670'), ('KT', None, '030200'), ('LG U+', None, '032640')]
+if INDUSTRY == 'net':
+    COMPANIES = [('Naver', None, '035420'), ('Kakao', None, '035720')]
 REPORTS = {'1': '11013', '2': '11012', '3': '11014', 'A': '11011'}
 ITEMS = [  # key, standard account ids (without prefix), Korean name starts
     ('rev', ['Revenue'], ['매출액', '영업수익', '수익(매출액)', '매출']),
@@ -471,11 +475,11 @@ def build(name, code, stock):
     da_fill(P, rep, years)
     per = {p: {k: round(v / 1e9, 2) for k, v in d.items()} for p, d in sorted(P.items())}
     FULL[name] = dict(full_statements(rep, sorted(P)), periods=sorted(P))
-    if INDUSTRY == 'kgame': tidy_game(per); fill_owner_profit(per, FULL[name])
+    if INDUSTRY in ('kgame', 'telco', 'net'): tidy_game(per); fill_owner_profit(per, FULL[name])
     return {'name': name, 'corp_code': code, 'stock_code': stock, 'basis': 'separate' if fs_used == {'OFS'} else 'consolidated', 'segments': segs, 'periods': per}
 
 def tidy_game(P):
-    """K-Game: these companies report one line of operating expenses, read above as cost of sales (NC with a minus sign in 2019-2020).
+    """K-Game, Telco and Internet: these companies report one line of operating expenses, read above as cost of sales (NC with a minus sign in 2019-2020).
     Operating expenses = revenue - operating profit; cost of sales, gross profit and SG&A stay only where they were really reported."""
     for d in P.values():
         if 'rev' not in d or 'op' not in d: continue

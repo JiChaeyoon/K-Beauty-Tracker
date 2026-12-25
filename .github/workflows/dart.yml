@@ -7,7 +7,7 @@ on:
       industry:
         description: Which industry to update
         type: choice
-        options: [beauty, kpop, kgame, kmed]
+        options: [beauty, kpop, kgame, kmed, telco, net]
         default: beauty
 
 permissions:
@@ -39,7 +39,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          D=data; case "$INDUSTRY" in kpop|kgame|kmed) D=data/$INDUSTRY;; esac
+          D=data; case "$INDUSTRY" in kpop|kgame|kmed|telco|net) D=data/$INDUSTRY;; esac
           git add $D/dart.json $D/dart_full.json $D/dart_docs.json.gz
           if [ -f $D/dart_rows.json.gz ]; then git add $D/dart_rows.json.gz; fi
           if git diff --cached --quiet; then echo "No change"; exit 0; fi
