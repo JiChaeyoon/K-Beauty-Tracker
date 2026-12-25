@@ -11,7 +11,7 @@ Steam gives only the current number of players and Apple only the current rankin
 be filled in later. Steam's review history goes back to the release of each game and is read again on every run.
 
 steam.json:    now {app: [players, UTC time]}
-               days {day (Korea time): {app: [48 readings, one per half hour from 00:00]}}   first reading of each half hour; 2026-12-25 was hourly until 21:30, days before have 4 (one per six hours)
+               days {day (Korea time): {app: [48 readings, one per half hour from 00:00]}}   first reading of each half hour; our own readings start on 2026-12-25, which was hourly until 21:30 (earlier days: steamdb.json)
                hist {app: [[month, average players, peak players], ...]}   months before our own readings, never changed here
                rev {app: [[month, positive, negative], ...]}, r30 {app: [positive, negative]} (last 30 days)
 appstore.json: days {day (Korea time): {country: {game: rank}}}   the last run of the day; a game not listed was outside the top 100
