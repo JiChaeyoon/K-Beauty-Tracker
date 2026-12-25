@@ -559,7 +559,7 @@ thead th,#isTable th:first-child,#raTable th:first-child,#mfCoTable th{backgroun
       <div class="gthead"><span class="stat" id="isStat">Loading DART data…</span><span id="isUpd" class="upd"></span></div>
       <div id="isW">
       <div class="bar"><div class="seg" data-s="isC"></div></div>
-      <div class="bar"><div class="seg" data-s="isF"></div><div class="seg" data-s="isP"></div><div class="seg" data-s="isV"></div><div class="seg" data-s="isN"></div></div>
+      <div class="bar"><div class="seg" data-s="isF"></div><div class="seg" data-s="isP"></div><div class="seg" data-s="isV"></div></div>
       <div class="ishead"><h2 id="isTtl"></h2><span class="big" id="isLv"></span><span id="isLy"></span></div>
       <div class="legend" id="isLegend"></div>
       <div class="fig" id="isFig"><div class="tip"></div></div>
@@ -860,7 +860,7 @@ const store = {
 /* ---------- state ---------- */
 let sel, custom, cache; // cache: {from, to, months:[...], s:{'hs|cn':[[exp k$],[imp k$]]}, names:{hs:name}, at}
 let M = [];
-const ST_DEF = Object.assign({tab:'kp', flow:'exp', cn:'ALL', hs:'3304', per:'3Y', freq:'M', unit:'mn', cby:'cn', cmode:'amt', cpickHs:'3304', cpickCn:'ALL', metric:'exp', dby:'hs', dpickCn:'ALL', dpickHs:'3304', order:'desc', isC:'', isF:'Q', isP:'All', isK:'rev', bsK:'b_assets', cfK:'c_cfo', isV:'S', isN:'en', raC:'cmp', raK:'roe', raF:'Q', raP:'All'},
+const ST_DEF = Object.assign({tab:'kp', flow:'exp', cn:'ALL', hs:'3304', per:'3Y', freq:'M', unit:'mn', cby:'cn', cmode:'amt', cpickHs:'3304', cpickCn:'ALL', metric:'exp', dby:'hs', dpickCn:'ALL', dpickHs:'3304', order:'desc', isC:'', isF:'Q', isP:'All', isK:'rev', bsK:'b_assets', cfK:'c_cfo', isV:'S', raC:'cmp', raK:'roe', raF:'Q', raP:'All'},
   {gtP:'K-beauty brands', gtG:'Worldwide', gtR:'month', gtN:'All', gtS:'raw', gtM:'y', sxC:'ALL', sxK:'kb', sxH:'3304', sxP:'All'},
   {kC: '', kV: 'P', kI: 'D', kR: '1Y', kFR: '1Y', kSort: ''},
   {mV: 'claim', mF: 'Q', mP: '10Y', mS: 'n'}, {oF: 'M', oG: 'Q', oP: '5Y', oS: 'n', oC: 'all', oI: 'T1', oA: 'prod', oT: 'mobile'}, {dC: '', dH: '', dC2: '', dM: 'l', oR: '계', oX: '0'}, {pM: 'a', pF: 'M', pP: 'All', pR: 'd30', pRm: '', pS: '1000'}, {gS: '578080', gA: '', gC: 'kr', gF: 'M', gP: '3Y', gV: 'g'});
@@ -2002,12 +2002,10 @@ async function fullLoad(fresh){
 }
 const FULL_B = ['Assets','CurrentAssets','NoncurrentAssets','Liabilities','CurrentLiabilities','NoncurrentLiabilities','Equity','EquityAndLiabilities','Revenue','GrossProfit','OperatingIncomeLoss','ProfitLossBeforeTax','ProfitLoss',
   'CashFlowsFromUsedInOperatingActivities','CashFlowsFromUsedInInvestingActivities','CashFlowsFromUsedInFinancingActivities','CashAndCashEquivalentsAtEndOfPeriodCf'];
-const fullEn = id => { const t = id.replace(/Cf$/, '').replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/([A-Z])([A-Z][a-z])/g, '$1 $2').replace(/ From Used In /, ' from (used in) ').replace(/Noncurrent/g, 'Non-current').replace(/Noncontrolling/g, 'Non-controlling').replace(/Rightofuse/g, 'Right-of-use').replace(/Shortterm/g, 'Short-term').replace(/Longterm/g, 'Long-term');
-  return t[0] + t.slice(1).replace(/ ([A-Z])(?=[a-z])/g, (m, ch) => ' ' + ch.toLowerCase()); };
 function fullOf(co){ const c = FULL.data && FULL.data.companies[co.name]; if (!c) return null; if (!c.ix){ c.ix = {}; c.periods.forEach((p, i) => c.ix[p] = i); } return c; }
 function fullRows(co){
   const c = fullOf(co); if (!c) return [];
-  return (c[st.tab] || []).map((l, i) => ({k: `f:${i}:${l.id || l.ko}`, n: st.isN === 'ko' || !l.id ? l.ko : fullEn(l.id), c: FULL_B.includes(l.id) ? 'b' : '', tip: l.id ? (st.isN === 'ko' ? fullEn(l.id) : l.ko) : ''}));
+  return (c[st.tab] || []).map((l, i) => ({k: `f:${i}:${l.id || l.ko}`, n: l.ko, c: FULL_B.includes(l.id) ? 'b' : ''}));
 }
 // companies on the DART pages; Stocks has more (ind.cos) and uses the DART results of all of them for PER / PBR
 const dartShown = () => DART.data && ind.dartCos ? {...DART.data, companies: ind.dartCos.map(k => DART.data.companies.find(c => c.name === k)).filter(Boolean)} : DART.data;
@@ -2068,8 +2066,7 @@ function renderIs(){
   const D = dartShown(), seg = (key, opts) => { const el = document.querySelector(`.seg[data-s="${key}"]`); fix(key, opts.map(o => o[0])); el.innerHTML = segHtml(opts, st[key]); };
   if (!D){ $('isStat').textContent = DART.err || 'Loading DART data…'; noData('isFig', DART.err || 'Loading…'); $('isTable').innerHTML = ''; grids.is = grids.isc = null; return; }
   seg('isC', D.companies.map(c => [c.name, c.name])); seg('isF', [['Q','Quarterly'],['A','Annual']]); seg('isP', [['3Y','3Y'],['5Y','5Y'],['10Y','10Y'],['All','All']]);
-  seg('isV', (isCo() || {}).cik ? [['S','Summary']] : [['S','Summary'],['F','As reported']]); document.querySelector('.seg[data-s="isV"]').hidden = !!(isCo() || {}).cik; const fullV = st.isV === 'F', nEl = document.querySelector('.seg[data-s="isN"]');
-  nEl.hidden = !fullV; if (fullV) seg('isN', [['en','English'],['ko','한국어']]);
+  seg('isV', (isCo() || {}).cik ? [['S','Summary']] : [['S','Summary'],['F','As reported']]); document.querySelector('.seg[data-s="isV"]').hidden = !!(isCo() || {}).cik; const fullV = st.isV === 'F';
   const S = stmt(), co = isCo();
   if (fullV && !((fullOf(co) || {})[st.tab] || []).length){
     if (!FULL.data && !FULL.err) fullLoad();
@@ -2110,7 +2107,7 @@ function renderIs(){
   const firstSeg = co.segments.length ? Object.keys(co.periods).sort().find(p => co.segments.some(x => x.key in co.periods[p])) : null;
   const common = 'Each period uses the figure in its own report (later restatements not applied).';
   $('isNote').textContent = co.cik ? `${co.name}: from its 10-Q and 10-K filings with the SEC, in US$ mn; not converted to KRW. A quarter is as reported, or the year to date minus the earlier quarters (Q4 = full year minus nine months). SG&A = operating, general and administrative expenses. Adjusted EBITDA by segment is the company's own measure. Borrowings and as-reported lines are not collected.`
-    : fullV ? `${co.name}: every line as the company filed it with DART, in the order of its latest report; lines only older reports have are slotted in where they were. Signs are as filed (some companies show outflows as positive numbers). ${st.tab === 'cf' ? 'Quarters = this report minus the previous one (reports are cumulative). ' : st.tab === 'is' ? 'Q4 = full year minus 9-month cumulative. ' : ''}${common} English names come from the standard account codes; lines without a standard code keep the Korean name. Hover a name to see the other language.`
+    : fullV ? `${co.name}: every line as the company filed it with DART, in the order of its latest report; lines only older reports have are slotted in where they were. Signs are as filed (some companies show outflows as positive numbers). ${st.tab === 'cf' ? 'Quarters = this report minus the previous one (reports are cumulative). ' : st.tab === 'is' ? 'Q4 = full year minus 9-month cumulative. ' : ''}${common} Names are the company's own Korean names in the filing (from its latest report that has the line).`
     : st.tab === 'bs' ? `${co.name}: balances at each period end. ${common} Totals come from DART's standard accounts; receivables, payables, financial assets and borrowings are grouped by account name because companies label them differently (borrowings = loans and bonds, or "financial liabilities" where a company reports only that; leases shown separately). Negative net debt means net cash.`
     : st.tab === 'cf' ? `${co.name}: quarterly reports give cash flows from the start of the year, so a quarter = this report minus the previous one. Outflows (capex, dividends) are negative. ${common} Depreciation & amortisation is shown only where the company lists it on the cash flow statement.`
     : `${co.name}: statements from ${isLab(all[0])}${firstSeg ? `; segment / region lines from ${isLab(firstSeg)}` : ''}. Q4 = full year minus 9-month cumulative. ${common} Segment and region lines come from the XBRL notes for recent reports and from the segment note tables in each report's text for older ones; they are shown only for periods where the parts add up to total revenue (where a company reports segments before intercompany eliminations, the elimination is its own line, Consolidation adjustment). Segment operating profit is shown only when it adds up to operating profit. Product, domestic / export, channel and SG&A detail lines are read from the tables in each report's text (business section and notes) and are used only when the table's total equals revenue / SG&A in the same report; quarters there = year-to-date minus the previous report. SG&A lines are grouped into the same items for every company.` + (co.name === 'JYP Entertainment' ? ' JYP regrouped its product lines in 2026: merchandise became its own line and part of Other moved into Recorded music, so 2026 YoY for those lines is not like for like; concerts, advertising and appearance fees did not change.' : '');
