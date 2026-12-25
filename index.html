@@ -164,6 +164,9 @@ tbody tr:hover td{background:var(--hl)}
 @media(max-width:600px){h1{font-size:24px}th,td{padding:6px 6px}.secs button{padding:7px 11px;font-size:13.5px}.kf{flex-wrap:wrap}.kf input{max-width:100%}.knote{margin-left:0}}
 .ishead{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;margin:4px 0 0}
 .ishead h2{margin:0}.ishead .big{font-size:22px;font-weight:700}
+#koTable.tl tr.it{cursor:pointer}#koTable.tl tr.it:hover td,#koTable.tl tr.on td{background:linear-gradient(var(--hl),var(--hl)),var(--card)}#koTable.tl tr.on td:first-child{box-shadow:inset 3px 0 0 var(--acc)}
+#koTable.tl td:first-child,#koTable.tl th:first-child{position:sticky;left:0;background:var(--card);z-index:1}#koTable.tl th:first-child{background:var(--card2)}#koTable.tl tr.b td{font-weight:700}#koTable.tl tr.g td{color:var(--mute);font-size:12px;padding-top:12px;border-bottom:0}
+.kosel{height:32px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);font:inherit;padding:0 8px;max-width:100%}.kosel option{background:var(--card);color:var(--ink)}
 #isTable tr.it{cursor:pointer}#isTable tr.it:hover td,#isTable tr.on td{background:linear-gradient(var(--hl),var(--hl)),var(--card)}
 #isTable tr.on td:first-child{box-shadow:inset 3px 0 0 var(--acc)}
 #isTable td:first-child,#isTable th:first-child{position:sticky;left:0;background:var(--card);z-index:1}
@@ -190,7 +193,7 @@ tbody tr:hover td{background:var(--hl)}
 body{font-family:"Mona Sans","Segoe UI","Malgun Gothic",sans-serif}
 table,.big,.kch,.kstat,.ishead,svg text,.tip,.stat{font-variant-numeric:tabular-nums;font-kerning:none} /* Mona Sans kerning hides the decimal point in e.g. 1.7 */
 /* One site name on a plain bar; under it the industries on a solid bar in the industry's own colour (always in view), then
-   the sections. Neon colours with dark text on them: K-Beauty blue, K-Pop pink, Games purple, K-Medical Aesthetics lime, Home teal green. --acc = links (readable on the page background). */
+   the sections. Neon colours with dark text on them: K-Beauty blue, K-Pop pink, Games purple, K-Medical Aesthetics lime, Telco orange, Internet yellow, Home teal green. --acc = links (readable on the page background). */
 :root[data-ind=kbeauty],.ik-beauty{--bar:#1fa8ff;--navy:#1fa8ff;--tab:#1fa8ff;--acc:#5cc0ff;--hl:rgba(31,168,255,.2)}
 :root[data-theme=light][data-ind=kbeauty],:root[data-theme=light] .ik-beauty{--tab:#0a8be0;--acc:#0067c5;--hl:rgba(31,168,255,.1)}
 :root[data-ind=kpop],.ik-kpop{--bar:#ff3fa8;--navy:#ff3fa8;--tab:#ff3fa8;--acc:#ff7cc3;--hl:rgba(255,63,168,.2)}
@@ -199,6 +202,10 @@ table,.big,.kch,.kstat,.ishead,svg text,.tip,.stat{font-variant-numeric:tabular-
 :root[data-theme=light][data-ind=games],:root[data-theme=light] .ik-kgame{--tab:#a03df5;--acc:#7a1fd6;--hl:rgba(180,92,255,.1)}
 :root[data-ind=kmedical],.ik-kmed{--bar:#b6ff1a;--navy:#b6ff1a;--tab:#b6ff1a;--acc:#b9f53d;--hl:rgba(182,255,26,.18)}
 :root[data-theme=light][data-ind=kmedical],:root[data-theme=light] .ik-kmed{--tab:#6fa800;--acc:#476b00;--hl:rgba(140,210,0,.14)}
+:root[data-ind=telco],.ik-telco{--bar:#ff8c1a;--navy:#ff8c1a;--tab:#ff8c1a;--acc:#ffab57;--hl:rgba(255,140,26,.2)}
+:root[data-theme=light][data-ind=telco],:root[data-theme=light] .ik-telco{--tab:#f07800;--acc:#a84f00;--hl:rgba(255,140,26,.12)}
+:root[data-ind=internet],.ik-net{--bar:#ffe21a;--navy:#ffe21a;--tab:#ffe21a;--acc:#ffe85c;--hl:rgba(255,226,26,.18)}
+:root[data-theme=light][data-ind=internet],:root[data-theme=light] .ik-net{--tab:#b89b00;--acc:#7a6500;--hl:rgba(214,184,0,.16)}
 :root[data-ind=home]{--bar:#0ce6b4;--navy:#0ce6b4;--tab:#0ce6b4;--acc:#3df0c8;--hl:rgba(12,230,180,.2)}
 :root[data-theme=light][data-ind=home]{--tab:#00b38a;--acc:#00785d;--hl:rgba(12,230,180,.1)}
 /* Home: one table per industry with every section's update state */
@@ -331,6 +338,8 @@ thead th,#isTable th:first-child,#raTable th:first-child,#mfCoTable th{backgroun
     <button data-tab="sx" data-sec="search" type="button">Search vs exports</button>
     <button data-tab="is" data-sec="dart" type="button">Income statement</button><button data-tab="bs" data-sec="dart" type="button">Balance sheet</button><button data-tab="cf" data-sec="dart" type="button">Cash flow</button><button data-tab="ra" data-sec="dart" type="button">Ratios</button>
     <button data-tab="mn" data-sec="mfds" type="button">New registrations</button><button data-tab="ml" data-sec="mfds" type="button">Functional launches</button><button data-tab="mc" data-sec="mfds" type="button">By company</button>
+    <button data-tab="ts" data-sec="kosis" type="button">Subscribers</button><button data-tab="tt" data-sec="kosis" type="button">Data traffic</button><button data-tab="tf" data-sec="kosis" type="button">Fixed line</button><button data-tab="ti" data-sec="kosis" type="button">Server imports</button>
+    <button data-tab="no" data-sec="kosis" type="button">Online shopping</button><button data-tab="nr" data-sec="kosis" type="button">Retail sales</button><button data-tab="nx" data-sec="kosis" type="button">Purchases from abroad</button><button data-tab="np" data-sec="kosis" type="button">Portal &amp; hosting index</button><button data-tab="na" data-sec="kosis" type="button">Ad spend</button>
     <button data-tab="km" data-sec="kosis" type="button">Music trade</button><button data-tab="kt" data-sec="kosis" type="button">Trade by platform</button><button data-tab="ki" data-sec="kosis" type="button">Production index</button><button data-tab="oc" data-sec="kosis" type="button">Skin &amp; plastic surgery clinics</button><button data-tab="oi" data-sec="kosis" type="button">Medical device output</button><button data-tab="oo" data-sec="kosis" type="button">Online sales</button><button data-tab="ox" data-sec="kosis" type="button">Cross-border online</button><button data-tab="or" data-sec="kosis" type="button">Retail sales</button><button data-tab="oa" data-sec="kosis" type="button">Industry (annual)</button>
     <button data-tab="ct" data-sec="concert" type="button">Ticket sales</button><button data-tab="cr" data-sec="concert" type="button">Booking ranking</button><button data-tab="cs" data-sec="concert" type="button">Schedule</button>
     <button data-tab="gs" data-sec="steam" type="button">Concurrent players</button><button data-tab="gr" data-sec="steam" type="button">Reviews</button>
@@ -575,7 +584,7 @@ thead th,#isTable th:first-child,#raTable th:first-child,#mfCoTable th{backgroun
       </div>
     </div>
     <div class="card" id="isCard2">
-      <div class="sub">Click a line to chart it. KRW bn, oldest to newest.</div>
+      <div class="sub" id="isHint">Click a line to chart it. KRW bn, oldest to newest.</div>
       <div class="scroll"><table id="isTable"></table></div>
       <div class="note" id="isNote"></div>
       <div class="tools">
@@ -652,6 +661,7 @@ thead th,#isTable th:first-child,#raTable th:first-child,#mfCoTable th{backgroun
       <div class="gthead"><span class="stat" id="koStat">Loading KOSIS data…</span><span id="koUpd" class="upd"></span></div>
       <div class="bar" id="koBarA"><div class="seg" data-s="oA"></div></div>
       <div class="bar" id="koBarC"><div class="seg" data-s="oC"></div><div class="seg" data-s="oI"></div><div class="seg" data-s="oT"></div><div class="seg" data-s="oR"></div><div class="seg" data-s="oX"></div></div>
+      <div class="bar" id="koBarT" hidden><select class="kosel" id="koSel" aria-label="Table"></select></div>
       <div class="bar" id="koBarF"><div class="seg" data-s="oF"></div><div class="seg" data-s="oP"></div><div class="seg" data-s="oS"></div></div>
       <div class="kq" id="koTtl"></div>
       <div class="legend" id="koLeg"></div>
@@ -662,6 +672,7 @@ thead th,#isTable th:first-child,#raTable th:first-child,#mfCoTable th{backgroun
       <div class="tools">
         <button class="btn sm" data-copy="ko" type="button">Copy table</button>
         <button class="btn sm" data-xlsx="ko" type="button">Download Excel</button>
+        <span id="koOne" hidden><select class="kosel" id="koOneM" aria-label="Period to copy" style="height:28px"></select> <button class="btn sm" id="koOneB" type="button">Copy one column</button></span>
         <span class="src" id="koSrc">Source: Statistics Korea (KOSIS)</span>
       </div>
     </div>
@@ -786,6 +797,17 @@ const IND = [
       {k: 'Hugel', note: 'Hugel makes its toxin and fillers in Chuncheon.', items: [{k: 'Botulinum toxin', hs: '300249', old: '300290', sido: '51', place: '강원특별자치도 춘천시', en: 'Chuncheon, Gangwon', ko: '강원 춘천시'}, {k: 'Dermal fillers & cosmetics', hs: '330499', sido: '51', place: '강원특별자치도 춘천시', en: 'Chuncheon, Gangwon', ko: '강원 춘천시'}]},
       {k: 'L&C Bio', note: 'L&C Bio processes human tissue in Seongnam.', items: [{k: 'Human tissue grafts', hs: '300190', sido: '41', place: '경기도 성남시', en: 'Seongnam, Gyeonggi', ko: '경기 성남시'}]}],
     gt: [['Brands','rejuran'],['Treatments','dermal filler']], mom: ['Brands'], momName: 'brand',
+    sx: [], sxPanel: '', sxHint: ''},
+  {id: 'telco', hash: 'telco', name: 'Telco', file: 'Telco_', dir: 'data/telco/', secs: ['kosis','krx','dart','search'], ko: ['ts','tt','tf','ti'],
+    hs: [], cnTop: [], cnTopName: '', sel: {hs: [], cn: []}, view: {tab: 'ts', gtP: 'Carriers', gtG: 'Korea', oP: 'All'},
+    cos: [{k: 'SKT', code: '017670', mkt: 'KOSPI'}, {k: 'KT', code: '030200', mkt: 'KOSPI'}, {k: 'LG U+', code: '032640', mkt: 'KOSPI'}],
+    gt: [['Carriers','sk telecom']], mom: ['Carriers'], momName: 'carrier',
+    sx: [], sxPanel: '', sxHint: ''},
+  // Coupang is listed in New York: its results come from the SEC (US$), and it has no Stocks page
+  {id: 'net', hash: 'internet', name: 'Internet', file: 'Internet_', dir: 'data/net/', secs: ['kosis','krx','dart','search'], ko: ['no','nr','nx','np','na'],
+    hs: [], cnTop: [], cnTopName: '', sel: {hs: [], cn: []}, view: {tab: 'no', gtP: 'Platforms', gtG: 'Korea'},
+    cos: [{k: 'Naver', code: '035420', mkt: 'KOSPI'}, {k: 'Kakao', code: '035720', mkt: 'KOSPI'}],
+    gt: [['Platforms','naver'],['Shopping','gmarket']], mom: ['Platforms','Shopping'], momName: 'service',
     sx: [], sxPanel: '', sxHint: ''}];
 const CN_REST = [['AU','Australia'],['BR','Brazil'],['DE','Germany'],['IN','India'],['ID','Indonesia'],['IT','Italy'],['KZ','Kazakhstan'],['KG','Kyrgyzstan'],['MY','Malaysia'],['MX','Mexico'],['MN','Mongolia'],['NL','Netherlands'],['PH','Philippines'],['SA','Saudi Arabia'],['SG','Singapore'],['ES','Spain'],['TH','Thailand'],['TR','Türkiye']];
 let ind = IND[0], HS_CAT, CN_TOP, CN_OTHER, CN_ALL, KX_COS, GT_PANELS, SX_K;
@@ -1194,23 +1216,26 @@ let tt;
 function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('show'), 2200); }
 const cellTxt = c => c === null || c === undefined ? '' : typeof c === 'object' ? c.v.toFixed(c.d) : String(c).replace(/[\t\r\n]+/g, ' ');
 function exportRows(g){ return [{bold: true, cells: g.head}, ...g.rows.map(r => ({cells: r})), {cells: [`Source: ${g.src || 'Korea Customs Service'}`]}]; }
-document.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
-  const g = grids[b.dataset.copy]; if (!g) return toast('Nothing to copy yet');
-  const rows = exportRows(g), text = rows.map(r => r.cells.map(cellTxt).join('\t')).join('\n');
-  const html = '<table>' + rows.map(r => '<tr>' + r.cells.map(c => `<td style="font-family:Roboto;font-size:10pt${r.bold ? ';font-weight:bold' : ''}">${esc(cellTxt(c))}</td>`).join('') + '</tr>').join('') + '</table>';
+async function copyText(text, done, html){
   try {
-    if (window.ClipboardItem) await navigator.clipboard.write([new ClipboardItem({'text/plain': new Blob([text], {type:'text/plain'}), 'text/html': new Blob([html], {type:'text/html'})})]);
+    if (html && window.ClipboardItem) await navigator.clipboard.write([new ClipboardItem({'text/plain': new Blob([text], {type:'text/plain'}), 'text/html': new Blob([html], {type:'text/html'})})]);
     else await navigator.clipboard.writeText(text);
-    toast('Copied — paste into Excel');
+    toast(done);
   } catch(e){
     const ta = $('copyOut'); ta.value = text; ta.focus(); ta.select();
     let ok = false; try { ok = document.execCommand('copy'); } catch(_){}
-    toast(ok ? 'Copied — paste into Excel' : 'Copy was blocked by the browser');
+    toast(ok ? done : 'Copy was blocked by the browser');
   }
+}
+document.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => {
+  const g = grids[b.dataset.copy]; if (!g) return toast('Nothing to copy yet');
+  const rows = exportRows(g), text = rows.map(r => r.cells.map(cellTxt).join('\t')).join('\n');
+  const html = '<table>' + rows.map(r => '<tr>' + r.cells.map(c => `<td style="font-family:Roboto;font-size:10pt${r.bold ? ';font-weight:bold' : ''}">${esc(cellTxt(c))}</td>`).join('') + '</tr>').join('') + '</table>';
+  copyText(text, 'Copied — paste into Excel', html);
 });
 document.querySelectorAll('[data-xlsx]').forEach(b => b.onclick = () => {
   const g = grids[b.dataset.xlsx]; if (!g) return toast('Nothing to download yet');
-  const blob = buildXlsx(exportRows(g), [12]);
+  const blob = buildXlsx(exportRows(g), [g.w || 12]);
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
   a.download = ind.file + (g.file ? `${g.file}.xlsx` : `Customs_${g.name}_${(g.span || [M[0], M[M.length-1]]).join('_to_')}.xlsx`).replace(/[^\w.-]+/g, '_');
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
@@ -1910,13 +1935,17 @@ async function dartLoad(){
   const at = ind; let d = null, err = '';
   try { const r = await fetch(ind.dir + 'dart.json', {cache: 'no-cache'}); if (!r.ok) throw new Error('HTTP ' + r.status); d = await r.json(); }
   catch(e){ err = 'Could not load ' + at.dir + 'dart.json (' + e.message + ').'; }
+  if (d && at.id === 'net') await secAdd(d);
   if (ind !== at) return;
   DART.data = d; DART.err = err;
   if (DTABS.includes(st.tab) || st.tab.startsWith('k') || st.tab === 'dv') render(); // KRX valuation uses DART results too
 }
-const IS_ROWS = [['rev','Revenue','b'],['@seg','Revenue by segment'],['@prod','Revenue by product'],['@dx','Revenue by domestic / export'],['@ch','Revenue by channel'],['@geo','Revenue by region'],
+// Coupang reports to the SEC, not DART: data/net/sec.json (scripts/fetch_sec.py), same form, in US$ mn
+async function secAdd(d, get = hGet){ const x = await get('data/net/sec.json'); if (x && x.companies) d.companies = [...d.companies.filter(c => !c.cik), ...x.companies.map(c => ({...c, unit: x.unit, updated: x.updated}))]; }
+const isUnit = co => co.unit || 'KRW bn', isSrc = co => co.cik ? 'SEC (EDGAR)' : 'DART (FSS)';
+const IS_ROWS = [['rev','Revenue','b'],['@seg','Revenue by segment'],['@prod','Revenue by product'],['@dx','Revenue by domestic / export'],['@ch','Revenue by channel'],['@geo','Revenue by region'],['ktc','KT Cloud revenue (data centers & cloud)'],
   ['opex','Operating expenses'],['cogs','Cost of sales'],['gp','Gross profit','b'],['gpm','Gross margin','s','%'],['sga','SG&A'],['sgar','SG&A % of revenue','s','%'],['@sga','SG&A detail'],
-  ['op','Operating profit','b'],['opm','Operating margin','s','%'],['@seg:op','Operating profit by segment'],
+  ['op','Operating profit','b'],['opm','Operating margin','s','%'],['@seg:op','Operating profit by segment'],['@eb','Adjusted EBITDA by segment'],
   ['fin_inc','Finance income'],['fin_cost','Finance costs'],['oth_inc','Other income'],['oth_exp','Other expenses'],['oth','Other non-operating, net'],['assoc','Share of associates'],
   ['pbt','Pre-tax profit','b'],['tax','Income tax'],['np_all','Net profit','b'],['np','Net profit to owners','s'],['nci','Non-controlling interests','s'],['npm','Net margin (owners)','s','%']];
 const BS_ROWS = [['b_assets','Total assets','b'],['b_ca','Current assets'],['b_cash','Cash & equivalents','s'],['b_stfin','Short-term financial assets','s'],['b_recv','Trade receivables','s'],['b_inv','Inventories','s'],
@@ -1984,6 +2013,7 @@ function isVal(co, p, k){
   const has = a => d[a] !== undefined, z = a => d[a] || 0;
   // no borrowing lines in a period counts as zero only for a company that never reports any (otherwise the lines are just missing in that report)
   const noDebt = !has('b_stdebt') && !has('b_ltdebt') && Object.values(co.periods).some(x => x.b_stdebt !== undefined || x.b_ltdebt !== undefined);
+  if (co.cik && (k === 'b_debt' || k === 'b_netdebt')) return null; // borrowings are not collected
   if (k === 'b_debt') return has('b_liab') && !noDebt ? z('b_stdebt') + z('b_ltdebt') : null;
   if (k === 'b_netdebt') return has('b_liab') && has('b_cash') && !noDebt ? z('b_stdebt') + z('b_ltdebt') - d.b_cash - z('b_stfin') : null;
   if (k === 'b_le') return r('b_liab', 'b_eq'); if (k === 'b_cr') return r('b_ca', 'b_cl');
@@ -2000,7 +2030,7 @@ function renderIs(){
   const D = dartShown(), seg = (key, opts) => { const el = document.querySelector(`.seg[data-s="${key}"]`); fix(key, opts.map(o => o[0])); el.innerHTML = segHtml(opts, st[key]); };
   if (!D){ $('isStat').textContent = DART.err || 'Loading DART data…'; noData('isFig', DART.err || 'Loading…'); $('isTable').innerHTML = ''; grids.is = grids.isc = null; return; }
   seg('isC', D.companies.map(c => [c.name, c.name])); seg('isF', [['Q','Quarterly'],['A','Annual']]); seg('isP', [['3Y','3Y'],['5Y','5Y'],['10Y','10Y'],['All','All']]);
-  seg('isV', [['S','Summary'],['F','As reported']]); const fullV = st.isV === 'F', nEl = document.querySelector('.seg[data-s="isN"]');
+  seg('isV', (isCo() || {}).cik ? [['S','Summary']] : [['S','Summary'],['F','As reported']]); document.querySelector('.seg[data-s="isV"]').hidden = !!(isCo() || {}).cik; const fullV = st.isV === 'F', nEl = document.querySelector('.seg[data-s="isN"]');
   nEl.hidden = !fullV; if (fullV) seg('isN', [['en','English'],['ko','한국어']]);
   const S = stmt(), co = isCo();
   if (fullV && !((fullOf(co) || {})[st.tab] || []).length){
@@ -2011,8 +2041,8 @@ function renderIs(){
   const sk = S.sk + (fullV ? 'F' : ''), rows = fullV ? fullRows(co) : isRows(co); if (!rows.some(r => r.k === st[sk])) st[sk] = fullV ? (rows[0] || {}).k : S.def;
   const K = st[sk];
   const all = isPeriods(co), last = all[all.length - 1];
-  const u = new Date(D.updated);
-  $('isStat').innerHTML = `<span>Last updated ${kstUtc(u)}</span><span>Data to <b>${esc(isLab(last))}</b></span><span>${esc(co.basis === 'separate' ? 'Separate' : 'Consolidated')}, KRW bn</span>`;
+  const u = new Date(co.updated || D.updated), U = isUnit(co); $('isHint').textContent = `Click a line to chart it. ${U}, oldest to newest.`;
+  $('isStat').innerHTML = `<span>Last updated ${kstUtc(u)}</span><span>Data to <b>${esc(isLab(last))}</b></span><span>${esc(co.basis === 'separate' ? 'Separate' : 'Consolidated')}, ${U}</span>`;
   // chart
   const nP = {'3Y': 3, '5Y': 5, '10Y': 10, All: 99}[st.isP] * (st.isF === 'A' ? 1 : 4);
   let ps = all.slice(-nP); while (ps.length && isVal(co, ps[0], K) === null) ps.shift();
@@ -2023,24 +2053,25 @@ function renderIs(){
   $('isLv').textContent = li >= 0 && v[li] !== null ? isNum(v[li]) + (pct ? '%' : '') : '';
   $('isLy').innerHTML = li >= 0 && y[li] !== null ? `<span class="${cls(y[li])}">${y[li] >= 0 ? '+' : ''}${y[li].toFixed(1)}${pct ? '%p' : '%'}</span> <span class="sub" style="display:inline">YoY, ${esc(isLab(ps[li]))}</span>` : '';
   const yLine = !(st.tab === 'cf' && !pct); // cash flows change sign, so a YoY % line says little
-  $('isLegend').innerHTML = `<span><i style="background:${PAL[0]}"></i>${esc(name)} (${pct ? '%' : 'KRW bn'})</span>` + (yLine ? `<span><i class="ln" style="background:var(--yoy)"></i>YoY ${pct ? 'change (%p)' : '%'}</span>` : '');
+  $('isLegend').innerHTML = `<span><i style="background:${PAL[0]}"></i>${esc(name)} (${pct ? '%' : U})</span>` + (yLine ? `<span><i class="ln" style="background:var(--yoy)"></i>YoY ${pct ? 'change (%p)' : '%'}</span>` : '');
   if (!ps.length) noData('isFig', 'No data for this line.');
   else chart('isFig', {labels: ps.map(isLab), stacks: [{color: PAL[0], v}], line: yLine ? {color: 'var(--yoy)', v: y, unit: pct ? 'YoY %p' : 'YoY', fmt: pct ? (t => `${t}%p`) : undefined} : null,
-    yUnit: pct ? '%' : 'KRW bn', yFmt: t => t.toLocaleString('en-US', {maximumFractionDigits: Math.abs(t) < 10 ? 1 : 0}),
+    yUnit: pct ? '%' : U, yFmt: t => t.toLocaleString('en-US', {maximumFractionDigits: Math.abs(t) < 10 ? 1 : 0}),
     tipRows: i => [`${name} ${v[i] === null ? '–' : isNum(v[i]) + (pct ? '%' : '')}`, `YoY ${y[i] === null ? '–' : (y[i] >= 0 ? '+' : '') + y[i].toFixed(1) + (pct ? '%p' : '%')}`]});
-  grids.isc = {src: 'DART (FSS)', file: `DART_${co.name}_${name}_${st.isF === 'A' ? 'annual' : 'quarterly'}${span(ps.map(isLab))}`,
-    head: [st.isF === 'A' ? 'Year' : 'Quarter', `${co.name} ${name} (${pct ? '%' : 'KRW bn'})`, `YoY ${pct ? '%p' : '%'}`],
+  grids.isc = {src: isSrc(co), file: `${co.cik ? 'SEC' : 'DART'}_${co.name}_${name}_${st.isF === 'A' ? 'annual' : 'quarterly'}${span(ps.map(isLab))}`,
+    head: [st.isF === 'A' ? 'Year' : 'Quarter', `${co.name} ${name} (${pct ? '%' : U})`, `YoY ${pct ? '%p' : '%'}`],
     rows: ps.map((p, i) => [isLab(p), v[i] === null ? null : {v: v[i], d: 1}, pctCell(y[i])])};
   // table
-  $('isTable').innerHTML = `<thead><tr><th>KRW bn</th>${all.map(p => `<th>${esc(isLab(p))}</th>`).join('')}</tr></thead><tbody>`
+  $('isTable').innerHTML = `<thead><tr><th>${U}</th>${all.map(p => `<th>${esc(isLab(p))}</th>`).join('')}</tr></thead><tbody>`
     + rows.map(r => r.g ? `<tr class="g"><td>${esc(r.g)}</td>${all.map(() => '<td></td>').join('')}</tr>`
       : `<tr class="it ${r.c || ''} ${r.k === K ? 'on' : ''}" data-k="${esc(r.k)}" tabindex="0"><td${r.tip ? ` title="${esc(r.tip)}"` : ''}>${esc(r.n)}</td>${all.map(p => { const x = isVal(co, p, r.k); return `<td class="${x !== null && x <= -.05 && r.k !== 'b_netdebt' ? 'kdn' : ''}">${x === null ? '' : isNum(x) + (r.u || '')}</td>`; }).join('')}</tr>`).join('') + '</tbody>';
   stickyFit($('isTable'), true);
-  grids.is = {src: 'DART (FSS)', file: `DART_${co.name}_${S.file}${fullV ? '_as_reported' : ''}_${st.isF === 'A' ? 'annual' : 'quarterly'}${span(all.map(isLab))}`,
-    head: ['KRW bn', ...all.map(isLab)], rows: rows.filter(r => !r.g).map(r => [(r.c === 's' ? '  ' : '') + (r.ex || r.n) + (r.u ? ' (%)' : ''), ...all.map(p => { const x = isVal(co, p, r.k); return x === null ? null : {v: x, d: 1}; })])};
+  grids.is = {src: isSrc(co), file: `${co.cik ? 'SEC' : 'DART'}_${co.name}_${S.file}${fullV ? '_as_reported' : ''}_${st.isF === 'A' ? 'annual' : 'quarterly'}${span(all.map(isLab))}`,
+    head: [U, ...all.map(isLab)], rows: rows.filter(r => !r.g).map(r => [(r.c === 's' ? '  ' : '') + (r.ex || r.n) + (r.u ? ' (%)' : ''), ...all.map(p => { const x = isVal(co, p, r.k); return x === null ? null : {v: x, d: 1}; })])};
   const firstSeg = co.segments.length ? Object.keys(co.periods).sort().find(p => co.segments.some(x => x.key in co.periods[p])) : null;
   const common = 'Each period uses the figure in its own report (later restatements not applied).';
-  $('isNote').textContent = fullV ? `${co.name}: every line as the company filed it with DART, in the order of its latest report; lines only older reports have are slotted in where they were. Signs are as filed (some companies show outflows as positive numbers). ${st.tab === 'cf' ? 'Quarters = this report minus the previous one (reports are cumulative). ' : st.tab === 'is' ? 'Q4 = full year minus 9-month cumulative. ' : ''}${common} English names come from the standard account codes; lines without a standard code keep the Korean name. Hover a name to see the other language.`
+  $('isNote').textContent = co.cik ? `${co.name}: from its 10-Q and 10-K filings with the SEC, in US$ mn; not converted to KRW. A quarter is as reported, or the year to date minus the earlier quarters (Q4 = full year minus nine months). SG&A = operating, general and administrative expenses. Adjusted EBITDA by segment is the company's own measure. Borrowings and as-reported lines are not collected.`
+    : fullV ? `${co.name}: every line as the company filed it with DART, in the order of its latest report; lines only older reports have are slotted in where they were. Signs are as filed (some companies show outflows as positive numbers). ${st.tab === 'cf' ? 'Quarters = this report minus the previous one (reports are cumulative). ' : st.tab === 'is' ? 'Q4 = full year minus 9-month cumulative. ' : ''}${common} English names come from the standard account codes; lines without a standard code keep the Korean name. Hover a name to see the other language.`
     : st.tab === 'bs' ? `${co.name}: balances at each period end. ${common} Totals come from DART's standard accounts; receivables, payables, financial assets and borrowings are grouped by account name because companies label them differently (borrowings = loans and bonds, or "financial liabilities" where a company reports only that; leases shown separately). Negative net debt means net cash.`
     : st.tab === 'cf' ? `${co.name}: quarterly reports give cash flows from the start of the year, so a quarter = this report minus the previous one. Outflows (capex, dividends) are negative. ${common} Depreciation & amortisation is shown only where the company lists it on the cash flow statement.`
     : `${co.name}: statements from ${isLab(all[0])}${firstSeg ? `; segment / region lines from ${isLab(firstSeg)}` : ''}. Q4 = full year minus 9-month cumulative. ${common} Segment and region lines come from the XBRL notes for recent reports and from the segment note tables in each report's text for older ones; they are shown only for periods where the parts add up to total revenue (where a company reports segments before intercompany eliminations, the elimination is its own line, Consolidation adjustment). Segment operating profit is shown only when it adds up to operating profit. Product, domestic / export, channel and SG&A detail lines are read from the tables in each report's text (business section and notes) and are used only when the table's total equals revenue / SG&A in the same report; quarters there = year-to-date minus the previous report. SG&A lines are grouped into the same items for every company.` + (co.name === 'JYP Entertainment' ? ' JYP regrouped its product lines in 2026: merchandise became its own line and part of Other moved into Recorded music, so 2026 YoY for those lines is not like for like; concerts, advertising and appearance fees did not change.' : '');
@@ -2718,7 +2749,8 @@ $('mfCoTable').addEventListener('keydown', e => { const tr = e.target.closest('t
 // kosis.kr blocks calls from web pages, so (like DART) the Update button runs .github/workflows/kosis.yml, which reads the
 // repository secret KOSIS_API_KEY, fetches the tables (scripts/fetch_kosis.py) and commits kosis.json of the industry.
 // Which of the tabs an industry has is in IND (ko).
-const KO_TABS = ['oc','oi','km','kt','ki','oo','ox','or','oa'], koPath = I => I.dir + 'kosis.json';
+const TL_TABS = ['ts','tt','tf','ti','no','nr','nx','np','na']; // tables in the layout of the team's workbooks (see TL)
+const KO_TABS = [...TL_TABS,'oc','oi','km','kt','ki','oo','ox','or','oa'], koPath = I => I.dir + 'kosis.json';
 const KO_SRC = 'Statistics Korea (KOSIS)', KO_SRC_BK = 'Bank of Korea (Trade in knowledge services, via KOSIS)', KO_SRC_HI = 'Health Insurance Review & Assessment Service (via KOSIS)', KO_SRC_MF = 'Ministry of Food and Drug Safety (Cosmetics industry statistics, via KOSIS)';
 let KO = {data: null, err: ''};
 const OKEY = {box: 'okeyBox', k: 'kosis_key', ph: 'KOSIS Open API key', empty: 'Paste your KOSIS key first', done: 'KOSIS key saved in this browser',
@@ -2737,6 +2769,7 @@ async function koLoad(){
   const at0 = ind; let d = null, err = '';
   try { const r = await fetch(koPath(ind), {cache: 'no-cache'}); if (!r.ok) throw new Error(r.status === 404 ? '' : `HTTP ${r.status}`); d = await r.json(); }
   catch(e){ err = e.message; }
+  if (d && at0.id === 'telco') await msitAdd(d);
   if (ind !== at0) return; // switched to another industry while loading
   if (d) KO.data = d;
   KO.err = err;
@@ -2749,7 +2782,7 @@ const koQk = q => `${q.slice(-1)}Q${q.slice(2, 4)}`;                            
 const koYm = ym => `${ym.slice(0, 4)}-${ym.slice(4, 6)}`;
 const koN = (v, d = 0) => v === null || v === undefined || !isFinite(v) ? '–' : v.toLocaleString('en-US', {minimumFractionDigits: d, maximumFractionDigits: d});
 const koC = (v, d = 1) => v === null || v === undefined || !isFinite(v) ? null : {v, d};
-const koF = () => st.tab === 'ct' ? st.pF : ['ox','km','kt','oc'].includes(st.tab) ? st.oG : st.oF; // KOPIS uses these helpers too
+const koF = () => st.tab === 'ct' ? st.pF : st.tab === 'na' ? 'Y' : ['ox','km','kt','oc','nx'].includes(st.tab) ? st.oG : st.oF; // KOPIS uses these helpers too
 const koPer = () => ({M: 'month', Q: 'quarter', Y: 'year'})[koF()];
 // group monthly (or quarterly) rows into the chosen frequency; how = 'sum' | 'avg' | 'last' (a count at the end of the period); returns [{lab, v[], n, part}] for the whole series
 function koGroup(keys, get, width, how, perYear){
@@ -2778,6 +2811,7 @@ function koTable(head, rows, lim, id = 'ko'){ // rows newest first
 const tdN = (v, d = 0) => ({t: koN(v, d)}), tdP = p => ({t: fmtP(p), c: cls(p)});
 const koNone = (msg, id = 'ko') => { noData(id + 'Fig', msg); $(id + 'Table').innerHTML = ''; $(id + 'More').hidden = true; $(id + 'Leg').innerHTML = ''; grids[id] = null; };
 function koHead(){
+  if (TL_TABS.includes(st.tab)) return tlHead();
   const D = KO.data, on = D && Object.keys(D.online || {}).pop(), cb = D && Object.keys(D.cb || {}).pop(), rs = D && Object.keys(D.retail || {}).pop(), mf = D && Object.keys((D.mfds || {}).prod || {}).pop(), bk = D && Object.keys(D.bok || {}).pop(), ic = D && Object.keys(D.ict || {}).pop(), sv = D && Object.keys(D.svc || {}).pop();
   $('koStat').innerHTML = D ? `<span>Last updated ${kstUtc(D.updated)}</span><span>Data to <b>${st.tab === 'oc' ? koQk(Object.keys(D.clinics).pop()) : st.tab === 'oi' ? koYm(Object.keys(D.med).pop()) : st.tab === 'km' ? koQk(bk) : st.tab === 'kt' ? (ic ? koQk(ic) : '–') : st.tab === 'ki' ? (sv ? koYm(sv) : '–') : st.tab === 'ox' ? koQk(cb) : st.tab === 'oa' ? mf : koYm(st.tab === 'or' ? rs : on)}</b></span>`
     : KO.err ? `<span style="color:var(--yoy)">Could not read KOSIS data (${esc(KO.err)}).</span>` : '<span>No KOSIS data yet. Add the KOSIS API key (API keys button), then press Update (takes 2–5 minutes).</span>';
@@ -2978,7 +3012,9 @@ function koMedIdx(){
 
 function renderKo(){
   koHead();
-  const t = st.tab;
+  const t = st.tab, tl = TL_TABS.includes(t);
+  $('koBarT').hidden = $('koOne').hidden = !tl; $('koTable').classList.toggle('tl', tl);
+  if (tl) return tlRender();
   $('koBarA').hidden = t !== 'oa'; $('koBarC').hidden = !(t === 'oc' || t === 'oi' || t === 'or' || t === 'ki' || t === 'kt' || (t === 'ox' && ind.ox.df));
   document.querySelector('.seg[data-s="oC"]').hidden = t !== 'ox'; document.querySelector('.seg[data-s="oI"]').hidden = t !== 'or' && t !== 'ki'; document.querySelector('.seg[data-s="oR"]').hidden = t !== 'oc'; document.querySelector('.seg[data-s="oX"]').hidden = t !== 'oi'; document.querySelector('.seg[data-s="oT"]').hidden = t !== 'kt';
   document.querySelector('#koBarF .seg').hidden = t === 'oa'; document.querySelector('.seg[data-s="oP"]').hidden = t === 'oa'; document.querySelector('.seg[data-s="oS"]').hidden = ['or','km','kt','ki','oc','oi'].includes(t);
@@ -2994,6 +3030,155 @@ function renderKo(){
   if (t === 'oc') koClinics(); else if (t === 'oi') koMedIdx(); else if (t === 'km') koMusic(); else if (t === 'kt') koTypes(); else if (t === 'ki') koGameIdx(); else if (t === 'oo') koOnline(); else if (t === 'ox') koCross(); else if (t === 'or') koRetail(); else koAnnual();
   const g = grids.ko; if (g && g.rows.length) g.file += span(g.rows.map(x => x[0])); // file name says the period in it
 }
+/* ---------- KOSIS section of Telco and Internet: items in rows, periods from left to right, as in the team's workbooks ---------- */
+// data/telco/kosis.json and data/net/kosis.json keep whole tables: {tables: {id: {periods, rows: [{c: codes, n: names, i: item, v: values}]}}}.
+// The ministry's own file (data/telco/msit.json, same codes) has newer months than KOSIS; its months win.
+async function msitAdd(d, get = hGet){
+  const x = await get('data/telco/msit.json'); if (!x || !x.tables) return;
+  for (const [t, A] of Object.entries(x.tables)){
+    const B = d.tables[t]; if (!B) continue;
+    const per = [...new Set([...B.periods, ...A.periods.filter(p => p >= B.periods[0])])].sort(), key = r => t.endsWith('C006') && r.i ? `${r.c[0]}/${/전체/.test(r.i) ? 't' : 'u'}` : r.c.join('/'), own = new Map(A.rows.map(r => [key(r), r.v]));
+    B.rows.forEach(r => { const o = own.get(key(r)) || []; r.v = per.map(p => { const a = A.periods.indexOf(p), b = B.periods.indexOf(p); return a >= 0 && o[a] !== null && o[a] !== undefined ? o[a] : b >= 0 ? r.v[b] : null; }); });
+    B.periods = per;
+  }
+  if (x.updated > d.updated) d.updated = x.updated;
+}
+// row = {r: row in the workbook, n: name, v(period) -> value, b: bold, sub: total}; {g: heading}; {hid: true} = only in the copied column
+const tlGet = (t, c, item) => { const T = KO.data.tables[t]; if (!T) return () => null; const ix = new Map(T.periods.map((p, i) => [p, i])), r = T.rows.find(x => x.c.join('/') === c && (!item || item.test(x.i))); return p => { const i = ix.get(p), v = r && i !== undefined ? r.v[i] : null; return v === undefined ? null : v; }; };
+const tlSum = fs => p => { const v = fs.map(f => f(p)); return v.some(x => x === null) ? null : v.reduce((a, b) => a + b, 0); };
+const OPS = [['B01', 'SKT'], ['B02', 'KT'], ['B03', 'LG U+'], ['B04', 'MVNO'], ['B05', 'Subtotal']], DEV = [['B02', 'SKT'], ['B03', 'KT'], ['B04', 'LG U+'], ['B01', 'Subtotal']];
+const PLANS = [['01', 'SKT'], ['02', 'KT'], ['03', 'LG U+'], ['0401', 'MVNO on SKT'], ['0402', 'MVNO on KT'], ['0403', 'MVNO on LG U+'], ['05', 'Subtotal']];
+// one group of rows of the subscriber sheet: heading, first row, table, code before the carrier
+const tlOps = (g, r0, t, a, ops = OPS, sep = '/') => [{g}, ...ops.map(([c, n], i) => ({r: r0 + i, n, ex: `${g}, ${n}`, v: tlGet('DT_127006_' + t, a + sep + c), b: n === 'Subtotal', sub: n === 'Subtotal' ? [r0, r0 + i - 1] : null}))];
+const tlTot = (g, r0, t, a, ops = OPS) => { const [c, n] = ops[ops.length - 1]; return [{r: r0, n: g, ex: g, v: tlGet('DT_127006_' + t, a + '/' + c), b: true}]; };
+function tlSubs(){
+  const by = i => tlSum(['A01', 'A02', 'A03'].map(a => tlGet('DT_127006_B011', a + '/' + OPS[i][0])));
+  return [
+    ['Wireless lines', [['A01', 'Mobile'], ['A02', 'Trunked radio'], ['A03', 'Paging'], ['A04', 'Wireless data'], ['A05', 'Satellite phone']].map(([c, n], i) => ({r: 6 + i, n, v: tlGet('DT_127006_B010', c)}))],
+    ['Mobile lines by carrier', [...tlOps('Handsets', 14, 'B011', 'A01'), ...tlOps('Subscriber devices', 19, 'B011', 'A02'), ...tlOps('IoT', 24, 'B011', 'A03'),
+      {g: 'All mobile lines'}, ...OPS.slice(0, 4).map(([, n], i) => ({r: 29 + i, n, ex: 'All mobile lines, ' + n, v: by(i)}))]],
+    ['Handsets by technology', [...[37, 38, 39, 40].map(r => ({r, hid: true, v: () => 0})), ...tlOps('3G', 41, 'B013', 'A01', OPS.filter(o => o[1] !== 'LG U+')), ...tlOps('4G', 45, 'B013', 'A02'), ...tlOps('5G', 50, 'B013', 'A03'), ...tlOps('All handsets', 55, 'B013', 'A04')]],
+    ['Handsets by use', [...tlOps('Customers', 67, 'B012', 'A01'), ...tlOps('Other lines', 72, 'B012', 'A02'), ...tlTot('All handsets', 77, 'B012', 'A03')]],
+    ['Subscriber devices by use', [...tlOps('Tablets', 78, 'B016', 'A01'), ...tlOps('Wearables', 83, 'B016', 'A02'), ...tlOps('Other', 88, 'B016', 'A03'), ...tlTot('All subscriber devices', 93, 'B016', 'A04')]],
+    ['IoT by use', [...tlOps('Vehicle control', 94, 'B017', 'A01'), ...tlOps('Remote control', 99, 'B017', 'A02'), ...tlOps('Wireless payment', 104, 'B017', 'A03'), ...tlOps('Carrier facility control', 109, 'B017', 'A04'), ...tlOps('Other IoT', 114, 'B017', 'A05'), ...tlTot('All IoT', 119, 'B017', 'A06'),
+      ...[0, 1, 2, 3].map(i => ({r: 120 + i, hid: true, v: by(i)}))]],
+    ['New, port-in and device change', [...tlOps('New lines', 132, 'B015', 'A01'), ...tlOps('Port-in', 137, 'B015', 'A02'), ...tlOps('Device change', 142, 'B015', 'A03'), ...tlOps('Total', 147, 'B015', 'A04')]],
+    ['Handsets by device type', [...tlOps('Smartphones', 157, 'B005', 'A02', DEV), ...tlOps('Feature phones', 161, 'B005', 'A03', DEV), ...tlOps('All handsets', 165, 'B005', 'A01', DEV)]],
+    ['Handsets by plan', [...tlOps('Prepaid', 175, 'B014', 'A01', PLANS, ''), ...tlOps('Postpaid', 182, 'B014', 'A02', PLANS, ''), ...tlOps('All handsets', 189, 'B014', 'A040', OPS.map(([, n], i) => [i + 1, n]), '')]]];
+}
+const one = (g, rows) => [[g, rows]], tlWord = (t, dim, w) => { const r = (KO.data.tables[t] || {rows: []}).rows.find(x => (x.n[dim] || '').replace(/[\s·ㆍ,.\-]/g, '').replace(/^e쿠폰/, '이쿠폰') === w); return r ? r.c[dim] : ''; };
+const GOODS = [['합계', 'Total'], ['컴퓨터및주변기기', 'Computers'], ['가전전자통신기기', 'Electronics & telecom'], ['서적', 'Books'], ['사무문구', 'Office supplies'], ['의복', 'Clothing'], ['신발', 'Shoes'], ['가방', 'Bags'], ['패션용품및액세서리', 'Fashion accessories'], ['스포츠레저용품', 'Sports & leisure'], ['화장품', 'Cosmetics'], ['아동유아용품', 'Kids & baby'],
+  ['음식료품', 'Food & beverage'], ['농축수산물', 'Fresh food'], ['생활용품', 'Household goods'], ['자동차용품', 'Car supplies'], ['가구', 'Furniture'], ['애완용품', 'Pet supplies'], ['여행및교통서비스', 'Travel & transport'], ['문화및레저서비스', 'Culture & leisure'], ['이쿠폰서비스', 'E-coupons'], ['음식서비스', 'Food delivery'], ['기타서비스', 'Other services'], ['기타', 'Other']];
+function tlOnline(){
+  const t = 'DT_1KE10071', ch = [['00', 'total'], ['20', 'PC'], ['10', 'mobile']];
+  const row = (g, i, j) => { const c = tlWord(t, 0, g[0]); return {r: 5 + i * 3 + j, v: tlGet(t, c + '/' + ch[j][0]), ex: `${g[1]}, ${ch[j][1]}`}; };
+  const all = GOODS.flatMap((g, i) => [0, 1, 2].map(j => ({...row(g, i, j), n: j ? '   ' + (j === 1 ? 'PC (internet)' : 'Mobile') : g[1], b: !j, sub: j ? null : [6 + i * 3, 7 + i * 3]})));
+  return [['Total, PC and mobile', all], ...ch.map((c, j) => [`${c[1][0].toUpperCase() + c[1].slice(1)} only`, GOODS.map((g, i) => ({...row(g, i, j), n: g[1], b: !i}))])];
+}
+const RET = [['합계', 'All retail'], ['합계승용차제외', 'All retail excl. cars'], ['내구재', 'Durables'], ['승용차', 'Cars', 1], ['가전제품', 'Home appliances', 1], ['통신기기및컴퓨터', 'Telecom devices & computers', 1], ['가구', 'Furniture', 1], ['기타내구재', 'Other durables', 1], ['준내구재', 'Semi-durables'], ['의복', 'Clothing', 1], ['신발및가방', 'Shoes & bags', 1], ['오락취미경기용품', 'Leisure & sports goods', 1], ['기타준내구재', 'Other semi-durables', 1],
+  ['비내구재', 'Non-durables'], ['음식료품', 'Food & beverage', 1], ['의약품', 'Medicine', 1], ['화장품', 'Cosmetics', 1], ['서적문구', 'Books & stationery', 1], ['차량연료', 'Vehicle fuel', 1], ['기타비내구재', 'Other non-durables', 1]];
+const RCH = [['백화점', 'Department stores'], ['대형마트', 'Hypermarkets'], ['면세점', 'Duty-free shops'], ['슈퍼마켓및잡화점', 'Supermarkets & general stores'], ['편의점', 'Convenience stores'], ['승용차및연료소매점', 'Car dealers & fuel stations'], ['전문소매점', 'Specialty stores'], ['무점포소매', 'Non-store retail (online, TV)']];
+function tlRetail(){
+  const find = (t, w) => { const T = KO.data.tables[t], q = x => x.replace(/[\s·ㆍ,.\-()]/g, ''), r = T && T.rows.find(x => q(x.n[x.n.length - 1]) === w && /경상/.test(x.i)); return r ? tlGet(t, r.c.join('/'), /경상/) : () => null; };
+  return one('', [{g: 'By product'}, ...RET.map(([w, n, d], i) => ({r: 6 + i, n: (d ? '   ' : '') + n, ex: n, v: find('DT_1K41002', w), b: !d})), {g: 'By type of store'}, {r: 30, n: 'All retail', ex: 'All retail, by store', v: tlSum(RCH.map(x => find('DT_1K41003', x[0]))), b: true, hid: true}, ...RCH.map(([w, n], i) => ({r: 31 + i, n, v: find('DT_1K41003', w)}))]);
+}
+const XCAT = ['Total', 'Computers', 'Electronics & telecom', '   Home electronics', '   Telecom devices', 'Software', 'Books', 'Office supplies', 'Music, video & instruments', 'Apparel & fashion', 'Sports & leisure', 'Cosmetics', 'Kids & baby', 'Food & beverage', 'Fresh food', 'Household & car goods', 'Other'];
+const TL = {
+  ts: {t: 'Subscribers', u: 'lines', rows: tlSubs, first: 5, last: 193, src: 'Ministry of Science and ICT (wired and wireless service statistics; earlier months via KOSIS)',
+    note: 'Lines at the end of each month; new lines, port-ins and device changes are counted during the month. Subscriber devices = tablets, wearables and data modems. Smartphones and feature phones count MVNO lines under the network they use. In April 2025 LG U+ changed how it groups lines by technology, and since January 2024 internal and roaming lines are shown under other lines, so older months do not compare exactly.'},
+  tt: {t: 'Mobile data traffic', u: 'TB', how: 'sum', src: 'Ministry of Science and ICT (wired and wireless service statistics; earlier months via KOSIS)', rows: () => one('', [
+    {g: 'All traffic by network, TB'}, ...[['A02', '2G'], ['A03', '3G'], ['A04', '4G'], ['A05', '5G'], ['A07', 'Wi-Fi'], ['A01', 'Total']].map(([c, n]) => ({n, ex: `Traffic, ${n}`, v: tlGet('DT_127006_C001', c), b: n === 'Total'})),
+    {g: 'Handset traffic, TB'}, ...PH.map(([c, n]) => ({n, ex: `Handset traffic, ${n}`, v: tlGet('DT_127006_C006', c, /전체/), b: n === 'Total'})),
+    {g: 'Handset traffic per subscriber, MB a month'}, ...PH.map(([c, n]) => ({n, ex: `Per subscriber, ${n}`, u: 'MB', how: 'avg', v: tlGet('DT_127006_C006', c, /1가입자/), b: n === 'Total'}))]), def: 'Traffic, Total',
+    note: 'Traffic by network from 2015; handset traffic from 2024. Wi-Fi = only what passes through the carriers\' own Wi-Fi. MVNOs that run their own billing systems are not counted. Quarterly and annual: total traffic, and the average of the months for traffic per subscriber.'},
+  tf: {t: 'Fixed-line subscribers', u: 'lines', src: 'Ministry of Science and ICT (wired and wireless service statistics; earlier months via KOSIS)', def: 'Broadband, Total', rows: () => one('', [
+    {g: 'All fixed lines'}, ...[['A02', 'Broadband'], ['A03', 'Internet telephony'], ['A01', 'Local telephony']].map(([c, n]) => ({n, v: tlGet('DT_127006_A001', c)})),
+    {g: 'Broadband by provider'}, ...[['A02', 'KT'], ['A03', 'SK Broadband'], ['A04', 'SKT (resale)'], ['A05', 'LG U+'], ['A06', 'Cable operators'], ['A07', 'Other'], ['A01', 'Total']].map(([c, n]) => ({n, ex: `Broadband, ${n}`, v: tlGet('DT_127006_A003', c), b: n === 'Total'}))]),
+    note: 'Lines at the end of each month. SK Telecom group broadband = SK Broadband plus SKT (resale).'},
+  ti: {t: 'Imports of mid-size and large computers', u: 'US$', how: 'sum', src: 'Ministry of Science and ICT (ICT imports, via KOSIS)', rows: () => one('', [{n: 'Mid-size and large computers', v: tlGet('DT_092_115_2009_S024', ((KO.data.tables.DT_092_115_2009_S024 || {rows: [{c: ['']}]}).rows[0] || {c: ['']}).c.join('/')), b: true}]),
+    note: 'Imports of mid-size and large computers (중대형컴퓨터), mostly servers. Used as a sign of data center investment in Korea: it covers every buyer, not only the three carriers, and it is not data center revenue. The carriers\' filings with DART give no data center revenue that can be read automatically.'},
+  no: {t: 'Online shopping transactions', u: 'KRW mn', how: 'sum', first: 5, last: 76, rows: tlOnline, src: KO_SRC, note: 'Online shopping transaction value (온라인쇼핑동향) by product group, split by where the order was placed. PC = internet shopping (인터넷쇼핑), mobile = 모바일쇼핑. Series from 2017. The latest months are preliminary.'},
+  nr: {t: 'Retail sales', u: 'KRW mn', how: 'sum', first: 6, last: 38, rows: tlRetail, src: KO_SRC, note: 'Retail sales value at current prices (소매판매액, 경상금액), by product and by type of store. Non-store retail = online, TV home shopping and similar. The latest months are preliminary.'},
+  nx: {t: 'Online purchases from abroad', u: 'KRW mn', how: 'sum', first: 41, last: 363, src: KO_SRC, note: 'Online direct purchases from abroad by buyers in Korea (온라인 해외직접구매), by region of the seller and product group, quarterly.',
+    rows: () => { const T = KO.data.tables.DT_1KE1009; if (!T) return one('', []); const cat = [...new Set(T.rows.map(r => r.c[1]))]; return XREG.map(([n, w], i) => [n, cat.map((c, j) => ({r: 41 + i * 17 + j, n: XCAT[j], ex: `${n}, ${(XCAT[j] || '').trim()}`, b: !j, v: tlGet('DT_1KE1009', xReg(w) + '/' + c)}))]); }},
+  np: {t: 'Data processing, hosting and portal services', u: '2020 = 100', how: 'avg', d: 1, src: KO_SRC, rows: () => { const T = KO.data.tables.DT_1KC2020 || {rows: []}; return one('', T.rows.map(r => ({n: ({경상지수: 'Value (current prices)', 불변지수: 'Volume (constant prices)'})[r.i] || (/계절/.test(r.i) ? 'Volume, seasonally adjusted' : r.i), g0: r.n[0], v: tlGet('DT_1KC2020', r.c.join('/'), new RegExp('^' + r.i.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$'))}))); },
+    note: 'Index of services production (서비스업생산지수, 2020 = 100) for data processing, hosting, portals and other internet information services (자료처리, 호스팅, 포털). It covers the whole industry; data centers and portals are not split.'},
+  na: {t: 'Digital ad spend', u: 'KRW mn', how: 'sum', src: 'Korea Broadcast Advertising Corporation (advertising expenditure survey, via KOSIS)', rows: () => [['Mobile', 'DT_42301N_056'], ['PC', 'DT_42301N_051']].map(([n, t]) => [n, ((KO.data.tables[t] || {}).rows || []).map(r => ({n: r.n.join(' / ') + (r.i ? ' · ' + r.i : ''), v: tlGet(t, r.c.join('/'), new RegExp('^' + r.i.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$'))}))]),
+    note: 'Annual advertising survey. The latest years can be estimates.'}};
+const PH = [['A01', '2G / 3G feature phones'], ['A02', '3G smartphones'], ['A03', '4G smartphones'], ['A04', '5G smartphones'], ['A05', 'Total']];
+const XREG = [], xReg = w => w;
+const tlTables = {ts: 'DT_127006_B011', tt: 'DT_127006_C001', tf: 'DT_127006_A001', ti: 'DT_092_115_2009_S024', no: 'DT_1KE10071', nr: 'DT_1K41002', nx: 'DT_1KE1009', np: 'DT_1KC2020', na: 'DT_42301N_056'};
+const tlLab = k => k.length === 4 ? k : k.includes('Q') ? koQk(k) : koYm(k);
+function tlHead(){
+  const D = KO.data, T = D && D.tables && D.tables[tlTables[st.tab]];
+  $('koStat').innerHTML = T ? `<span>Last updated ${kstUtc(D.updated)}</span><span>Data to <b>${tlLab(T.periods[T.periods.length - 1])}</b></span>` : KO.err ? `<span style="color:var(--yoy)">Could not read KOSIS data (${esc(KO.err)}).</span>` : '<span>No KOSIS data yet. Press Update (takes 2–5 minutes).</span>';
+}
+// one row's values in the chosen frequency: sum or average of the months, or the last month (numbers of lines); part = not all months are there yet
+function tlSeries(row, periods, how){
+  const f = koF(), need = periods[0].includes('Q') ? (f === 'Y' ? 4 : 1) : f === 'Y' && periods[0].length > 4 ? 12 : f === 'Q' ? 3 : 1, out = new Map();
+  for (const p of periods){
+    const lab = f === 'Y' ? p.slice(0, 4) : f === 'Q' && !p.includes('Q') ? koQ(p) : tlLab(p), v = row.v(p); let o = out.get(lab);
+    if (!o) out.set(lab, o = {lab, s: 0, n: 0, last: null, c: 0});
+    o.n++; if (v !== null && isFinite(v)){ o.s += v; o.c++; o.last = v; }
+  }
+  return [...out.values()].map(o => ({lab: o.lab, part: o.n < need, v: !o.c ? null : how === 'sum' ? o.s : how === 'avg' ? o.s / o.c : o.last}));
+}
+function tlRender(){
+  const t = st.tab, C = TL[t], D = KO.data;
+  ['koBarA', 'koBarC'].forEach(id => $(id).hidden = true); $('koBarF').hidden = false; document.querySelector('.seg[data-s="oS"]').hidden = true; document.querySelector('.seg[data-s="oP"]').hidden = false;
+  const fs = document.querySelector('#koBarF .seg'); fs.hidden = t === 'na'; fs.dataset.s = t === 'nx' ? 'oG' : 'oF';
+  koSeg(fs.dataset.s, t === 'nx' ? [['Q', 'Quarterly'], ['Y', 'Annual']] : [['M', 'Monthly'], ['Q', 'Quarterly'], ['Y', 'Annual']]);
+  koSeg('oP', [['1Y', '1Y'], ['3Y', '3Y'], ['5Y', '5Y'], ['All', 'All']]);
+  $('koSrc').textContent = 'Source: ' + C.src;
+  if (!D || !D.tables || !D.tables[tlTables[t]]){ $('koBarT').hidden = $('koOne').hidden = true; $('koTtl').innerHTML = ''; $('koNote').textContent = ''; return koNone(KO.err ? 'Could not read the KOSIS data file.' : 'No data yet. Press Update.'); }
+  const blocks = C.rows(), bi = Math.min(st['tB_' + t] ?? (t === 'ts' ? 1 : 0), blocks.length - 1), [bn, rows] = blocks[bi];
+  $('koBarT').hidden = blocks.length < 2; $('koSel').innerHTML = blocks.map((b, i) => `<option value="${i}"${i === bi ? ' selected' : ''}>${esc(b[0])}</option>`).join('');
+  const per = D.tables[tlTables[t]].periods, shown = rows.filter(r => !r.hid), items = shown.filter(r => r.v), id = r => (r.ex || r.n).trim();
+  const flow = t === 'ts' && /^New/.test(bn) ? 'sum' : C.how, dp = C.d || 0;
+  items.forEach(r => { r.s = tlSeries(r, per, r.how || flow || 'last'); });
+  const keep = {All: 1e9, '1Y': 1, '3Y': 3, '5Y': 5}[st.oP] * ({M: 12, Q: 4, Y: 1})[koF()], full = items[0].s, from = Math.max(0, full.length - Math.max(keep, 1)), labs = full.slice(from).map(o => o.lab + (o.part ? '*' : ''));
+  const cur = items.find(r => id(r) === st['tK_' + t]) || items.find(r => id(r) === C.def) || items.find(r => r.b) || items[0], yoy = koYoY(cur.s.map(o => ({...o})), o => o.v), S = cur.s.slice(from), unit = cur.u || C.u;
+  $('koTtl').innerHTML = `<h2>${esc(C.t)}: ${esc(id(cur))}</h2><span class="sub" style="margin:0">${esc((bn ? bn + ' · ' : '') + unit + (koF() !== 'M' && !flow && !cur.how ? ', end of period' : (cur.how || flow) === 'avg' && koF() !== 'M' ? ', average of the months' : ''))} · click a line to chart it</span>`;
+  $('koLeg').innerHTML = `<span><i style="background:var(--c1)"></i>${esc(id(cur))}</span><span><i class="ln" style="background:var(--yoy)"></i>YoY %</span>`;
+  const mx = Math.max(...S.map(o => Math.abs(o.v || 0))), [div, dn] = dp || unit === 'MB' ? [1, unit] : mx >= 1e9 ? [1e9, unit === 'lines' ? 'bn lines' : unit === 'KRW mn' ? 'KRW tn × 1,000' : unit === 'US$' ? 'US$ bn' : unit] : mx >= 1e6 ? [1e6, unit === 'KRW mn' ? 'KRW tn' : unit === 'US$' ? 'US$ mn' : unit === 'TB' ? 'mn TB' : 'mn lines'] : mx >= 1e4 ? [1e3, unit === 'KRW mn' ? 'KRW bn' : "'000 " + unit] : [1, unit];
+  chart('koFig', {labels: labs, stacks: [{color: 'var(--c1)', v: S.map(o => o.v === null ? null : o.v / div)}], line: {color: 'var(--yoy)', v: S.map(o => yoy.get(o.lab) ?? null), unit: 'YoY'}, yUnit: dn, yFmt: x => x.toLocaleString('en-US', {maximumFractionDigits: 2}),
+    tipRows: j => [`${id(cur)}: ${koN(S[j].v, dp)} ${unit}`, `YoY ${fmtP(yoy.get(S[j].lab))}`]});
+  $('koTable').innerHTML = `<thead><tr><th>${esc(C.u)}</th>${labs.map(l => `<th>${l}</th>`).join('')}</tr></thead><tbody>` + shown.map(r => r.g ? `<tr class="g"><td>${esc(r.g)}</td>${labs.map(() => '<td></td>').join('')}</tr>`
+    : `<tr class="it ${r.b ? 'b' : ''} ${r === cur ? 'on' : ''}" data-k="${esc(id(r))}" tabindex="0"><td>${esc(r.n).replace(/^ +/, m => '&nbsp;'.repeat(m.length))}</td>${r.s.slice(from).map(o => `<td>${koN(o.v, dp)}</td>`).join('')}</tr>`).join('') + '</tbody>';
+  $('koMore').hidden = true; stickyFit($('koTable'), true);
+  grids.ko = {src: C.src, w: 34, file: `${C.t}${bn ? '_' + bn : ''}_${{M: 'monthly', Q: 'quarterly', Y: 'annual'}[koF()]}`.replace(/[^\w]+/g, '_') + span(labs), head: [C.u, ...labs],
+    rows: shown.map(r => r.g ? [r.g] : [r.n, ...r.s.slice(from).map(o => koC(o.v, dp))])};
+  // one period of the whole sheet, row by row as in the workbook (lines without data and formula lines stay empty)
+  const ok1 = !!C.first && (koF() === 'M' || (t === 'nx' && koF() === 'Q')); $('koOne').hidden = !ok1;
+  let chk = '';
+  if (ok1){
+    const opts = per.slice().reverse(), m = opts.includes(st['tM_' + t]) ? st['tM_' + t] : opts[0];
+    $('koOneM').innerHTML = opts.map(p => `<option value="${p}"${p === m ? ' selected' : ''}>${tlLab(p)}</option>`).join('');
+    const ck = tlCheck(m); chk = ` Copy one column = every line of the sheet for one ${t === 'nx' ? 'quarter' : 'month'}, rows ${C.first} to ${C.last} of the workbook in order. ` + (ck[1] ? `Sums for ${tlLab(m)}: ${ck[0]} of ${ck[1]} match.` : '');
+  }
+  $('koNote').textContent = C.note + chk + (labs.some(l => l.endsWith('*')) ? ' * = period to date.' : '');
+}
+const tlSheet = p => { const o = new Map(); TL[st.tab].rows().forEach(([, rows]) => rows.forEach(r => { if (r.r && r.v && !o.has(r.r)) o.set(r.r, r); })); return new Map([...o].map(([k, r]) => [k, {...r, x: r.v(p)}])); };
+function tlCheck(p){ // [sums that match, sums checked]
+  const S = tlSheet(p), x = r => (S.get(r) || {}).x ?? null, C = []; const add = (tot, parts, tol = 0) => { if (tot !== null && parts.every(v => v !== null)) C.push(Math.abs(tot - parts.reduce((a, b) => a + b, 0)) <= tol); };
+  S.forEach((r, k) => { if (r.sub) add(r.x, Array.from({length: r.sub[1] - r.sub[0] + 1}, (_, i) => x(r.sub[0] + i)), st.tab === 'ts' ? 0 : 2); });
+  if (st.tab === 'ts') [[6, [18, 23, 28]], [59, [18]], [77, [18]], [93, [23]], [119, [28]], [168, [18]], [193, [18]]].forEach(([a, b]) => add(x(a), b.map(x)));
+  if (st.tab === 'no') [0, 1, 2].forEach(j => add(x(5 + j), GOODS.slice(1).map((_, i) => x(8 + i * 3 + j)), 30));
+  if (st.tab === 'nr') [[6, [8, 14, 19]], [8, [9, 10, 11, 12, 13]], [14, [15, 16, 17, 18]], [19, [20, 21, 22, 23, 24, 25]], [30, [6]]].forEach(([a, b]) => add(x(a), b.map(x), 30));
+  if (st.tab === 'nx') XREG.forEach((_, i) => { const q = 41 + i * 17; add(x(q), [1, 2, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16].map(j => x(q + j)), Math.max(20, (x(q) || 0) * .001)); });
+  return [C.filter(Boolean).length, C.length];
+}
+$('koSel').onchange = e => { st['tB_' + st.tab] = +e.target.value; delete st['tK_' + st.tab]; saveView(); renderKo(); };
+$('koOneM').onchange = e => { st['tM_' + st.tab] = e.target.value; saveView(); renderKo(); };
+$('koOneB').onclick = () => {
+  const C = TL[st.tab], p = $('koOneM').value, S = tlSheet(p), rows = [];
+  for (let r = C.first; r <= C.last; r++){ const o = S.get(r); rows.push(st.tab === 'ts' && [5, 13, 36, 66, 131, 156, 174].includes(r) ? `${p.slice(0, 4)}.${+p.slice(4)}월` : o && o.x !== null ? String(o.x) : ''); }
+  copyText(rows.join('\n'), `${tlLab(p)} copied: paste at row ${C.first}`);
+};
+const tlPick = tr => { st['tK_' + st.tab] = tr.dataset.k; saveView(); renderKo(); };
+$('koTable').addEventListener('click', e => { const tr = e.target.closest('tr.it'); if (tr) tlPick(tr); });
+$('koTable').addEventListener('keydown', e => { const tr = e.target.closest('tr.it'); if (tr && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); tlPick(tr); } });
+
 $('koMore').onclick = () => { st.more = !st.more; renderKo(); };
 
 /* ---------- KOPIS section (K-Pop concerts): ticket sales, booking ranking and coming shows of popular music in Korea, from KOPIS ---------- */
@@ -3311,7 +3496,9 @@ const H_SECS = [['krx','Stocks','br'],['dart','DART','gh'],['trade','Exports / I
 const H_API = [
   {name: 'data.go.kr', url: 'https://www.data.go.kr', box: 'keyBox', src: [['Financial Services Commission', 'krx'], ['Korea Customs Service', 'trade'], ['Ministry of Food and Drug Safety', 'mfds']]},
   {name: 'OpenDART', url: 'https://opendart.fss.or.kr', box: 'dkeyBox', src: [['Financial Supervisory Service', 'dart']]},
-  {name: 'KOSIS', url: 'https://kosis.kr/openapi/', box: 'okeyBox', src: [['Statistics Korea', 'kosis'], ['Health Insurance Review & Assessment Service', 'kosis', 'kmed'], ['Bank of Korea', 'kosis', 'kpop kgame'], ['Ministry of Food and Drug Safety', 'kosis', 'beauty']]},
+  {name: 'SEC EDGAR', url: 'https://www.sec.gov/search-filings/edgar-application-programming-interfaces', box: '', src: [['US Securities and Exchange Commission (Coupang)', 'dart', 'net']]},
+  {name: 'KOSIS', url: 'https://kosis.kr/openapi/', box: 'okeyBox', src: [['Statistics Korea', 'kosis'], ['Health Insurance Review & Assessment Service', 'kosis', 'kmed'], ['Bank of Korea', 'kosis', 'kpop kgame'], ['Ministry of Food and Drug Safety', 'kosis', 'beauty'], ['Ministry of Science and ICT', 'kosis', 'telco'], ['Korea Broadcast Advertising Corporation', 'kosis', 'net']]},
+  {name: 'Ministry of Science and ICT', url: 'https://www.msit.go.kr/bbs/list.do?sCode=user&mPid=74&mId=99', box: '', src: [['Telecom subscribers and data traffic (Excel file)', 'kosis', 'telco']]},
   {name: 'KOPIS', url: 'https://www.kopis.or.kr', box: 'pkeyBox', src: [['Korea Arts Management Service', 'concert']]},
   {name: 'Steam', url: 'https://partner.steamgames.com/doc/webapi_overview', box: '', src: [['Valve', 'steam']]},
   {name: 'App Store charts (RSS)', url: 'https://rss.marketingtools.apple.com', box: '', src: [['Apple', 'appstore']]},
@@ -3340,7 +3527,7 @@ const hTo = {
   search: d => (d.panels || []).map(p => p.asof || '').sort().pop() || '',
   dart: d => { const q = (d.companies || []).flatMap(c => Object.keys(c.periods || {})).filter(p => /^\d{4}Q\d$/.test(p)).sort().pop(); return q ? isLab(q) : ''; },
   mfds: d => d.r && d.r.last ? kxDate(d.r.last) : '',
-  kosis: d => { const m = Object.keys(d.online || d.svc || d.med || {}).pop(), q = Object.keys(d.cb || d.bok || {}).pop(); return m ? koYm(m) : q ? koQk(q) : ''; },
+  kosis: d => { if (d.tables){ const l = Object.values(d.tables).map(t => t.periods[t.periods.length - 1]).filter(x => /^\d{6}$/.test(x)).sort().pop(); return l ? koYm(l) : ''; } const m = Object.keys(d.online || d.svc || d.med || {}).pop(), q = Object.keys(d.cb || d.bok || {}).pop(); return m ? koYm(m) : q ? koQk(q) : ''; },
   concert: d => d.asof || '',
   steam: d => Object.keys(d.days || {}).sort().pop() || '', appstore: d => Object.keys(d.days || {}).sort().pop() || ''};
 function hNote(r, d){ // remember d's time and "data to" when it is newer than what was seen
@@ -3367,7 +3554,7 @@ async function datagoPush(){
   if (home) hRows.forEach(homeRowView);
 }
 // When each section updates by itself, in UTC as in the workflow files: t = times of day, h = every hour at that minute. None = only with the Update button.
-const H_AUTO = {krx: {n: 'Daily', t: ['05:40']}, search: {beauty: {n: 'Daily', t: ['21:00']}, kpop: {n: 'Daily', t: ['21:30']}, kgame: {n: 'Daily', t: ['22:00']}, kmed: {n: 'Daily', t: ['22:30']}},
+const H_AUTO = {krx: {n: 'Daily', t: ['05:40']}, search: {beauty: {n: 'Daily', t: ['21:00']}, kpop: {n: 'Daily', t: ['21:30']}, kgame: {n: 'Daily', t: ['22:00']}, kmed: {n: 'Daily', t: ['22:30']}, telco: {n: 'Daily', t: ['23:00']}, net: {n: 'Daily', t: ['23:30']}},
   steam: {n: 'Every hour', h: 0}, appstore: {n: '4 times a day', t: ['00:17', '06:17', '12:17', '18:17']}};
 const H_WF = {krx: 'krx.yml', search: 'trends.yml', steam: 'steam-hourly.yml', appstore: 'games.yml'}, HA = {}, HA_GOT = {}; // HA_GOT[file]: true = run list read, false = could not read it
 const hSpec = r => { const a = H_AUTO[r.sec]; return a && (a.n ? a : a[r.I.id]); };
@@ -3534,11 +3721,12 @@ async function hWorkflow(r, say, file, inputs, prep){
   const f = await ghFetch(`/contents/${hFile(r)}?ref=main`, {headers: {Accept: 'application/vnd.github.raw+json'}});
   if (!f.ok) return;
   const d = await f.json(); hNote(r, d);
-  if (r.sec === 'kosis'){ if (r.I === ind){ KO.data = d; KO.err = ''; } }
+  const raw = async path => { const x = await ghFetch(`/contents/${path}?ref=main`, {headers: {Accept: 'application/vnd.github.raw+json'}}); return x.ok ? x.json() : null; };
+  if (r.sec === 'kosis'){ if (r.I.id === 'telco') await msitAdd(d, raw); if (r.I === ind){ KO.data = d; KO.err = ''; } }
   else if (r.sec === 'concert'){ CT.data = d; CT.err = ''; }
   else if (r.sec === 'mfds'){ MF = d; mf.err = ''; }
   else if (r.sec === 'steam' || r.sec === 'appstore'){ GM[r.sec] = d; GM.err[r.sec] = ''; }
-  else if (r.I === ind && r.sec === 'dart'){ DART.data = d; DART.err = ''; FULL.data = null; if (st.isV === 'F') fullLoad(true); }
+  else if (r.I === ind && r.sec === 'dart'){ if (r.I.id === 'net') await secAdd(d, raw); DART.data = d; DART.err = ''; FULL.data = null; if (st.isV === 'F') fullLoad(true); }
   else if (r.I === ind){ GT.json = d; GT.err = ''; gtBuild(); }
   if (!home) render();
 }
@@ -3636,7 +3824,7 @@ function indGo(id){ // switch industry; false while a download into the current 
   hsSugg.hidden = cnSugg.hidden = true; showAlert(null); qOpen(false); indEnter();
   return true;
 }
-// Home and the industries each have an address (#home, #kbeauty, #kpop, #games, #kmedical)
+// Home and the industries each have an address (#home, #kbeauty, #kpop, #games, #kmedical, #telco, #internet)
 function navGo(v){ // false when the switch has to wait for a running update
   if (v === 'home'){ if (!home){ saveView(); home = true; render(); homeScan(); } return true; }
   const was = home; home = false;

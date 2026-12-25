@@ -476,6 +476,8 @@ def build(name, code, stock):
     per = {p: {k: round(v / 1e9, 2) for k, v in d.items()} for p, d in sorted(P.items())}
     FULL[name] = dict(full_statements(rep, sorted(P)), periods=sorted(P))
     if INDUSTRY in ('kgame', 'telco', 'net'): tidy_game(per); fill_owner_profit(per, FULL[name])
+    if INDUSTRY in ('telco', 'net'): segs = tidy_telco(name, per, segs)
+    if name == 'KT': kt_cloud(rep, per)
     return {'name': name, 'corp_code': code, 'stock_code': stock, 'basis': 'separate' if fs_used == {'OFS'} else 'consolidated', 'segments': segs, 'periods': per}
 
 def tidy_game(P):
@@ -486,6 +488,59 @@ def tidy_game(P):
         d['opex'] = round(d['rev'] - d['op'], 2)
         if 'gp' not in d or abs(d['gp'] - d['rev']) < 0.02:
             for k in ('cogs', 'gp', 'sga'): d.pop(k, None)
+
+# Fourth quarters that cannot be worked out: the annual report was restated, the quarterly reports were not.
+# SKT 2021: SK Square was split off (discontinued operations). Kakao 2022 and 2023: Kakao Mobility's revenue was corrected in the annual reports.
+RESTATED = {('SKT', '2021Q4'), ('Kakao', '2022Q4'), ('Kakao', '2023Q4')}
+NAMES = {  # Korean or XBRL segment name -> one key and English name, so that a segment keeps one row when its name changes between reports
+    '무선통신사업': 'Wireless', 'WirelessServiceContracts': 'Wireless', '유선통신사업': 'Fixed line', 'WiredCommunicationContract': 'Fixed line', '보안사업': 'Security', '보안': 'Security', '커머스사업': 'Commerce', '커머스': 'Commerce',
+    '기타사업': 'Other', '기타': 'Other', 'AllOther': 'Other', '금융': 'Finance', '위성방송': 'Satellite TV', '부동산': 'Real estate', '기업': 'Enterprise', '기업사업부분': 'Enterprise', 'Marketing/Customer': 'Marketing / customer', '연결조정': 'Adjustment',
+    'LgUplus': 'LG U+', 'LG유플러스': 'LG U+', 'LgHellovision': 'LG HelloVision', '엘지헬로비전': 'LG HelloVision', 'udf_NOTE_20245410232861': 'LG HelloVision', '통신및기타매출': 'Telecom & other', '통신및관련서비스': 'Telecom & related services', '단말기판매': 'Handset sales', '단말기매출': 'Handset sales',
+    'Kakao': 'Kakao', '카카오': 'Kakao', '카카오엔터테인먼트': 'Kakao Entertainment', 'KakaoEntertainment': 'Kakao Entertainment', '카카오모빌리티': 'Kakao Mobility', 'KakaoMobility': 'Kakao Mobility', '카카오페이': 'Kakao Pay', 'KakaoPay': 'Kakao Pay',
+    '에스엠엔터테인먼트': 'SM Entertainment', 'SmEntertainment': 'SM Entertainment', '카카오게임즈': 'Kakao Games', 'KakaoGames': 'Kakao Games', 'KakaoPiccomaCorp': 'Kakao Piccoma', '플랫폼부문': 'Platform', '콘텐츠부문': 'Content',
+    'GlobalExpanding': 'Global business', 'ForeignCountries': 'Overseas'}
+
+def tidy_telco(name, P, segs):
+    """Telco and Internet: one key per segment, and no fourth quarter worked out from reports that do not compare."""
+    for p in [p for n, p in RESTATED if n == name and p in P]:
+        for k in [k for k in P[p] if not k.startswith(('b_', 'c_'))]: del P[p][k]
+    for d in P.values():
+        for k in [k for k in d if ':' in k]:
+            g, n, *op = k.split(':')
+            if g in ('seg', 'prod', 'geo') and n in NAMES: d.setdefault(':'.join([g, NAMES[n], *op]), d[k]); del d[k]
+        for g in ('seg', 'prod'):  # a negative part = the segments were regrouped during the year
+            if any(v < 0 and k.startswith(g + ':') and k.count(':') == 1 and 'Adjustment' not in k for k, v in d.items()):
+                for k in [k for k in d if k.startswith(g + ':')]: del d[k]
+    out = {}
+    for s in segs:
+        g, n = s['key'].split(':', 1); key = f'{g}:{NAMES[n]}' if g in ('seg', 'prod', 'geo') and n in NAMES else s['key']
+        if any(key in d for d in P.values()): out.setdefault(key, {**s, 'key': key, 'label': NAMES[n] if key != s['key'] and NAMES[n] != 'Adjustment' else s['label']})
+    return list(out.values())
+
+def kt_cloud(rep, P):
+    """KT: revenue of KT Cloud (data centers and cloud, a subsidiary since April 2022), from the table of subsidiaries in the notes of each report.
+    Reports give the figure since January, so a quarter = this report minus the previous one."""
+    kept, cum = DOCS.setdefault('_ktc', {}), {}
+    for (y, q), e in sorted(rep.items()):
+        if (y, q) < (2022, '2'): continue
+        r = e['rcept_no']
+        if r not in kept and not RAW_IN:
+            x = docs.download(r, API, KEY)
+            if x is None: continue
+            kept[r] = None; DIRTY.append('KT cloud')
+            for t in docs.tables(x):
+                at = next((i for i, row in enumerate(t['g'][:4]) if any(re.sub(r'\s', '', c) in ('영업수익', '매출', '매출액') for c in row)), None)
+                row = next((row for row in t['g'] if re.search(r'케이티\s*클라우드', row[0])), None)
+                if at is None or row is None: continue
+                j = next(j for j, c in enumerate(t['g'][at]) if re.sub(r'\s', '', c) in ('영업수익', '매출', '매출액')); v = docs.val(row[j]) if j < len(row) else None
+                if v: kept[r] = v; break  # KRW mn; the first such table is the current period
+        cum[(y, q)] = kept.get(r)
+    for y in {y for y, _ in cum}:
+        for q, prev, p in (('1', None, 'Q1'), ('2', '1', 'Q2'), ('3', '2', 'Q3'), ('A', '3', 'Q4')):
+            c, b = cum.get((y, q)), 0 if prev is None or (y == 2022 and q == '2') else cum.get((y, prev))
+            if c and b is not None and c > b and f'{y}{p}' in P: P[f'{y}{p}']['ktc'] = round((c - b) / 1000, 2)
+        if cum.get((y, 'A')) and f'{y}FY' in P: P[f'{y}FY']['ktc'] = round(cum[(y, 'A')] / 1000, 2)
+    print('KT Cloud:', {p: d['ktc'] for p, d in P.items() if 'ktc' in d}, flush=True)
 
 def fill_owner_profit(P, full):
     """K-Game: net profit to owners from lines without a standard account id: an owners' line and a minority line that add up to net profit.
