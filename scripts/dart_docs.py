@@ -431,11 +431,12 @@ def notes(ts, T, OP):
     for t in ts:
         only = 'r' in t['k'] and 's' not in t['k']  # a table kept for its regions: nothing else is read from it
         if not only and ('s' not in t['k'] or '연결' not in t['s']): continue
-        g = t['g']; res = None
+        g = t['g']; res = also = None
         body = [r for r in g if any(val(x) is not None and re.search(r'\d', x) for x in r)]
         if len(body) >= 3 and len({nz(r[0]).replace('합계', '') for r in body}) == 1 and all(len(r) > 2 and val(r[1]) is None for r in body):  # the first column says the same on every line (Pearl Abyss: 지역): the label is the last text cell
             n = min(next((i for i, x in enumerate(r) if val(x) is not None and re.search(r'\d', x)), len(r)) for r in body)  # label columns
-            g = [[('합계' if '합계' in nz(r[0]) else r[n - 1])] + r[n:] if r in body else r[n - 1:] for r in g]
+            short = min((nz(r[0]) for r in body), key=len)  # the total line says the same plus 합계 (KT 2026: 부문의 합계 / 부문의 합계 합계)
+            g = [[('합계' if nz(r[0]) != short else next((x for x in r[:n][::-1] if ADJW.search(x)), r[n - 1]))] + r[n:] if r in body else r[n - 1:] for r in g]  # an elimination line is named in an earlier cell (KT 2026: 부문간 제거한 금액 | 부문 합계)
         for u in (1, 1000, 1000000):
             V = [[(val(x) * u if val(x) is not None and re.search(r'\d', x) or val(x) == 0 and x.strip() in '-–—' else None) if val(x) is not None else None for x in r] for r in g]
             cells = [(i, c) for i, r in enumerate(V) for c, v in enumerate(r) if v is not None and v != 0 and near(v, T, u)]
@@ -446,6 +447,7 @@ def notes(ts, T, OP):
                 if REVW.match(rowlab) or '매출' in rowlab or '수익' in rowlab:
                     head0 = head; span = lambda cc: head0(cc)[-1] if head0(cc) and head0(cc)[-1] in ('3개월', '누적') else None  # each part has a three-month and a year-to-date column (KT)
                     if span(c): head = lambda cc: head0(cc)[:-1] if span(cc) == span(c) else []
+                    head1 = head; head = lambda cc: head1(cc)[:1 + max(j for j, x in enumerate(head1(cc)) if re.search('제거|조정', x))] if any(re.search('제거|조정', x) for x in head1(cc)) else head1(cc)  # an elimination column is named higher up in the heading (APR: 부문간 제거한 금액 above 부문 합계)
                     for lo in range(c - 1, 0, -1):
                         cols = [cc for cc in range(lo, c) if V[i][cc] is not None and head(cc) and not TOTW.match(head(cc)[-1])]
                         if len(cols) >= 2 and near(sum(V[i][cc] for cc in cols), T, 2 * u):
@@ -457,7 +459,7 @@ def notes(ts, T, OP):
                             if len(d) == len(cols): res = (d, op)
                             break
                 # B: segments down the rows of column c
-                if res is None and TOTW.match(nz(g[i][0])):
+                if TOTW.match(nz(g[i][0])) or re.search('(매출액?|수익)합계$', nz(g[i][0])):  # also when the columns were read: a table can give regions across and kinds of revenue down (PharmaResearch)
                     rows = [j for j in range(i) if c < len(V[j]) and V[j][c] is not None and nz(g[j][0]) and val(g[j][0]) is None and not TOTW.match(nz(g[j][0]))]
                     # keep only the rows after the last header row
                     if len(rows) >= 2 and near(sum(V[j][c] for j in rows), T, 2 * u):
@@ -465,17 +467,27 @@ def notes(ts, T, OP):
                         hd = ' '.join(nz(g[h][c + 1]) for h in range(rows[0]) if c + 1 < len(g[h])) if c + 1 < len(g[i]) else ''
                         if '영업' in hd and all(c + 1 < len(V[j]) and V[j][c + 1] is not None for j in rows):
                             op = collections.OrderedDict((n_lab(g[j][0]), V[j][c + 1]) for j in rows)
-                        if len(d) == len(rows): res = (d, op)
+                        if len(d) == len(rows): res, also = (res, (d, op)) if res else ((d, op), None)
                 if res: break
             if res: break
-        if not res: continue
-        d, op = res
-        if op is not None and (not OP or abs(sum(op.values()) - OP) > max(abs(OP) * 0.01, 2e6)): op = None
-        real = [k for k in d if not ADJW.search(k)]
-        kind = 'geo' if '지역' in t['c'] or sum(bool(GEOW.match(k)) for k in real) >= max(2, len(real) - 1) else 'seg'
-        if kind == 'geo' and any(re.search('^(상품|제품)', k) for k in d): continue  # goods / products, not regions
-        if only and (kind != 'geo' or sum(bool(GEOW.match(k)) for k in real) < len(real)): continue
-        out.append((kind, d, op))
+        if not res and only:  # regions repeated under two headings (L&C Bio: at a point in time / over time): the same region added up
+            for u in (1, 1000, 1000000):
+                for i, r in enumerate(g):
+                    d = collections.OrderedDict()
+                    for cc, x in enumerate(r):
+                        h = [nz(g[j][cc]) for j in range(i) if cc < len(g[j]) and nz(g[j][cc])]
+                        if cc and val(x) is not None and re.search(r'\d', x) and h and '합계' not in h[-1]: d[n_lab(h[-1])] = d.get(n_lab(h[-1]), 0) + val(x) * u
+                    if len(d) >= 2 and near(sum(d.values()), T, 2 * u): res = (d, None); break
+                if res: break
+        for res in (res, also):
+            if not res: continue
+            d, op = res
+            if op is not None and (not OP or abs(sum(op.values()) - OP) > max(abs(OP) * 0.01, 2e6)): op = None
+            real = [k for k in d if not ADJW.search(k)]
+            kind = 'geo' if '지역' in t['c'] or sum(bool(GEOW.match(k)) for k in real) >= max(2, len(real) - 1) else 'seg'
+            if kind == 'geo' and any(re.search('^(상품|제품)', k) for k in d): continue  # goods / products, not regions
+            if only and (kind != 'geo' or sum(bool(GEOW.match(k)) for k in real) < len(real)): continue
+            out.append((kind, d, op))
     return out
 
 # note labels -> keys shared with the XBRL segments (so old and new periods land on the same row) and English names
@@ -647,6 +659,7 @@ def add(P, rep, cache, have=()):
                     now = collections.OrderedDict([('CountryOfDomicile', now['CountryOfDomicile']), ('ForeignCountries', sum(v for x, v in now.items() if x != 'CountryOfDomicile'))])
                 d = Q[k] if grp == 'geo' and k in Q and p[-2] == 'Q' and p[-1] == k else now if not prev else diff(now, pv[0]); rev = P[p].get('rev')
                 if rev is None or abs(sum(d.values()) - rev) > 0.015 * abs(rev) + 2e6: continue
+                if os.environ.get('INDUSTRY', '').strip() != 'telco' and prev and any(v < -0.01 * abs(rev) for key, v in d.items() if key != 'Adjustment'): continue  # a line smaller after nine months than after six: the company moved revenue between lines, no quarter can be read (telecoms: fetch_dart mends or drops these)
                 for key, v in d.items(): P[p][f'{grp}:{key}'] = v
                 nper.append((p, grp))
                 o = cur[1] if not prev else diff(cur[1], pv[1]) if pv else None; op = P[p].get('op')
@@ -654,12 +667,12 @@ def add(P, rep, cache, have=()):
                     for key, v in o.items(): P[p][f'{grp}:{key}:op'] = v
     # a line seen in fewer than 4 periods is a one-off layout: drop that breakdown for those periods so the rows stay comparable
     # (K-Pop: a line in both of the newest two quarters is a new layout, not a one-off; JYP shows merchandise on its own since 2026)
-    newest = sorted(p for p in P if 'Q' in p)[-2:]
+    newest = sorted(p for p in P if 'Q' in p)[-2:]; lastfy = max((p for p in P if p.endswith('FY')), default=None)  # what the newest annual report gives is shown even if it is the first year
     for grp, _ in GROUPS:
         n = collections.Counter(k for d in P.values() for k in d if k.startswith(grp + ':'))
         kept = {k for k in n if (KPOP or KGAME) and all(k in P[p] for p in newest)}
-        for d in P.values():
-            if any(n[k] < 4 and k not in kept for k in d if k.startswith(grp + ':')):
+        for p, d in P.items():
+            if p != lastfy and any(n[k] < 4 and k not in kept for k in d if k.startswith(grp + ':')):
                 for k in [k for k in d if k.startswith(grp + ':')]: del d[k]
     if KGAME:
         if any(k.startswith('prod:') for d in P.values() for k in d): entries[:] = [e for e in entries if e['group'] != 'prod']
@@ -676,7 +689,7 @@ def add(P, rep, cache, have=()):
         for p, g in nper:
             if g != grp: continue
             ks = [k for k in P[p] if k.startswith(grp + ':')]
-            if any(n[base(k)] < 3 and not all(base(k) in P[q] for q in newest) for k in ks):
+            if p != lastfy and any(n[base(k)] < 3 and not all(base(k) in P[q] for q in newest) for k in ks):
                 for k in ks: del P[p][k]
             else: ndone.update(base(k) for k in ks)
     if KGAME: entries[:] = [e for e in entries if any(e['key'] in d for d in P.values())]

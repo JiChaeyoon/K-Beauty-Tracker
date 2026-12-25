@@ -835,6 +835,13 @@ def tidy_telco(name, P, segs):
         for g in ('seg', 'prod'):  # a negative part = the segments were regrouped during the year
             if any(v < 0 and k.startswith(g + ':') and k.count(':') == 1 and 'Adjustment' not in k for k, v in d.items()):
                 for k in [k for k in d if k.startswith(g + ':')]: del d[k]
+    names = lambda g: {k.split(':')[1] for d in P.values() for k in d if k.startswith(g + ':')}
+    if names('prod') and names('prod') <= names('seg'):  # the business section lists the same segments (SKT): one set of rows, the business section fills the quarters the notes leave out
+        for d in P.values():
+            has = any(k.startswith('seg:') for k in d)
+            for k in [k for k in d if k.startswith('prod:')]:
+                if not has: d['seg:' + k[5:]] = d[k]
+                del d[k]
     out = {}
     for s in segs:
         g, n = s['key'].split(':', 1); key = f'{g}:{NAMES[n]}' if g in ('seg', 'prod', 'geo') and n in NAMES else s['key']
