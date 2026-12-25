@@ -2011,29 +2011,17 @@ function fullRows(co){
 const dartShown = () => DART.data && ind.dartCos ? {...DART.data, companies: ind.dartCos.map(k => DART.data.companies.find(c => c.name === k)).filter(Boolean)} : DART.data;
 const isCo = () => DART.data && DART.data.companies.find(c => c.name === st.isC);
 // Detail rows as shown (asked by the user: keep revenue and SG&A detail, but simpler). The file keeps every line; the page shows, for the last five years,
-// each revenue breakdown in the company's current main lines plus Other, and SG&A in the same six lines for every company. Other is the sum of lines that were read;
-// a main line a report does not give stays blank.
-const DV_GROUPS = ['seg', 'prod', 'dx', 'ch', 'geo'], DV_MAIN = 5, DV_YEARS = 5;
+// every revenue line the company reports, and SG&A in the same six lines for every company (its Other is the sum of the remaining lines that were read).
+const DV_GROUPS = ['seg', 'prod', 'dx', 'ch', 'geo'], DV_YEARS = 5;
 const DV_SGA = [['labor', 'Labor', ['pay', 'ben', 'sbc'], 'pay'], ['mkt', 'Marketing', ['adv', 'smp'], 'adv'], ['comm', 'Commissions', ['fee', 'scom'], 'fee'], ['da', 'D&A', ['da'], 'da'], ['rnd', 'R&D', ['rnd'], 'rnd']];
 function isView(co){
   const F = st.isF === 'A' ? 'A' : 'Q'; co.view = co.view || {};
   if (co.view[F]) return co.view[F];
   const P = co.periods, per = {}, segs = [], all = Object.keys(P).sort(), mine0 = all.filter(p => F === 'A' ? p.endsWith('FY') : /Q\d$/.test(p));
   const win = mine0.slice(F === 'A' ? -DV_YEARS : -4 * DV_YEARS), put = (p, k, v) => { (per[p] = per[p] || {})[k] = Math.round(v * 100) / 100; };
-  const less = k => /Adjustment$|연결조정/.test(k), misc = x => /^(Other|Others|기타)$/i.test(x.label) || /AllOther|:기타$|:Other$/.test(x.key);
-  DV_GROUPS.forEach(g => {
-    const mine = co.segments.filter(x => x.group === g), has = p => mine.some(x => x.key in P[p]), on = win.filter(has);
-    // a breakdown is shown when the company gives it now, or in most of the five years
-    if (!on.length || !(has(win[win.length - 1]) || win.length > 1 && has(win[win.length - 2]) || on.length * 2 >= win.length)) return;
-    const now = new Set(mine.filter(x => x.key in P[on[on.length - 1]]).map(x => x.key)), size = x => on.reduce((a, p) => a + Math.abs(P[p][x.key] || 0), 0), n = x => on.filter(p => x.key in P[p]).length;
-    const real = mine.filter(x => !less(x.key) && !misc(x) && (now.has(x.key) || n(x) * 2 >= on.length)).sort((a, b) => now.has(b.key) - now.has(a.key) || size(b) - size(a));
-    const main = new Set([...(real.length > DV_MAIN + 1 ? real.slice(0, DV_MAIN) : real), ...mine.filter(x => less(x.key) && n(x))].map(x => x.key));
-    mine.filter(x => main.has(x.key) && !less(x.key)).forEach(x => segs.push(x)); segs.push({key: g + ':~other', label: 'Other', group: g}); mine.filter(x => main.has(x.key) && less(x.key)).forEach(x => segs.push(x));
-    on.forEach(p => ['', ':op'].forEach(op => {
-      let rest = 0, any = false;
-      mine.forEach(x => { const v = P[p][x.key + op]; if (v === undefined) return; if (main.has(x.key)) put(p, x.key + op, v); else { rest += v; any = true; } });
-      if (any) put(p, g + ':~other' + op, rest);
-    }));
+  DV_GROUPS.forEach(g => { // revenue breakdowns: every line the company reports in these five years, as it reports them
+    const mine = co.segments.filter(x => x.group === g && win.some(p => x.key in P[p] || x.key + ':op' in P[p]));
+    mine.forEach(x => { segs.push(x); win.forEach(p => [x.key, x.key + ':op'].forEach(k => { if (P[p][k] !== undefined) put(p, k, P[p][k]); })); });
   });
   const sq = win.filter(p => Object.keys(P[p]).some(k => k.startsWith('sga:')));
   const six = DV_SGA.filter(([, , , need]) => sq.filter(p => P[p]['sga:' + need] !== undefined).length * 2 >= sq.length); // a line most reports do not list stays inside Other
