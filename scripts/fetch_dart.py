@@ -245,11 +245,15 @@ def full_statements(rep, periods, name=None, again={}):
         for k in master:
             if not any(vals[k]) or 'AtBeginningOfPeriod' in k or '기초' in info[k][1]: continue
             nm = (info[k][2], re.sub(r'[\s()·ㆍ,.-]', '', info[k][1]))
-            tgt = next((t for t in byname.get(nm, []) if not any(a is not None and b is not None for a, b in zip(vals[t], vals[k]))), None)
+            size = lambda x: max(abs(v) for v in vals[x] if v is not None)
+            twin = next((x for x in master if x.split('#')[0] == k.split('#')[0] and x != k and any(vals[x]) and size(x) > 5 * size(k)), None)  # a report with two lines of this name, e.g. cash of the finance and of the other businesses (Kakao): the large one continues the row
+            tgt = next((t for t in ([] if twin else byname.get(nm, [])) if not any(a is not None and b is not None for a, b in zip(vals[t], vals[k]))), None)
             if tgt:
                 vals[tgt] = [a if a is not None else b for a, b in zip(vals[tgt], vals[k])]
                 if age[k] < age[tgt]: info[tgt] = info[k]; age[tgt] = age[k]  # show the newest code and name
-            else: keep.append(k); byname.setdefault(nm, []).append(k)
+            else:
+                keep.append(k)
+                if not twin: byname.setdefault(nm, []).append(k)
         out[st] = [{'id': info[k][0], 'ko': info[k][1], 'v': vals[k]} for k in keep]
     return out
 
