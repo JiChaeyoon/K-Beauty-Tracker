@@ -3543,7 +3543,7 @@ async function datagoPush(){
 // When each section updates by itself, in UTC as in the workflow files: t = times of day, h = every hour at that minute. None = only with the Update button.
 const H_AUTO = {krx: {n: 'Daily', t: ['05:40']}, search: {beauty: {n: 'Daily', t: ['21:00']}, kpop: {n: 'Daily', t: ['21:30']}, kgame: {n: 'Daily', t: ['22:00']}, kmed: {n: 'Daily', t: ['22:30']}},
   steam: {n: 'Every hour', h: 17}, appstore: {n: '4 times a day', t: ['00:17', '06:17', '12:17', '18:17']}};
-const H_WF = {krx: 'krx.yml', search: 'trends.yml', steam: 'games.yml', appstore: 'games.yml'}, HA = {}, HA_GOT = {}; // HA_GOT[file]: true = run list read, false = could not read it
+const H_WF = {krx: 'krx.yml', search: 'trends.yml', steam: 'steam-hourly.yml', appstore: 'games.yml'}, HA = {}, HA_GOT = {}; // HA_GOT[file]: true = run list read, false = could not read it
 const hSpec = r => { const a = H_AUTO[r.sec]; return a && (a.n ? a : a[r.I.id]); };
 // [the last time a run was due, the next time], in ms
 function hDue(a, now){
@@ -3559,17 +3559,22 @@ function hAuto(r){
   const now = Date.now(), [D, N] = hDue(a, now), run = HA[r.key], got = HA_GOT[H_WF[r.sec]], grace = (a.h !== undefined ? 40 : 90) * 6e4; // GitHub often starts a scheduled run late
   const fresh = run && +new Date(run.at) >= D - 12e4, wait = !fresh && now - D <= grace;
   const show = u => u.s === 'run' ? `<span class="hst"><span class="spin"></span>Running</span>`
-    : u.s === 'ok' ? `<span class="hst ok" title="The automatic run finished without an error">✓ ${hClock(+new Date(u.at), now)}</span>`
+    : u.s === 'ok' ? `<span class="hst ok" title="${r.sec === 'steam' ? 'The last reading that was saved' : 'The automatic run finished without an error'}">✓ ${hClock(+new Date(u.at), now)}</span>`
     : `<a class="hst fail" href="${esc(u.url)}" target="_blank" rel="noopener" title="The automatic run failed. Click for the details on GitHub.">Failed ${hClock(+new Date(u.at), now)} ↗</a>`;
   const top = r.sec === 'krx' && hNoKey ? '<span class="hst q" title="The daily update needs the data.go.kr key on GitHub. Save the data.go.kr key and the GitHub token below; it is stored there by itself.">Key not on GitHub yet</span>'
     : got === undefined ? '<span class="hst q">Checking…</span>' : got === false && !run ? '<span class="hst q" title="GitHub did not answer. Reload the page to try again.">Could not check</span>'
     : fresh ? show(run) : wait ? (run ? show(run) : '<span class="hst q">No run yet</span>')
-    : `<span class="hst fail" title="GitHub did not start the automatic run that was due at this time. Press Update to fill it in.">Not run ${hClock(D, now)}</span>`;
+    : `<span class="hst fail" title="${r.sec === 'steam' ? 'No reading was saved for this hour' : 'GitHub did not start the automatic run that was due at this time'}. Press Update to fill it in.">Not run ${hClock(D, now)}</span>`;
   return `${top}<small class="hnx"><span class="hlb">${a.n} · </span>${wait ? 'due' : 'next'} ${hClock(wait ? D : N, now)}</small>`;
 }
 async function hAutoScan(){
   await Promise.all([...new Set(Object.values(H_WF))].map(async file => {
     try {
+      if (file === 'steam-hourly.yml'){ // one long run reads every hour, so the proof is the time of the last reading in the data
+        const d = await (await fetch('data/kgame/steam.json?t=' + Date.now(), {cache: 'no-store'})).json();
+        hRows.filter(x => x.sec === 'steam').forEach(x => { HA[x.key] = {s: 'ok', at: d.updated}; });
+        HA_GOT[file] = true; return;
+      }
       const r = await fetch(`${GH_API}/actions/workflows/${file}/runs?event=schedule&per_page=30`, {cache: 'no-store', headers: {Accept: 'application/vnd.github+json', ...(ghTok() ? {Authorization: `Bearer ${ghTok()}`} : {})}});
       if (!r.ok) throw new Error(r.status);
       const runs = (await r.json()).workflow_runs || [];
