@@ -174,11 +174,11 @@ def rev_tables(ts, T):
                 for r in g:
                     v = val(r[c]) if len(r) > c else None
                     if v is None: continue
-                    fn = next((i for i, x in enumerate(r) if val(x) is not None), c)
+                    fn = next((i for i, x in enumerate(r) if val(x) is not None and all(val(z) is not None for z in r[i:c])), c)  # a "-" standing among the labels is not a figure (Classys 2025: rental income | - | domestic)
                     labs = []
                     for x in r[:min(fn, c)]:
                         x = nz(x)
-                        if x and (not labs or labs[-1] != x): labs.append(x)
+                        if x and x not in ('-', '–', '—') and (not labs or labs[-1] != x): labs.append(x)
                     nums = tuple(r[min(fn, c):])
                     if rows and rows[-1][2] == nums and v != 0 and rows[-1][0][:1] == labs[:1]: continue  # one merged cell repeated on several rows
                     rows.append((labs, v * u, nums))
@@ -629,11 +629,12 @@ def add(P, rep, cache, have=()):
             for k in '1234': put(f'{y}Q{k}', kind, q.get(k), P.get(f'{y}Q{k}', {}).get('sga'), 0.002)
             put(f'{y}FY', kind, cum.get('A'), P.get(f'{y}FY', {}).get('sga'), 0.002)
         # revenue breakdowns: the business section gives the year to date, so a quarter = this report minus the previous one
-        G = {}
+        G, GQ = {}, {}  # GQ: domestic / export of the three months alone, where the half-year or nine-month report gives the quarter and not the year to date (PharmaResearch 2Q23, Hugel 2Q18)
         for k, ts in T.items():
             if not ts or 'rev' not in rep[(y, k)]: continue
             v3, vc = rep[(y, k)]['rev']
             G[k] = rev_groups(ts, v3 if k in 'A1' else vc)
+            if k in '23' and 'dx' not in G[k] and v3 and v3 != vc: GQ[k] = rev_groups(ts, v3).get('dx')
         for grp, _ in GROUPS + [('geo', 'geo')]:
             if KPOP and grp == 'ch': continue  # HYBE's regional table reads like channels but is not
             c = {k: G[k].get(grp) for k in G}
@@ -643,13 +644,16 @@ def add(P, rep, cache, have=()):
             if KGAME and grp == 'prod' and c.get('A') and c.get('3') and not set(c['3']) <= set(c['A']):  # the annual report lists fewer lines than the nine months: next year's reports repeat the year in their own lines
                 nxt = [game_groups(cache.get(rep[(y + 1, k)]['rcept_no']) or [], rep[(y, 'A')]['rev'][0]).get('prod') for k in '123A' if (y + 1, k) in rep]
                 c['A'] = next((d for d in nxt if d and set(c['3']) <= set(d)), c['A'])
+            own = {k: d for k, d in GQ.items() if d} if grp == 'dx' else {}
+            for k, prev in (('2', '1'), ('3', '2')):
+                if k in own and c.get(prev): c[k] = collections.OrderedDict((x, c[prev].get(x, 0) + own[k].get(x, 0)) for x in list(c[prev]) + [x for x in own[k] if x not in c[prev]])  # year to date, for the next report's quarter
             c = settle(c)
             for k, prev, p in (('1', None, f'{y}Q1'), ('2', '1', f'{y}Q2'), ('3', '2', f'{y}Q3'), ('A', '3', f'{y}Q4'), ('A', None, f'{y}FY')):
                 before = c.get(prev) if prev else None
                 if KGAME and before and c.get(k) and ('PC / online',) in c[k] and not PC_TITLES & {x[0] for x in c[k]}:  # titles no longer listed one by one (NC since the 2021 annual report): the earlier months put together the same way
                     before = collections.OrderedDict(before); before[('PC / online',)] = before.get(('PC / online',), 0) + sum(before.pop((x,), 0) for x in PC_TITLES)
-                d = c.get(k) if prev is None else diff(c.get(k), before)
-                if KGAME and prev and d and not set(before) <= set(c[k]): continue  # the layout changed since the previous report: no comparable quarter
+                d = c.get(k) if prev is None else own[k] if k in own and p[-2] == 'Q' else diff(c.get(k), before)
+                if KGAME and prev and d and before and c.get(k) and not set(before) <= set(c[k]): continue  # the layout changed since the previous report: no comparable quarter
                 if grp == 'geo' and any(x.startswith('geo:') for x in P.get(p, ())): continue  # XBRL has it
                 if d and prev and falls(d, 0.03): continue  # a clearly negative line: the two reports do not split revenue the same way
                 if d:
