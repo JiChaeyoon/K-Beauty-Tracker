@@ -6,8 +6,8 @@
 <title>TMT &amp; Consumer Tracker</title>
 <script>try{var t=localStorage.getItem('ch_theme');if(t)document.documentElement.dataset.theme=t;document.documentElement.dataset.ind=/^#(k(pop|beauty|medical)|games)$/.test(location.hash)?location.hash.slice(1):'home';}catch(e){}</script>
 <style>
-:root{--kup:#ef4f5a;--kdn:#3d8bff;--bg:#0d1117;--card:#0d1117;--card2:#151b23;--ink:#f0f6fc;--mute:#9198a1;--line:#3d444d;--acc:#86a8e7;--navy:#2c4c8f;--yoy:#d29922;--pos:#3fb950;--neg:#f85149;--tipbg:#010409;--hl:rgba(84,120,198,.2);--pop:#151b23;--track:#262c36;--knob:#656c76;--tab:#5478c6;--errbg:#2a1414;--errline:#5b2620;--warnbg:#2a2112;--warnline:#5a4520;--c1:#0576ff;--c2:#f0883e;--c3:#3fb950;--c4:#975bf1;--c5:#2aa5a9;--c6:#eb3342;--c7:#d29922;--c8:#6e7a88;color-scheme:dark}
-:root[data-theme=light]{--bg:#fff;--card:#fff;--card2:#f6f8fa;--ink:#1f2328;--mute:#59636e;--line:#d1d9e0;--acc:#1f3a6e;--navy:#1f3a6e;--yoy:#9a6700;--pos:#1a7f37;--neg:#d1242f;--tipbg:#1f2328;--hl:rgba(31,58,110,.08);--pop:#fff;--track:#e6eaef;--knob:#818b98;--tab:#1f3a6e;--errbg:#fef3f2;--errline:#fecdca;--warnbg:#fffaeb;--warnline:#fedf89;--c1:#006edb;--c2:#eb670f;--c3:#30a147;--c4:#894ceb;--c5:#179b9b;--c6:#df0c24;--c7:#b88700;--c8:#808fa3;color-scheme:light}
+:root{--kup:#ef4f5a;--kdn:#3d8bff;--bg:#0d1117;--card:#0d1117;--card2:#151b23;--ink:#f0f6fc;--mute:#9198a1;--line:#3d444d;--acc:#86a8e7;--navy:#2c4c8f;--yoy:#d29922;--pos:#3fb950;--neg:#f85149;--tipbg:#010409;--hl:rgba(84,120,198,.2);--pop:#151b23;--track:#262c36;--knob:#656c76;--tab:#5478c6;--errbg:#2a1414;--errline:#5b2620;--warnbg:#2a2112;--warnline:#5a4520;--c1:#0576ff;--c2:#f0883e;--c3:#3fb950;--c4:#975bf1;--c5:#2aa5a9;--c6:#eb3342;--c7:#d29922;--c8:#6e7a88;--c9:#f778ba;color-scheme:dark}
+:root[data-theme=light]{--bg:#fff;--card:#fff;--card2:#f6f8fa;--ink:#1f2328;--mute:#59636e;--line:#d1d9e0;--acc:#1f3a6e;--navy:#1f3a6e;--yoy:#9a6700;--pos:#1a7f37;--neg:#d1242f;--tipbg:#1f2328;--hl:rgba(31,58,110,.08);--pop:#fff;--track:#e6eaef;--knob:#818b98;--tab:#1f3a6e;--errbg:#fef3f2;--errline:#fecdca;--warnbg:#fffaeb;--warnline:#fedf89;--c1:#006edb;--c2:#eb670f;--c3:#30a147;--c4:#894ceb;--c5:#179b9b;--c6:#df0c24;--c7:#b88700;--c8:#808fa3;--c9:#e0559f;color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Segoe UI","Malgun Gothic",Arial,sans-serif;overflow-x:clip}
@@ -830,7 +830,7 @@ function indSet(id){
   CN_ALL = [['ALL','World (total)'], ...CN_TOP, ...CN_OTHER];
 }
 const SHORT = {ALL:'World', US:'US', CN:'China', JP:'Japan', GB:'UK', AE:'UAE', HK:'Hong Kong', ROW:'Rest of world'};
-const PAL = ['var(--c1)','var(--c2)','var(--c3)','var(--c4)','var(--c5)','var(--c6)','var(--c7)','var(--c8)'];
+const PAL = ['var(--c1)','var(--c2)','var(--c3)','var(--c4)','var(--c5)','var(--c6)','var(--c7)','var(--c8)','var(--c9)'];
 // line colour of each company or service, from its logo: [dark mode, light mode]. Shifted where two on one chart would look alike or a colour would not show
 // (black logos are white in dark mode). No logo colour was found for: SM (its pink), TMON, WeMakePrice, Hello Nature, Devsisters, Cosmecca Korea, L&C Bio, d'Alba.
 const CO_COLOR = {
@@ -1577,7 +1577,7 @@ $('tradeUpd').onclick = load;
 const GT_ANCHOR = 'medicube';
 // line colour per brand, close to each brand's own colour (lower-case name -> colour); others use PAL
 const BRAND_COLOR = {'medicube':'#e8338b', 'cosrx':'#7a8ba6', 'laneige':'var(--c1)', 'anua':'#6fb35a',
-  'beauty of joseon':'#c0504d', 'dr.melaxin':'#d4a84b', 'aestura':'#2fb3c0'};
+  'beauty of joseon':'#c0504d', 'dr.melaxin':'#d4a84b', 'aestura':'#2fb3c0', 'biodance':'var(--c2)'};
 const GT_GEO = {'':'Worldwide', WW:'Worldwide', WORLDWIDE:'Worldwide', WORLD:'Worldwide', US:'US', 'UNITED STATES':'US', GB:'UK', UK:'UK', 'UNITED KINGDOM':'UK',
   DE:'Germany', GERMANY:'Germany', FR:'France', FRANCE:'France', JP:'Japan', JAPAN:'Japan', KR:'Korea', KOREA:'Korea', 'SOUTH KOREA':'Korea',
   '미국':'US', '영국':'UK', '독일':'Germany', '프랑스':'France', '일본':'Japan', '대한민국':'Korea', '한국':'Korea', '전 세계':'Worldwide', '전세계':'Worldwide'};

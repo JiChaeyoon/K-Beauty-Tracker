@@ -5,7 +5,7 @@ Runs when the Update button on the site (or "Run workflow" on the Actions tab) s
 Python 3.9+, standard library only. It asks the same JSON endpoints the trends.google.com page
 uses (unofficial: Google may refuse with HTTP 429, more often from cloud servers).
 
-Each request is one comparison of at most 5 search terms, so the 8 brands go in two requests that
+Each request is one comparison of at most 5 search terms, so the 9 brands go in two requests that
 both include Medicube; the page joins them through Medicube. The page works out every chart, so this
 file only stores what Google returned ("raw panels").
 
@@ -52,7 +52,7 @@ GEOS = {"": "Worldwide", "US": "US", "GB": "UK", "DE": "Germany", "FR": "France"
 # requests: (id, search terms, regions to skip). At most 5 terms per request.
 REQUESTS = [
     ("brands1", ["Medicube", "COSRX", "Laneige", "Anua", "Beauty of Joseon"], []),
-    ("brands2", ["Medicube", "Dr.Melaxin", "AESTURA", "d'Alba"], []),
+    ("brands2", ["Medicube", "Dr.Melaxin", "AESTURA", "d'Alba", "Biodance"], []),
     ("kbeauty", ["K-beauty"], ["KR"]),
     ("kculture", ["Korean drama", "K-pop", "Korean cuisine"], ["KR"]),
 ]
@@ -64,13 +64,15 @@ TOPIC_IDS = {
     # brands: as chosen on trends.google.com (2026-12-15)
     "Medicube": "/g/11ql5hxwx3", "COSRX": "/g/11ddyshmdw", "Laneige": "/m/0y69q7l", "Anua": "/g/11x_37chh3",
     "Beauty of Joseon": "/g/11rqgp6dlj", "Dr.Melaxin": "/g/11rqfrm2rc", "AESTURA": "/g/11yn12_sjn", "d'Alba": "/g/11x_bjh9vw",
+    "Biodance": "/g/11x_9x6vwy",  # listed as "Biodance_Us"; Google counts it only from May 2026 (0 before), and from June it matches the search term. The product topics are empty
     # K-culture
     "Korean drama": "/m/0740gt", "K-pop": "/m/02yh8l", "Korean cuisine": "/m/048vr",
     "K-beauty": "/g/11c55341bp",
 }
 # extra spellings to search for a term's topic (Google's suggestions depend on the exact text typed)
 TOPIC_QUERIES = {"d'Alba": ["dalba", "d alba", "Dalba", "D'ALBA", "d'Alba cosmetics", "d'Alba Piedmont", "달바"],
-                 "K-beauty": ["kbeauty", "k beauty", "Korean beauty"]}
+                 "K-beauty": ["kbeauty", "k beauty", "Korean beauty"],
+                 "Biodance": ["biodance skincare", "biodance mask", "Biodance cosmetics", "바이오던스"]}
 TOPIC_TYPE = None  # when set, only a topic whose type matches is accepted
 if INDUSTRY == "kpop":
     # groups of the four listed agencies: HYBE, SM, JYP, YG
@@ -78,8 +80,8 @@ if INDUSTRY == "kpop":
         ("boygroups", ["BTS", "SEVENTEEN", "ENHYPEN", "Stray Kids", "RIIZE"], []),
         ("girlgroups", ["BLACKPINK", "TWICE", "aespa", "LE SSERAFIM", "BABYMONSTER"], []),
         # more groups: each request repeats the first group of its panel, which the page uses to put them on one scale
-        ("boygroups2", ["BTS", "TOMORROW X TOGETHER", "NCT", "TREASURE"], []),
-        ("girlgroups2", ["BLACKPINK", "NewJeans", "KATSEYE", "ITZY"], []),
+        ("boygroups2", ["BTS", "TOMORROW X TOGETHER", "NCT", "TREASURE", "BOYNEXTDOOR"], []),
+        ("girlgroups2", ["BLACKPINK", "NewJeans", "KATSEYE", "ITZY", "ILLIT"], []),
         ("kpop", ["K-pop"], []),
     ]
     TOPIC_IDS = {  # the groups Google's lookup found (2026-12-23)
@@ -88,10 +90,12 @@ if INDUSTRY == "kpop":
         "aespa": "/g/11lg3x4cpk", "LE SSERAFIM": "/g/11rv3m50dz", "BABYMONSTER": "/g/11sdr2mt4h", "K-pop": "/m/02yh8l",
         # added 2026-12-24, ids from the lookup in the run log (types: Boy band, Group, Band, Girl group x3)
         "TOMORROW X TOGETHER": "/g/11fjmf0r7c", "NCT": "/g/11f2wps8nk", "TREASURE": "/g/11fjzc4cj1",
-        "NewJeans": "/g/11s54cf6vn", "KATSEYE": "/g/11vj6xh7_6", "ITZY": "/g/11fjq_k7ts"}
+        "NewJeans": "/g/11s54cf6vn", "KATSEYE": "/g/11vj6xh7_6", "ITZY": "/g/11fjq_k7ts",
+        "BOYNEXTDOOR": "/g/11kjhljj6p", "ILLIT": "/g/11v9_bd8mk"}  # added 2026-12-26 (Boy band, Girl group)
     TOPIC_QUERIES = {"SEVENTEEN": ["Seventeen K-pop", "Seventeen group", "세븐틴"], "TWICE": ["Twice K-pop", "Twice group", "트와이스"],
                      "TOMORROW X TOGETHER": ["TXT", "TXT K-pop", "투모로우바이투게더"], "NCT": ["NCT group", "엔시티"], "TREASURE": ["Treasure YG", "Treasure K-pop", "트레저"],
                      "NewJeans": ["New Jeans", "뉴진스"], "KATSEYE": ["Kats eye", "캣츠아이"], "ITZY": ["있지"],
+                     "BOYNEXTDOOR": ["BOY NEXT DOOR", "보이넥스트도어"], "ILLIT": ["ILLIT K-pop", "아일릿"],
                      "BTS": ["방탄소년단"], "RIIZE": ["라이즈"], "ENHYPEN": ["엔하이픈"], "aespa": ["에스파"], "BABYMONSTER": ["baby monster", "베이비몬스터"]}
     TOPIC_TYPE = re.compile(r"group|band|music|duo|artist", re.I)  # "Seventeen" is also a magazine
 if INDUSTRY == "kgame":
