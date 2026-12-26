@@ -44,16 +44,20 @@ def pick(ts):
     keep = []
     for t in ts:
         g = t['g']; flat = ' '.join(sum(g, []))
-        if len(g) < 3 or len(g) > 90 or not any(NUM.match(c.replace(' ', '')) for r in g for c in r): continue
+        geo = {m.group(0) for r in g for c in r for m in [R_GEO.match(c.replace(' ', ''))] if m}  # region names among the labels
+        if len(g) < (2 if len(geo) >= 3 else 3) or len(g) > 90 or not any(NUM.match(c.replace(' ', '')) for r in g for c in r): continue
         sga = re.search(r'급여', flat) and re.search(r'지급수수료|광고선전비|감가상각비', flat) and len(g) >= 8
-        biz = re.search(r'사업의 내용|주요 제품|매출 및 수주|매출실적', t['s'])
+        biz = re.search(r'사업의 내용|사업의 개요|주요 제품|매출 및 수주|매출실적', t['s'])
         da = len(g) <= 120 and any(re.search(r'상각', c) and '대손' not in c for r in g for c in r[:3] if val(c) is None)  # depreciation / amortisation lines (notes)
         # segment / region notes: a note table that names segments or regions and carries revenue
         seg = (len(g) <= 40 and re.search(r'주석|부문', t['s']) and re.search(r'매출|영업수익|수익\(', flat)
                and re.search(r'부문|지역|국내|한국|대한민국|중국|아시아|북미|미국|본사 소재지', t['c'] + ' ' + flat))
         # revenue by region in the revenue note ("revenue from contracts with customers" by region: NC, L&C Bio), whatever the note is called
         reg = (not seg and len(g) <= 40 and re.search(r'생기는\s*수익|영업수익|매출', flat) and not re.search(r'지분율|결산월|장부금액|소유주식', flat)
-               and len({m.group(0) for r in g for c in r for m in [R_GEO.match(c.replace(' ', ''))] if m}) >= 2)
+               and len(geo) >= 2)
+        # region tables of the notes that do not say "revenue" in the table itself (NC, SM, Amorepacific, Kolmar, Naver), and the revenue note's own breakdown (Shift Up)
+        if not seg and not reg and len(g) <= 40 and re.search(r'주석|부문|수익', t['s']) and not re.search(r'지분율|결산월|장부금액|소유주식|채권|차입|리스', flat):
+            reg = len(geo) >= 2 or bool(re.search(r'(매출액?|영업수익|생기는\s*수익)의?\s*(내용|내역|상세|구성|구분)|범주별\s*수익|지역별', t['c'][-80:]))
         if sga or biz or da or seg or reg: keep.append({'s': t['s'], 'c': t['c'], 'g': g, 'k': ('g' if sga else '') + ('b' if biz else '') + ('d' if da else '') + ('s' if seg else '') + ('r' if reg else '')})
     return keep
 
@@ -82,14 +86,15 @@ def ensure(cache, rcepts, api, key):
     seen = set(cache.setdefault('_d2', []))  # reports already read with the depreciation tables kept (older cache entries lack them)
     seen &= set(cache.setdefault('_s1', []))  # ... and with the segment / region note tables kept
     seen &= set(cache.setdefault('_r1', []))  # ... and with the revenue-by-region tables of the revenue note kept
+    seen &= set(cache.setdefault('_r2', []))  # ... and with region tables that do not name revenue in the table
     todo = [r for r in rcepts if r not in cache or r not in seen]
     def one(r):
         x = download(r, api, key)
         return r, (pick(tables(x)) if x is not None else None)
     with ThreadPoolExecutor(3) as ex:
         for r, t in ex.map(one, todo):
-            if t is not None: cache[r] = t; cache['_d2'].append(r); cache['_s1'].append(r); cache['_r1'].append(r)
-    cache.pop('_d', None); cache['_d2'] = sorted(set(cache['_d2'])); cache['_s1'] = sorted(set(cache['_s1'])); cache['_r1'] = sorted(set(cache['_r1']))
+            if t is not None: cache[r] = t; cache['_d2'].append(r); cache['_s1'].append(r); cache['_r1'].append(r); cache['_r2'].append(r)
+    cache.pop('_d', None); cache['_d2'] = sorted(set(cache['_d2'])); cache['_s1'] = sorted(set(cache['_s1'])); cache['_r1'] = sorted(set(cache['_r1'])); cache['_r2'] = sorted(set(cache['_r2']))
     return len(todo)
 
 # ---------- reading the tables ----------
