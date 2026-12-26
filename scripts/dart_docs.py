@@ -41,8 +41,8 @@ R_GEO = re.compile(r'^(한국|국내|대한민국|본사소재지|외국|해외|
 NUM = re.compile(r'^\(?-?[\d,]{4,}\)?$')
 def pick(ts):
     """Keep SG&A-like tables (flag g) and the tables of the business section (flag b)."""
-    keep = []
-    for t in ts:
+    keep, at = [], {}
+    for n, t in enumerate(ts):
         g = t['g']; flat = ' '.join(sum(g, []))
         geo = {m.group(0) for r in g for c in r for m in [R_GEO.match(c.replace(' ', ''))] if m}  # region names among the labels
         if len(g) < (2 if len(geo) >= 3 else 3) or len(g) > 90 or not any(NUM.match(c.replace(' ', '')) for r in g for c in r): continue
@@ -51,7 +51,7 @@ def pick(ts):
         da = len(g) <= 120 and any(re.search(r'상각', c) and '대손' not in c for r in g for c in r[:3] if val(c) is None)  # depreciation / amortisation lines (notes)
         # segment / region notes: a note table that names segments or regions and carries revenue
         seg = (len(g) <= 40 and re.search(r'주석|부문', t['s']) and re.search(r'매출|영업수익|수익\(', flat)
-               and re.search(r'부문|지역|국내|한국|대한민국|중국|아시아|북미|미국|본사 소재지', t['c'] + ' ' + flat))
+               and re.search(r'부문|지역|국내|한국|대한민국|중국|아시아|북미|미국|본사 소재지', t['c'] + ' ' + flat + (' 부문' if '영업수익' in flat and '비율' in flat else '')))  # also revenue with shares by line (Naver)
         # revenue by region in the revenue note ("revenue from contracts with customers" by region: NC, L&C Bio), whatever the note is called
         reg = (not seg and len(g) <= 40 and re.search(r'생기는\s*수익|영업수익|매출', flat) and not re.search(r'지분율|결산월|장부금액|소유주식', flat)
                and len(geo) >= 2)
@@ -59,6 +59,12 @@ def pick(ts):
         if not seg and not reg and len(g) <= 40 and re.search(r'주석|부문|수익', t['s']) and not re.search(r'지분율|결산월|장부금액|소유주식|채권|차입|리스', flat):
             reg = len(geo) >= 2 or bool(re.search(r'(매출액?|영업수익|생기는\s*수익)의?\s*(내용|내역|상세|구성|구분)|범주별\s*수익|지역별', t['c'][-80:]))
         if sga or biz or da or seg or reg: keep.append({'s': t['s'], 'c': t['c'], 'g': g, 'k': ('g' if sga else '') + ('b' if biz else '') + ('d' if da else '') + ('s' if seg else '') + ('r' if reg else '')})
+        if (seg or reg) and len(geo) >= 2: at[n] = 1
+        elif sga or biz or da or seg or reg: at[n] = 0
+    for n in [n for n, v in at.items() if v and n and n - 1 not in at]:  # the table just before a region table of the notes is the segment table (SM: no caption, no word for revenue)
+        t = ts[n - 1]; g = t['g']
+        if t['s'] == ts[n]['s'] and 3 <= len(g) <= 14 and any(re.match(r'합\s*계|계$', r[0].replace(' ', '')) for r in g) and any(NUM.match(c.replace(' ', '')) for r in g for c in r) and not re.search(r'지분율|장부금액|채권|차입|리스|상각', ' '.join(sum(g, []))):
+            keep.append({'s': t['s'], 'c': t['c'], 'g': g, 'k': 's'})
     return keep
 
 def load_cache():
@@ -86,6 +92,7 @@ def ensure(cache, rcepts, api, key):
     seen = set(cache.setdefault('_d2', []))  # reports already read with the depreciation tables kept (older cache entries lack them)
     seen &= set(cache.setdefault('_s1', []))  # ... and with the segment / region note tables kept
     seen &= set(cache.setdefault('_r1', []))  # ... and with the revenue-by-region tables of the revenue note kept
+    seen &= set(cache.setdefault('_r3', []))  # ... and with the segment table next to a region table
     seen &= set(cache.setdefault('_r2', []))  # ... and with region tables that do not name revenue in the table
     todo = [r for r in rcepts if r not in cache or r not in seen]
     def one(r):
@@ -93,8 +100,8 @@ def ensure(cache, rcepts, api, key):
         return r, (pick(tables(x)) if x is not None else None)
     with ThreadPoolExecutor(3) as ex:
         for r, t in ex.map(one, todo):
-            if t is not None: cache[r] = t; cache['_d2'].append(r); cache['_s1'].append(r); cache['_r1'].append(r); cache['_r2'].append(r)
-    cache.pop('_d', None); cache['_d2'] = sorted(set(cache['_d2'])); cache['_s1'] = sorted(set(cache['_s1'])); cache['_r1'] = sorted(set(cache['_r1'])); cache['_r2'] = sorted(set(cache['_r2']))
+            if t is not None: cache[r] = t; cache['_d2'].append(r); cache['_s1'].append(r); cache['_r1'].append(r); cache['_r2'].append(r); cache['_r3'].append(r)
+    cache.pop('_d', None); cache['_d2'] = sorted(set(cache['_d2'])); cache['_s1'] = sorted(set(cache['_s1'])); cache['_r1'] = sorted(set(cache['_r1'])); cache['_r2'] = sorted(set(cache['_r2'])); cache['_r3'] = sorted(set(cache['_r3']))
     return len(todo)
 
 # ---------- reading the tables ----------
