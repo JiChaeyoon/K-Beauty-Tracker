@@ -2019,7 +2019,13 @@ function isView(co){
   const win = mine0.slice(F === 'A' ? -DV_YEARS : -4 * DV_YEARS), put = (p, k, v) => { (per[p] = per[p] || {})[k] = Math.round(v * 100) / 100; };
   DV_GROUPS.forEach(g => { // every line the company reports in these five years, as it reports them
     const mine = co.segments.filter(x => x.group === g && win.some(p => x.key in P[p] || x.key + ':op' in P[p]));
-    mine.forEach(x => { segs.push(x); win.forEach(p => [x.key, x.key + ':op'].forEach(k => { if (P[p][k] !== undefined) put(p, k, P[p][k]); })); });
+    const first = {}; // a line the company renamed (same English name, never both in one period) continues on the same row
+    mine.forEach(x => {
+      const to = first[x.label], same = to && !win.some(p => to.keys.some(k => k in P[p]) && x.key in P[p]);
+      if (same) to.keys.push(x.key); else { segs.push(x); first[x.label] = first[x.label] || {key: x.key, keys: [x.key]}; }
+      const key = same ? to.key : x.key;
+      win.forEach(p => ['', ':op'].forEach(o => { if (P[p][x.key + o] !== undefined) put(p, key + o, P[p][x.key + o]); }));
+    });
   });
   co.segments.filter(x => !DV_GROUPS.includes(x.group)).forEach(x => { segs.push(x); Object.keys(P).forEach(p => [x.key, x.key + ':op'].forEach(k => { if (P[p][k] !== undefined) put(p, k, P[p][k]); })); });
   return co.view[F] = {segs, per};
@@ -2075,7 +2081,7 @@ function isCut(co, p, q, k){
 // quarters restated later (co.first = as first reported): growth over the year before compares the figures as first reported on both sides
 const isFirst = (co, p, q, k) => co.first && co.first[p] && p >= co.newbasis[0] && q < co.newbasis[0] && !k.startsWith('f:') ? {...co, periods: {...co.periods, [p]: {...co.periods[p], ...co.first[p]}}} : null;
 function isYoy(co, p, k){ const f = isFirst(co, p, isPrev(p), k); if (!f && isCut(co, p, isPrev(p), k)) return null; const a = isVal(f || co, p, k), b = isVal(co, isPrev(p), k); if (a === null || b === null) return null; return isPct(k) ? a - b : b > 0 ? (a / b - 1) * 100 : null; }
-const isNum = v => v === null || !isFinite(v) ? '' : v.toLocaleString('en-US', {minimumFractionDigits: 1, maximumFractionDigits: 1});
+const isNum = v => v === null || !isFinite(v) ? '' : (Math.abs(v) < 0.05 ? 0 : v).toLocaleString('en-US', {minimumFractionDigits: 1, maximumFractionDigits: 1});
 function renderIs(){
   const ra = st.tab === 'ra'; $('isW').hidden = $('isCard2').hidden = ra; $('raW').hidden = $('raCard').hidden = !ra;
   if (ra) return renderRa();
