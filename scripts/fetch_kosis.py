@@ -1,6 +1,6 @@
 """Download the KOSIS (Statistics Korea) tables the site shows and write data/kosis.json (K-Beauty), data/kpop/kosis.json
-(K-Pop), data/kgame/kosis.json (K-Game) or data/kmed/kosis.json (K-Medical Aesthetics); the environment variable INDUSTRY
-(kpop, kgame, kmed) picks the last three.
+(K-Pop), data/kgame/kosis.json (K-Game) or data/kmed/kosis.json (K-Medical Aesthetics), data/telco/kosis.json (Telco)
+or data/net/kosis.json (Internet); the environment variable INDUSTRY (kpop, kgame, kmed, telco, net) picks all but the first.
 
 Run by .github/workflows/kosis.yml (Update button on the site). Needs the KOSIS Open API key in the
 environment variable KOSIS_API_KEY (repository secret). Standard library only.
@@ -23,13 +23,15 @@ K-Game table:
 K-Medical Aesthetics tables:
   354 DT_HIRA47    Clinics by specialty and province: dermatology, plastic surgery (quarterly, health insurance statistics)
   101 DT_1F02001   Industrial production, shipment and inventory index, medical instruments C271 (monthly, 2020=100)
+Telco and Internet tables: see TABLES below; they are kept whole, with the names KOSIS gives.
 """
 import json, os, sys, time, urllib.parse, urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 
 KEY = os.environ.get('KOSIS_API_KEY', '').strip()
 INDUSTRY = os.environ.get('INDUSTRY', '').strip().replace('beauty', '')
-if INDUSTRY not in ('', 'kpop', 'kgame', 'kmed'):
+if INDUSTRY not in ('', 'kpop', 'kgame', 'kmed', 'telco', 'net'):
     sys.exit(f'Unknown INDUSTRY {INDUSTRY!r}')
 OUT = os.environ.get('KOSIS_OUT', os.path.join('data', INDUSTRY, 'kosis.json'))
 BASE = 'https://kosis.kr/openapi/'
@@ -127,6 +129,75 @@ def kmed(y):
     return {'clinics': dict(sorted(clin.items())), 'med': dict(sorted(med.items()))}
 
 
+# Telco and Internet: (organisation, table, frequency, first period, only the items whose name holds one of these words)
+TABLES = {
+    'telco': [('127', 'DT_127006_' + t, 'M', f, None) for t, f in (
+        ('B010', '202401'), ('B011', '202401'), ('B012', '202401'), ('B013', '202401'), ('B014', '202401'), ('B015', '202401'), ('B016', '202401'), ('B017', '202401'),
+        ('B005', '201701'), ('A001', '201701'), ('A003', '201712'), ('C001', '201501'), ('C006', '202401'))]
+        + [('127', 'DT_092_115_2009_S024', 'M', '200001', ('중대형컴퓨터', '중대형 컴퓨터'))],
+    'net': [('101', 'DT_1KE10071', 'M', '201701', None), ('101', 'DT_1K41002', 'M', '201001', None), ('101', 'DT_1K41003', 'M', '201001', None),
+        ('101', 'DT_1KE1009', 'Q', '201401', None), ('101', 'DT_1KC2020', 'M', '201001', ('호스팅', '포털')),
+        ('423', 'DT_42301N_056', 'Y', '2014', None), ('423', 'DT_42301N_051', 'Y', '2014', None)]}
+
+
+def some(*a, **objs):
+    try:
+        return data(*a, **objs)
+    except RuntimeError as e:
+        if 'KOSIS error 30' in str(e): return []  # nothing in these years
+        raise
+
+
+def whole(org, tbl, prd, start, words, y):
+    """one table: {periods, rows: [{c: [codes], n: [names], i: item, u: unit, v: [one value per period]}]} in the order of KOSIS"""
+    meta = call('statisticsData.do', method='getMeta', type='ITM', orgId=org, tblId=tbl)
+    dims = list(dict.fromkeys(r['OBJ_ID'] for r in meta if r['OBJ_ID'] != 'ITEM'))
+    objs = {f'objL{i + 1}': 'ALL' for i in range(len(dims))}
+    if words:
+        for i, d in enumerate(dims):
+            hit = [r['ITM_ID'] for r in meta if r['OBJ_ID'] == d and any(w in r['ITM_NM'] for w in words)]
+            if hit: objs[f'objL{i + 1}'] = ' '.join(hit)
+        if all(v == 'ALL' for v in objs.values()):
+            raise RuntimeError(f'{tbl}: no item named {words}')
+    first, step = int(start[:4]), 20 if words or prd == 'Y' else 2  # KOSIS answers a long table slowly or not at all, so it is asked for two years at a time
+    spans = [(max(start, f'{a}01'[:len(start)]), f'{min(a + step - 1, y)}' + {'M': '12', 'Q': '04', 'Y': ''}[prd]) for a in range(first, y + 1, step)]
+    got, per = {}, set()
+    with ThreadPoolExecutor(3) as ex:
+        parts = list(ex.map(lambda s: some(org, tbl, 'ALL', prd, *s, **objs), spans))
+    for r in (r for part in parts for r in part):
+        c = [r[f'C{i}'] for i in range(1, 9) if r.get(f'C{i}')]
+        n = [r[f'C{i}_NM'] for i in range(1, 9) if r.get(f'C{i}')]
+        t = qkey(r['PRD_DE']) if prd == 'Q' else r['PRD_DE']
+        per.add(t)
+        got.setdefault((*c, r['ITM_ID']), {'c': c, 'n': n, 'i': r['ITM_NM'], 'u': r.get('UNIT_NM') or '', 'd': {}})['d'][t] = num(r['DT'])
+    per = sorted(per)
+    for g in got.values():
+        d = g.pop('d')
+        g['v'] = [int(x) if x is not None and x == int(x) else x for x in (d.get(t) for t in per)]
+    return {'periods': per, 'rows': list(got.values())}
+
+
+def tables(y):
+    """every table of the division; one that fails keeps what the last run saved"""
+    try:
+        old = json.load(open(OUT, encoding='utf-8'))['tables']
+    except (OSError, ValueError, KeyError):
+        old = {}
+    out, bad = {}, []
+    for org, tbl, prd, start, words in TABLES[INDUSTRY]:
+        try:
+            t = whole(org, tbl, prd, start, words, y)
+        except RuntimeError as e:
+            print(f'::warning::{tbl}: {e}', flush=True); t = None
+        if t and t['rows']: out[tbl] = t
+        else:
+            bad.append(tbl)
+            if tbl in old: out[tbl] = old[tbl]
+    if len(bad) == len(TABLES[INDUSTRY]):
+        sys.exit('KOSIS gave nothing; keeping the old data file.')
+    return {'tables': out}
+
+
 def save(out):
     os.makedirs(os.path.dirname(OUT) or '.', exist_ok=True)
     with open(OUT, 'w', encoding='utf-8') as f:
@@ -142,7 +213,7 @@ def main():
     out = {'v': 1, 'updated': now.strftime('%Y-%m-%dT%H:%M:%SZ')}
 
     if INDUSTRY:
-        out.update({'kpop': kpop, 'kgame': kgame, 'kmed': kmed}[INDUSTRY](y))
+        out.update({'kpop': kpop, 'kgame': kgame, 'kmed': kmed, 'telco': tables, 'net': tables}[INDUSTRY](y))
         if not all(out[k] for k in ('bok', 'cb', 'svc', 'ict', 'clinics', 'med') if k in out):
             sys.exit('A table came back empty; keeping the old data file.')
         return save(out)

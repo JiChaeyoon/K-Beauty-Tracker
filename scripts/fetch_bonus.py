@@ -5,10 +5,12 @@ On the ex-rights day the share price falls by itself (one new share per share = 
 weeks later, so the price file alone cannot tell it from a real fall. The Stocks pages adjust the earlier prices with this file.
 Runs after fetch_krx.py every day. A problem here never fails the run: the saved file simply stays as it is.
 """
+import glob
 import io
 import json
 import os
 import re
+import signal
 import time
 import urllib.parse
 import urllib.request
@@ -39,10 +41,15 @@ def main():
     if os.path.exists(OUT):
         with open(OUT, encoding='utf-8') as f:
             old = json.load(f)
-    z = zipfile.ZipFile(io.BytesIO(get('corpCode.xml')))
-    corp = {(c.findtext('stock_code') or '').strip(): c.findtext('corp_code') for c in ET.fromstring(z.read(z.namelist()[0])).iter('list')}
+    codes, corp = [c for _, codes in INDUSTRIES.values() for c in codes], {}
+    for f in glob.glob(os.path.join(ROOT, 'data', '**', 'dart.json'), recursive=True):  # the DART codes are saved with the earnings data
+        with open(f, encoding='utf-8') as h:
+            corp.update({c['stock_code']: c['corp_code'] for c in json.load(h)['companies']})
+    if any(c not in corp for c in codes):  # DART's own company list is a large, sometimes very slow download: only for a new company
+        z = zipfile.ZipFile(io.BytesIO(get('corpCode.xml')))
+        corp = {(c.findtext('stock_code') or '').strip(): c.findtext('corp_code') for c in ET.fromstring(z.read(z.namelist()[0])).iter('list')}
     out = dict(old)
-    for code in [c for _, codes in INDUSTRIES.values() for c in codes]:
+    for code in codes:
         try:
             got = {}
             for ep, pre in KINDS.items():
@@ -68,7 +75,14 @@ def main():
             json.dump(out, f, separators=(',', ':'))
 
 
+def too_slow(*_):
+    print('bonus issues not checked: DART is too slow today', flush=True)
+    os._exit(0)
+
+
 if __name__ == '__main__':
+    signal.signal(signal.SIGALRM, too_slow)
+    signal.alarm(300)  # the share prices wait for this step to be saved
     try:
         main() if KEY else print('no DART key: bonus issues not checked')
     except Exception as e:

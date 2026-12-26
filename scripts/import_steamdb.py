@@ -6,7 +6,8 @@ On steamdb.info open the game > Charts, choose the longest range and download th
 
 The file has one row per day, then per hour (last month), then per 10 minutes (last week). Players is the highest number in each
 row's period and Average Players the average of the day (from 2022-09-23). Both were checked against the monthly numbers of SteamCharts.
-Days are UTC. The last day in the file is not over yet and is left out. A newer file of the same game replaces and extends the older one.
+Days are UTC. The last day in the file is not over yet and is left out, and so are the days from OWN_FROM on:
+from that day the site shows its own readings (days in Korea time). A newer file of the same game replaces and extends the older one.
 """
 import csv
 import re
@@ -15,6 +16,7 @@ from datetime import date, timedelta
 
 from fetch_games import NOW, STEAM, load, save
 
+OWN_FROM = '2026-12-25'   # first day of our own readings (the user's choice): SteamDB fills the days before it
 names = {str(a): n for a, n, _ in STEAM}
 d = load('steamdb.json') or {'v': 1, 'games': {}}
 for path in sys.argv[1:]:
@@ -32,6 +34,7 @@ for path in sys.argv[1:]:
     if not days:
         sys.exit(f'{path}: no rows')
     del days[max(days)]
+    days = {k: v for k, v in days.items() if k < OWN_FROM}
     old = d['games'].get(app)
     if old:
         first = date.fromisoformat(old['from'])

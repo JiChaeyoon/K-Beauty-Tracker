@@ -5,7 +5,7 @@ Runs when the Update button on the site (or "Run workflow" on the Actions tab) s
 Python 3.9+, standard library only. It asks the same JSON endpoints the trends.google.com page
 uses (unofficial: Google may refuse with HTTP 429, more often from cloud servers).
 
-Each request is one comparison of at most 5 search terms, so the 8 brands go in two requests that
+Each request is one comparison of at most 5 search terms, so the 9 brands go in two requests that
 both include Medicube; the page joins them through Medicube. The page works out every chart, so this
 file only stores what Google returned ("raw panels").
 
@@ -39,10 +39,10 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-# INDUSTRY picks what to track: "" = K-Beauty (data/trends.json), "kpop" = K-Pop (data/kpop/trends.json), "kgame" = K-Game (data/kgame/trends.json), "kmed" = K-Medical Aesthetics (data/kmed/trends.json)
+# INDUSTRY picks what to track: "" = K-Beauty (data/trends.json), "kpop" = K-Pop (data/kpop/trends.json), "kgame" = K-Game (data/kgame/trends.json), "kmed" = K-Medical Aesthetics (data/kmed/trends.json), "telco" = Telco, "net" = Internet
 SPELLINGS = {}  # search term -> what to ask Google for instead
 INDUSTRY = os.environ.get("INDUSTRY", "").strip().replace("beauty", "")
-if INDUSTRY not in ("", "kpop", "kgame", "kmed"):
+if INDUSTRY not in ("", "kpop", "kgame", "kmed", "telco", "net"):
     sys.exit("Unknown INDUSTRY %r" % INDUSTRY)
 OUT = os.path.join(ROOT, "data", INDUSTRY, "trends.json")
 
@@ -52,7 +52,7 @@ GEOS = {"": "Worldwide", "US": "US", "GB": "UK", "DE": "Germany", "FR": "France"
 # requests: (id, search terms, regions to skip). At most 5 terms per request.
 REQUESTS = [
     ("brands1", ["Medicube", "COSRX", "Laneige", "Anua", "Beauty of Joseon"], []),
-    ("brands2", ["Medicube", "Dr.Melaxin", "AESTURA", "d'Alba"], []),
+    ("brands2", ["Medicube", "Dr.Melaxin", "AESTURA", "d'Alba", "Biodance"], []),
     ("kbeauty", ["K-beauty"], ["KR"]),
     ("kculture", ["Korean drama", "K-pop", "Korean cuisine"], ["KR"]),
 ]
@@ -64,13 +64,15 @@ TOPIC_IDS = {
     # brands: as chosen on trends.google.com (2026-12-15)
     "Medicube": "/g/11ql5hxwx3", "COSRX": "/g/11ddyshmdw", "Laneige": "/m/0y69q7l", "Anua": "/g/11x_37chh3",
     "Beauty of Joseon": "/g/11rqgp6dlj", "Dr.Melaxin": "/g/11rqfrm2rc", "AESTURA": "/g/11yn12_sjn", "d'Alba": "/g/11x_bjh9vw",
+    "Biodance": "/g/11x_9x6vwy",  # listed as "Biodance_Us"; Google counts it only from May 2026 (0 before), and from June it matches the search term. The product topics are empty
     # K-culture
     "Korean drama": "/m/0740gt", "K-pop": "/m/02yh8l", "Korean cuisine": "/m/048vr",
     "K-beauty": "/g/11c55341bp",
 }
 # extra spellings to search for a term's topic (Google's suggestions depend on the exact text typed)
 TOPIC_QUERIES = {"d'Alba": ["dalba", "d alba", "Dalba", "D'ALBA", "d'Alba cosmetics", "d'Alba Piedmont", "달바"],
-                 "K-beauty": ["kbeauty", "k beauty", "Korean beauty"]}
+                 "K-beauty": ["kbeauty", "k beauty", "Korean beauty"],
+                 "Biodance": ["biodance skincare", "biodance mask", "Biodance cosmetics", "바이오던스"]}
 TOPIC_TYPE = None  # when set, only a topic whose type matches is accepted
 if INDUSTRY == "kpop":
     # groups of the four listed agencies: HYBE, SM, JYP, YG
@@ -78,8 +80,8 @@ if INDUSTRY == "kpop":
         ("boygroups", ["BTS", "SEVENTEEN", "ENHYPEN", "Stray Kids", "RIIZE"], []),
         ("girlgroups", ["BLACKPINK", "TWICE", "aespa", "LE SSERAFIM", "BABYMONSTER"], []),
         # more groups: each request repeats the first group of its panel, which the page uses to put them on one scale
-        ("boygroups2", ["BTS", "TOMORROW X TOGETHER", "NCT", "TREASURE"], []),
-        ("girlgroups2", ["BLACKPINK", "NewJeans", "KATSEYE", "ITZY"], []),
+        ("boygroups2", ["BTS", "TOMORROW X TOGETHER", "NCT", "TREASURE", "BOYNEXTDOOR"], []),
+        ("girlgroups2", ["BLACKPINK", "NewJeans", "KATSEYE", "ITZY", "ILLIT"], []),
         ("kpop", ["K-pop"], []),
     ]
     TOPIC_IDS = {  # the groups Google's lookup found (2026-12-23)
@@ -88,10 +90,12 @@ if INDUSTRY == "kpop":
         "aespa": "/g/11lg3x4cpk", "LE SSERAFIM": "/g/11rv3m50dz", "BABYMONSTER": "/g/11sdr2mt4h", "K-pop": "/m/02yh8l",
         # added 2026-12-24, ids from the lookup in the run log (types: Boy band, Group, Band, Girl group x3)
         "TOMORROW X TOGETHER": "/g/11fjmf0r7c", "NCT": "/g/11f2wps8nk", "TREASURE": "/g/11fjzc4cj1",
-        "NewJeans": "/g/11s54cf6vn", "KATSEYE": "/g/11vj6xh7_6", "ITZY": "/g/11fjq_k7ts"}
+        "NewJeans": "/g/11s54cf6vn", "KATSEYE": "/g/11vj6xh7_6", "ITZY": "/g/11fjq_k7ts",
+        "BOYNEXTDOOR": "/g/11kjhljj6p", "ILLIT": "/g/11v9_bd8mk"}  # added 2026-12-26 (Boy band, Girl group)
     TOPIC_QUERIES = {"SEVENTEEN": ["Seventeen K-pop", "Seventeen group", "세븐틴"], "TWICE": ["Twice K-pop", "Twice group", "트와이스"],
                      "TOMORROW X TOGETHER": ["TXT", "TXT K-pop", "투모로우바이투게더"], "NCT": ["NCT group", "엔시티"], "TREASURE": ["Treasure YG", "Treasure K-pop", "트레저"],
                      "NewJeans": ["New Jeans", "뉴진스"], "KATSEYE": ["Kats eye", "캣츠아이"], "ITZY": ["있지"],
+                     "BOYNEXTDOOR": ["BOY NEXT DOOR", "보이넥스트도어"], "ILLIT": ["ILLIT K-pop", "아일릿"],
                      "BTS": ["방탄소년단"], "RIIZE": ["라이즈"], "ENHYPEN": ["엔하이픈"], "aespa": ["에스파"], "BABYMONSTER": ["baby monster", "베이비몬스터"]}
     TOPIC_TYPE = re.compile(r"group|band|music|duo|artist", re.I)  # "Seventeen" is also a magazine
 if INDUSTRY == "kgame":
@@ -138,6 +142,34 @@ if INDUSTRY == "kmed":
     # terms without a topic: count the Korean spelling (and the Korean brand name) too; "a + b" = searches for a or b
     SPELLINGS = {"Ultraformer": "ultraformer + shurink + 슈링크", "Volnewmer": "volnewmer + 볼뉴머", "Botulax": "botulax + 보툴렉스", "Letybo": "letybo + 레티보",
                  "Re2O": "re2o + 리투오", "Skin booster": "skin booster + skin boosters + 스킨부스터"}
+if INDUSTRY in ("telco", "net"):
+    NOT_KR = ["US", "GB", "DE", "FR", "JP"]  # Korean services: Korea and Worldwide only
+    TOPIC_IDS = {}
+if INDUSTRY == "telco":
+    REQUESTS = [("carriers", ["SK Telecom", "KT", "LG U+"], NOT_KR)]
+    TOPIC_IDS = {"SK Telecom": "/m/02fz1t", "KT": "/m/03p2j86", "LG U+": "/m/08rznv"}  # the companies, from the lookup in the run log (2026-12-25)
+    TOPIC_QUERIES = {"SK Telecom": ["SKT", "SK텔레콤"], "KT": ["KT Corporation", "케이티", "KT 통신"], "LG U+": ["LG Uplus", "LG유플러스", "유플러스"]}
+    TOPIC_TYPE = re.compile(r"compan|corporation|telecom|provider|carrier|business|operator", re.I)  # KT is also a baseball club
+if INDUSTRY == "net":
+    # the page joins the requests of one group through a shared name; the small ones sit with a small shared name (Lotte ON, Naver AI), because Google rounds to whole numbers
+    REQUESTS = [
+        ("platforms", ["Naver", "KakaoTalk", "Coupang", "Daum"], NOT_KR),
+        ("shopping", ["Coupang", "Gmarket", "11st", "AliExpress", "Temu"], NOT_KR),
+        ("shopping2", ["Gmarket", "Naver Shopping", "Auction", "Musinsa", "Interpark"], NOT_KR),
+        ("shopping3", ["Gmarket", "Kurly", "TMON", "WeMakePrice", "Lotte ON"], NOT_KR),
+        ("shopping4", ["Lotte ON", "SSG.COM", "Oasis Market", "Hello Nature", "Naver Plus Store"], NOT_KR),
+        ("ai", ["ChatGPT", "Gemini", "Claude"], NOT_KR),
+        ("ai2", ["Claude", "Naver AI"], NOT_KR),
+        ("ai3", ["Naver AI", "CLOVA X", "Kanana", "ChatGPT for Kakao"], NOT_KR),
+    ]
+    # ids compared with the plain Korean search terms in Korea, 2021-2026 (2026-12-25). None = no topic, or one with years that Google filled only in part (Coupang 2017 and 2020, Daum to 2016, 11st to 2016, Interpark to 2021, Auction, Naver Shopping to 2019, Kurly, Musinsa), which would show jumps that are not there; from then on topic and term give the same line
+    TOPIC_IDS = {"Naver": "/m/0dd0pv", "KakaoTalk": "/m/0h3nw66", "Gmarket": "/m/08rvrc", "AliExpress": "/g/12qbh1s54", "Temu": "/g/11v42qw6xn",
+                 "TMON": "/m/0v4gytf", "WeMakePrice": "/m/0x23vtd",
+                 "ChatGPT": "/g/11khcfz0y2", "Gemini": "/g/11ts49p01g", "Claude": "/g/11kq5ghr35",
+                 **{t: None for t in ("Coupang", "Daum", "11st", "Naver Shopping", "Auction", "Interpark", "Musinsa", "Kurly", "Lotte ON", "SSG.COM", "Oasis Market", "Hello Nature", "Naver Plus Store", "Naver AI", "CLOVA X", "Kanana", "ChatGPT for Kakao")}}
+    TOPIC_QUERIES = {}
+    SPELLINGS = {"Coupang": "쿠팡 + coupang", "Daum": "다음 + daum", "11st": "11번가 + 11st", "Naver Shopping": "네이버쇼핑 + 네이버 쇼핑", "Auction": "옥션", "Interpark": "인터파크 + interpark", "Musinsa": "무신사 + musinsa", "Kurly": "컬리 + 마켓컬리 + kurly", "Lotte ON": "롯데온 + 롯데ON", "SSG.COM": "SSG닷컴 + 쓱닷컴 + ssg.com", "Oasis Market": "오아시스마켓 + 오아시스 마켓", "Hello Nature": "헬로네이처",
+                 "Naver Plus Store": "네이버플러스 스토어 + 네이버플러스스토어", "Naver AI": "네이버 AI + AI탭 + AI 탭", "CLOVA X": "클로바X + 클로바 X + clova x", "Kanana": "카나나", "ChatGPT for Kakao": "챗GPT 포 카카오 + 챗지피티 포 카카오 + chatgpt for kakao"}
 # interval -> periods to ask for, longest first (a date = from then to today; a number = that many days up to today).
 # If Google answers with a coarser interval than wanted, the next period is tried. Limits checked 2026-12-22: 269 days is still daily (270 weekly), 1889 still weekly (1900 monthly).
 MONTH_FROM = "2015-01-01"  # first month to show; Google has data since 2004

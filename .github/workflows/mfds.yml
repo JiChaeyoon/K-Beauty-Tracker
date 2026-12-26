@@ -1,0 +1,58 @@
+name: Update MFDS data
+
+on:
+  workflow_dispatch:   # Update button on K-Beauty > MFDS (or "Run workflow" on the Actions tab)
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mfds
+  cancel-in-progress: false
+
+# Some GitHub machines cannot reach data.go.kr (about 1 in 8, seen 2026-12-25), so a try that fails is repeated on another machine.
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    continue-on-error: true
+    outputs: &outputs
+      saved: ${{ steps.save.outputs.saved }}
+    steps: &steps
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}   # the newest version, also when this run had to wait for another one
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download from data.go.kr
+        env:
+          DATAGO_API_KEY: ${{ secrets.DATAGO_API_KEY }}
+        run: python scripts/fetch_mfds.py
+      - name: Save data/mfds.json
+        id: save
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/mfds.json
+          if git diff --cached --quiet; then echo "No change"; echo "saved=yes" >> "$GITHUB_OUTPUT"; exit 0; fi
+          git commit -m "Update MFDS data"
+          for i in 1 2 3 4 5; do   # another update may be saving at the same moment
+            git pull --rebase origin "${GITHUB_REF_NAME}" && git push && echo "saved=yes" >> "$GITHUB_OUTPUT" && exit 0
+            sleep $((i * 5))
+          done
+          echo "Could not save the data"; exit 1
+  second-try:
+    needs: update
+    if: ${{ !cancelled() && needs.update.outputs.saved != 'yes' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    continue-on-error: true
+    outputs: *outputs
+    steps: *steps
+  third-try:
+    needs: [update, second-try]
+    if: ${{ !cancelled() && needs.update.outputs.saved != 'yes' && needs.second-try.outputs.saved != 'yes' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps: *steps
