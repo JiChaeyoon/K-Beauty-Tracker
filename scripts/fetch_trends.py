@@ -64,6 +64,7 @@ TOPIC_IDS = {
     # brands: as chosen on trends.google.com (2026-12-15)
     "Medicube": "/g/11ql5hxwx3", "COSRX": "/g/11ddyshmdw", "Laneige": "/m/0y69q7l", "Anua": "/g/11x_37chh3",
     "Beauty of Joseon": "/g/11rqgp6dlj", "Dr.Melaxin": "/g/11rqfrm2rc", "AESTURA": "/g/11yn12_sjn", "d'Alba": "/g/11x_bjh9vw",
+    "Biodance": "/g/11x_9x6vwy",  # listed as "Biodance_Us"; Google counts it only from April 2026 (0 before), and from June it matches the search term. The product topics are empty
     # K-culture
     "Korean drama": "/m/0740gt", "K-pop": "/m/02yh8l", "Korean cuisine": "/m/048vr",
     "K-beauty": "/g/11c55341bp",
@@ -89,7 +90,8 @@ if INDUSTRY == "kpop":
         "aespa": "/g/11lg3x4cpk", "LE SSERAFIM": "/g/11rv3m50dz", "BABYMONSTER": "/g/11sdr2mt4h", "K-pop": "/m/02yh8l",
         # added 2026-12-24, ids from the lookup in the run log (types: Boy band, Group, Band, Girl group x3)
         "TOMORROW X TOGETHER": "/g/11fjmf0r7c", "NCT": "/g/11f2wps8nk", "TREASURE": "/g/11fjzc4cj1",
-        "NewJeans": "/g/11s54cf6vn", "KATSEYE": "/g/11vj6xh7_6", "ITZY": "/g/11fjq_k7ts"}
+        "NewJeans": "/g/11s54cf6vn", "KATSEYE": "/g/11vj6xh7_6", "ITZY": "/g/11fjq_k7ts",
+        "BOYNEXTDOOR": "/g/11kjhljj6p", "ILLIT": "/g/11v9_bd8mk"}  # added 2026-12-26 (Boy band, Girl group)
     TOPIC_QUERIES = {"SEVENTEEN": ["Seventeen K-pop", "Seventeen group", "세븐틴"], "TWICE": ["Twice K-pop", "Twice group", "트와이스"],
                      "TOMORROW X TOGETHER": ["TXT", "TXT K-pop", "투모로우바이투게더"], "NCT": ["NCT group", "엔시티"], "TREASURE": ["Treasure YG", "Treasure K-pop", "트레저"],
                      "NewJeans": ["New Jeans", "뉴진스"], "KATSEYE": ["Kats eye", "캣츠아이"], "ITZY": ["있지"],
@@ -289,28 +291,7 @@ def step(dates):
     return (b - a).days
 
 
-def probe():
-    tr = Trends()
-    for q in ():
-        try:
-            for t in tr.get("/trends/api/autocomplete/" + urllib.parse.quote(q), {"hl": "en-US", "tz": "0"}).get("default", {}).get("topics", []):
-                if len(t.get("title", "")) < 45: print("CAND", q, "|", t.get("title"), "|", t.get("type"), "|", t["mid"])
-        except Exception as e: print("CAND", q, e)
-        time.sleep(1.5)
-    for g in ("", "KR"):
-        for tf in ("today 5-y", "2015-01-01 2026-12-26"):
-            try:
-                ks = ["Biodance", "/g/11x_9x6vwy", "/g/11w_jxhj3j", "/g/11vbj2p898", "/g/11nv1rzvmh"]
-                d, v = tr.series(ks, g, tf)
-                print("SER", g or "WW", d[0], d[-1])
-                for k, x in zip(ks, v): print("SER   ", k, [round(sum(x[i:i+13]) / len(x[i:i+13]), 1) for i in range(0, len(x), 13)], "last", x[-36:])
-            except Exception as e: print("SER", g, e)
-            time.sleep(4)
-
-
 def main():
-    if INDUSTRY == "":
-        return probe()
     ap = argparse.ArgumentParser()
     ap.add_argument("--geos", default=None, help="comma list of region codes; WW or empty = Worldwide")
     ap.add_argument("--sleep", type=float, default=1.5, help="seconds between requests")
