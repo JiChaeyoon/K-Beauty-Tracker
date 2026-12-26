@@ -474,7 +474,7 @@ def notes(ts, T, OP):
                 # A: segments across the columns of row i
                 head = lambda cc: [nz(g[h][cc]) for h in range(i) if cc < len(g[h]) and val(g[h][cc]) is None and nz(g[h][cc])]
                 rowlab = nz(g[i][0])
-                if REVW.match(rowlab) or '매출' in rowlab or '수익' in rowlab:
+                if REVW.match(rowlab) or '매출' in rowlab or '수익' in rowlab or TOTW.match(rowlab) and i > 1:  # also the total line of a table with kinds of revenue down and regions across (Kolmar)
                     head0 = head; span = lambda cc: head0(cc)[-1] if head0(cc) and head0(cc)[-1] in ('3개월', '누적') else None  # each part has a three-month and a year-to-date column (KT)
                     if span(c): head = lambda cc: head0(cc)[:-1] if span(cc) == span(c) else []
                     head1 = head; head = lambda cc: head1(cc)[:1 + max(j for j, x in enumerate(head1(cc)) if re.search('제거|조정', x))] if any(re.search('제거|조정', x) for x in head1(cc)) else head1(cc)  # an elimination column is named higher up in the heading (APR: 부문간 제거한 금액 above 부문 합계)
