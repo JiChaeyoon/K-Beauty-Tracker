@@ -463,7 +463,8 @@ def notes(ts, T, OP):
     for t in ts:
         only = 'r' in t['k'] and 's' not in t['k']  # a table kept for its regions: nothing else is read from it
         if not only and ('s' not in t['k'] or '연결' not in t['s']): continue
-        g = t['g']; res = also = None
+        g = t['g']; res = also = None; flat = ' '.join(sum(g, []))
+        loose = t['k'] == 's' and not (re.search(r'매출|영업수익|수익\(', flat) and re.search(r'부문|지역|국내|한국|대한민국|중국|아시아|북미|미국|본사 소재지', t['c'] + ' ' + flat + (' 부문' if '영업수익' in flat and '비율' in flat else '')))
         body = [r for r in g if any(val(x) is not None and re.search(r'\d', x) for x in r)]
         if len(body) >= 3 and len({nz(r[0]).replace('합계', '') for r in body}) == 1 and all(len(r) > 2 and val(r[1]) is None for r in body):  # the first column says the same on every line (Pearl Abyss: 지역): the label is the last text cell
             n = min(next((i for i, x in enumerate(r) if val(x) is not None and re.search(r'\d', x)), len(r)) for r in body)  # label columns
@@ -525,6 +526,7 @@ def notes(ts, T, OP):
             if set(real) <= {'국내', '수출', '내수', '해외', '국외'} and set(real) & {'수출', '내수'} or any(re.search('외부고객|내부고객', k) for k in real): continue  # domestic / export is read from the business section; sales to outside and inside customers are not segments (LG U+)
             kind = 'geo' if '지역' in t['c'] or sum(bool(GEOW.match(k)) for k in real) >= max(2, len(real) - 1) else 'seg'
             if kind == 'geo' and any(re.search('^(상품|제품)', k) for k in d): continue  # goods / products, not regions
+            if loose and (kind != 'seg' or len(real) < 2 or any(re.search('수익|매출|로열티|보수|이전|인식|상품|제품|용역|광고$', k) for k in real)): continue  # a table kept only for standing next to a region table: segments, not kinds of revenue (goods, services, royalties, timing)
             if only and (kind != 'geo' or sum(bool(GEOW.match(k)) for k in real) < len(real)): continue
             out.append((kind, d, op))
     return out
