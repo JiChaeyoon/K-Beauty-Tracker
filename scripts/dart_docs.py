@@ -160,13 +160,15 @@ R_TOT = re.compile(r'^(총?합계|총계|계|소계|누계|매출(액)?(합계|�
 DOM = {'내수': 'dom', '국내': 'dom', '수출': 'exp', '해외': 'exp'}
 CHAN = re.compile(r'온라인|오프라인|홈쇼핑|자사몰|백화점|면세점|B2B|B2C')
 
+KMED = os.environ.get('INDUSTRY', '').strip() == 'kmed'
 def rev_tables(ts, T):
     """Tables of the business section whose rows add up to revenue T: a list of [(label path, KRW)]."""
     out = []
     if not T: return out
     for t in ts:
         g = t['g']
-        if 'b' not in t['k'] or not re.search(r'매출|수익|제품|판매', t['s'] + t['c'] + ' '.join(g[0])): continue
+        if 'b' not in t['k'] or not re.search(r'매출|수익|제품|판매', (t['s'] + t['c'] + ''.join(''.join(r) for r in g[:3 if KMED else 1])).replace(' ', '') if KMED else t['s'] + t['c'] + ' '.join(g[0])): continue  # K-Medical: also "판 매 구 분", and a first row that only names the periods
+        g = [[re.sub(r'(?<=\d)\s*\(\$.*$', '', x) for x in r] for r in g]  # "1,226,214 ($1,145...)": the amount in dollars beside the won figure (PharmaResearch to 2018)
         for c in range(1, max(len(r) for r in g)):
             done = False
             for u in (1, 1000, 1000000):
@@ -183,7 +185,7 @@ def rev_tables(ts, T):
                     if rows and rows[-1][2] == nums and v != 0 and rows[-1][0][:1] == labs[:1]: continue  # one merged cell repeated on several rows
                     rows.append((labs, v * u, nums))
                 if not any(abs(v - T) <= max(abs(T) * 0.0005, 1.5 * u) for _, v, _ in rows): continue
-                leaf = [(l, v) for l, v, _ in rows if l and not any(R_TOT.match(x) for x in l)]
+                leaf = [(l, v) for l, v, _ in rows if l and not any(R_TOT.match(x) or KMED and x.endswith('소계') for x in l)]  # "제품 소계" (PharmaResearch to 2018)
                 if len(leaf) >= 2 and abs(sum(v for _, v in leaf) - T) <= abs(T) * 0.005: out.append(leaf); done = True
                 break
             if done: break
@@ -210,7 +212,7 @@ if KPOP:  # K-Pop agencies. HYBE, YG and JYP renamed lines; without one name, Q4
         '콘텐츠': 'Content', '광고,출연료': 'Ads & appearances', '팬클럽등기타': 'Fan club & other', '엔터테인먼트': 'Entertainment',
         '매니지먼트': 'Artist management', '매니지먼트사업': 'Artist management', '콘서트': 'Concerts', '출연료': 'Appearance fees', '광고': 'Advertising', '광고사업': 'Advertising', '여행': 'Travel',
         '상제품': 'Goods (albums, merchandise)', '기타사업': 'Other', '음악서비스': 'Music services', '방송제작': 'TV production', 'MD': 'Merchandise'}
-EN.update({'상품매출': 'Merchandise sales', '의료기기': 'Medical devices', '의약품': 'Pharmaceuticals', '소모품': 'Consumables', '클래시스(CLASSYS)': 'Classys', '클래시스(CLASSYS)브랜드': 'Classys brand', '클루덤(Cluederm)': 'Cluederm', '클루덤(Cluederm)브랜드': 'Cluederm brand', '화장품및개인용미용기기': 'Cosmetics and personal beauty devices'})
+EN.update({'상품매출': 'Merchandise sales', 'PDRN군': 'PDRN group', '기타매출': 'Other sales', '의료기기': 'Medical devices', '의약품': 'Pharmaceuticals', '소모품': 'Consumables', '클래시스(CLASSYS)': 'Classys', '클래시스(CLASSYS)브랜드': 'Classys brand', '클루덤(Cluederm)': 'Cluederm', '클루덤(Cluederm)브랜드': 'Cluederm brand', '화장품및개인용미용기기': 'Cosmetics and personal beauty devices'})
 en = lambda parts: ': '.join(EN.get(p, p) for p in parts)
 
 KGAME = os.environ.get('INDUSTRY', '').strip() == 'kgame'
