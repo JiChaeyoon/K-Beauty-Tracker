@@ -184,6 +184,8 @@ def rev_tables(ts, T):
                     nums = tuple(r[min(fn, c):])
                     if rows and rows[-1][2] == nums and v != 0 and rows[-1][0][:1] == labs[:1]: continue  # one merged cell repeated on several rows
                     rows.append((labs, v * u, nums))
+                for l, v, _ in rows:  # a segment's own total, named after the segment (LG U+: ㈜LG유플러스 부문 합계): marked as a total
+                    if len(l) > 1 and l[-1].startswith(l[0]) and re.search('(합계|소계)$', l[-1]): l.append('소계')
                 tot = [v for l, v, _ in rows if l and R_TOT.match(l[0])]  # no grand total, only a total for domestic and one for export (APR 2022)
                 if not any(abs(v - T) <= max(abs(T) * 0.0005, 1.5 * u) for _, v, _ in rows) and not (len(tot) >= 2 and abs(sum(tot) - T) <= max(abs(T) * 0.0005, 1.5 * u)): continue
                 leaf = [(l, v) for l, v, _ in rows if l and not any(R_TOT.match(x) or KMED and x.endswith('소계') for x in l)]  # "제품 소계" (PharmaResearch to 2018)
@@ -193,7 +195,7 @@ def rev_tables(ts, T):
     return out
 
 ADJ = re.compile(r'연결조정|내부거래|조정')
-SEG_ALIAS = [(r'MC\(MassCosmetic\)|DB\(DailyBeauty\)|헤어앤뷰티|Hair&Beauty', '데일리뷰티'), (r'^화장품사업(부문)?$', '화장품'), (r'^(전문의약품|제약)$', '제약'),
+SEG_ALIAS = [(r'LG유플러스', 'LG U+'), (r'헬로비전', 'LG HelloVision'), (r'^단말기판매', '단말기판매'), (r'MC\(MassCosmetic\)|DB\(DailyBeauty\)|헤어앤뷰티|Hair&Beauty', '데일리뷰티'), (r'^화장품사업(부문)?$', '화장품'), (r'^(전문의약품|제약)$', '제약'),
     (r'^(식품|H&B)$', '식품·H&B'), (r'^(기초|기초화장품)$', '기초'), (r'^(색조|색조화장품)$', '색조'), (r'^etc$', '기타'), (r'^Beauty$', '뷰티'), (r'^화장품/뷰티$', '화장품·뷰티'), (r'^패션$', 'Fashion'), (r'^HB&B$', '식품·H&B'), (r'^임대(/기타)?$', '임대·기타'), (r'연결조정.*', '연결조정')]
 def alias(x):
     for rx, a in SEG_ALIAS:
@@ -213,7 +215,7 @@ if KPOP:  # K-Pop agencies. HYBE, YG and JYP renamed lines; without one name, Q4
         '콘텐츠': 'Content', '광고,출연료': 'Ads & appearances', '팬클럽등기타': 'Fan club & other', '엔터테인먼트': 'Entertainment',
         '매니지먼트': 'Artist management', '매니지먼트사업': 'Artist management', '콘서트': 'Concerts', '출연료': 'Appearance fees', '광고': 'Advertising', '광고사업': 'Advertising', '여행': 'Travel',
         '상제품': 'Goods (albums, merchandise)', '기타사업': 'Other', '음악서비스': 'Music services', '방송제작': 'TV production', 'MD': 'Merchandise'}
-EN.update({'상제품매출액': 'Merchandise and product sales', '용역매출액': 'Service revenue', '음악서비스매출액': 'Music service revenue', '방송제작매출액': 'Broadcast production revenue', '공연매출액': 'Concert revenue', '광고사업매출액': 'Advertising revenue', '펌프형용기': 'Pump containers', '튜브형용기': 'Tube containers', '견본품': 'Samples', '미용의료기기': 'Aesthetic medical devices', '장비': 'Equipment', '구이루다품목(피흡수합병법인)': 'Former Iruda products (merged company)', '의료기기(해외)': 'Medical devices (overseas)', '의료기기(국내)': 'Medical devices (Korea)', '대리점등': 'Distributors and others', '대리점등(대리점,딜러)': 'Distributors and others (agents, dealers)', '직판(자사몰,장비직영)': 'Direct sales (own online store, equipment)', '직판(일본및브라질)': 'Direct sales (Japan and Brazil)', '직판(일본및남미)': 'Direct sales (Japan and South America)', '홈케어': 'Home care', '국내외온오프라인': 'Online and offline, Korea and overseas', '임대': 'Rental', '국내외': 'Korea and overseas', '상품매출': 'Merchandise sales', 'PDRN군': 'PDRN group', '기타매출': 'Other sales', '의료기기': 'Medical devices', '의약품': 'Pharmaceuticals', '소모품': 'Consumables', '클래시스(CLASSYS)': 'Classys', '클래시스(CLASSYS)브랜드': 'Classys brand', '클루덤(Cluederm)': 'Cluederm', '클루덤(Cluederm)브랜드': 'Cluederm brand', '화장품및개인용미용기기': 'Cosmetics and personal beauty devices'})
+EN.update({'LG U+': 'LG U+', 'LG HelloVision': 'LG HelloVision', '통신및기타매출': 'Telecom and other revenue', '단말기판매': 'Handset sales', '상제품매출액': 'Merchandise and product sales', '용역매출액': 'Service revenue', '음악서비스매출액': 'Music service revenue', '방송제작매출액': 'Broadcast production revenue', '공연매출액': 'Concert revenue', '광고사업매출액': 'Advertising revenue', '펌프형용기': 'Pump containers', '튜브형용기': 'Tube containers', '견본품': 'Samples', '미용의료기기': 'Aesthetic medical devices', '장비': 'Equipment', '구이루다품목(피흡수합병법인)': 'Former Iruda products (merged company)', '의료기기(해외)': 'Medical devices (overseas)', '의료기기(국내)': 'Medical devices (Korea)', '대리점등': 'Distributors and others', '대리점등(대리점,딜러)': 'Distributors and others (agents, dealers)', '직판(자사몰,장비직영)': 'Direct sales (own online store, equipment)', '직판(일본및브라질)': 'Direct sales (Japan and Brazil)', '직판(일본및남미)': 'Direct sales (Japan and South America)', '홈케어': 'Home care', '국내외온오프라인': 'Online and offline, Korea and overseas', '임대': 'Rental', '국내외': 'Korea and overseas', '상품매출': 'Merchandise sales', 'PDRN군': 'PDRN group', '기타매출': 'Other sales', '의료기기': 'Medical devices', '의약품': 'Pharmaceuticals', '소모품': 'Consumables', '클래시스(CLASSYS)': 'Classys', '클래시스(CLASSYS)브랜드': 'Classys brand', '클루덤(Cluederm)': 'Cluederm', '클루덤(Cluederm)브랜드': 'Cluederm brand', '화장품및개인용미용기기': 'Cosmetics and personal beauty devices'})
 en = lambda parts: ': '.join(EN.get(p, p) for p in parts)
 
 KGAME = os.environ.get('INDUSTRY', '').strip() == 'kgame'
@@ -572,6 +574,11 @@ def note_groups(ts, T, OP, have):
             if kind != 'geo' or sum(bool(GEOW.match(l)) for l in d) < 3: continue
             nd = collections.OrderedDict()
             for l, v in d.items(): k = n_key('geo', l, have); nd[k] = nd.get(k, 0) + v
+            nd['NotByRegion'] = rest; res['geo'] = (nd, None); break
+        for leaf in rev_tables(ts, T - rest) if 'geo' not in res else ():  # the same in the business section (Pearl Abyss to 2024)
+            if sum(bool(GEOW.match(l[-1])) for l, _ in leaf) < 3 or len(leaf) > 8: continue
+            nd = collections.OrderedDict()
+            for l, v in leaf: k = n_key('geo', l[-1], have); nd[k] = nd.get(k, 0) + v
             nd['NotByRegion'] = rest; res['geo'] = (nd, None); break
     return res
 
