@@ -291,19 +291,19 @@ def step(dates):
 
 def probe():
     tr = Trends()
-    for q in ("Biodance", "biodance", "BIODANCE", "biodance us", "biodance korea", "biodance brand", "바이오던스", "바이오던스 콜라겐", "バイオダンス", "biodance collagen", "bio dance"):
+    for q in ():
         try:
             for t in tr.get("/trends/api/autocomplete/" + urllib.parse.quote(q), {"hl": "en-US", "tz": "0"}).get("default", {}).get("topics", []):
                 if len(t.get("title", "")) < 45: print("CAND", q, "|", t.get("title"), "|", t.get("type"), "|", t["mid"])
         except Exception as e: print("CAND", q, e)
         time.sleep(1.5)
-    for g in ("", "US", "KR", "JP"):
-        for tf in ("today 5-y",):
+    for g in ("", "KR"):
+        for tf in ("today 5-y", "2015-01-01 2026-12-26"):
             try:
-                ks = ["Biodance", "/g/11x_9x6vwy", "/g/11p7kchz61", "biodance + 바이오던스 + バイオダンス"]
+                ks = ["Biodance", "/g/11x_9x6vwy", "/g/11w_jxhj3j", "/g/11vbj2p898", "/g/11nv1rzvmh"]
                 d, v = tr.series(ks, g, tf)
                 print("SER", g or "WW", d[0], d[-1])
-                for k, x in zip(ks, v): print("SER   ", k, [round(sum(x[i:i+13]) / len(x[i:i+13]), 1) for i in range(0, len(x), 13)], "max", max(x))
+                for k, x in zip(ks, v): print("SER   ", k, [round(sum(x[i:i+13]) / len(x[i:i+13]), 1) for i in range(0, len(x), 13)], "last", x[-36:])
             except Exception as e: print("SER", g, e)
             time.sleep(4)
 
