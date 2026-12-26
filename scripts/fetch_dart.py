@@ -903,6 +903,10 @@ def net_parts(name, rep, facts, P, segs):
         rev = (e['rev'][0] if k in 'A1' else e['rev'][1]) / 1e9
         d = read(facts.get((y, k), []), y, k); later = read(facts.get((y + 1, k), []), y, k) if name != 'Kakao' or k == 'A' or ('Kakao', f'{y}Q1') in RESTATED else {}
         d = {**{g: v for g, v in later.items() if g not in d}, **d}
+        if name == 'Naver' and 'seg' not in d:  # 2020-22: the segment table of the notes (the statements data carries no segments for those reports)
+            KO = {'서치플랫폼': 'SearchPlatform', '커머스': 'Commerce', '핀테크': 'Fintech', '콘텐츠': 'Contents', '클라우드': 'Cloud'}
+            for kind, x, _ in docs.notes(DOCS.get(e['rcept_no']) or [], rev * 1e9, None):
+                if kind == 'seg' and set(x) == set(KO): d['seg'] = {KO[m]: v / 1e9 for m, v in x.items()}; break
         Y[(y, k)] = {g: v for g, v in d.items() if (name == 'Kakao' and g == 'seg') or abs(sum(v.values()) - rev) <= 0.002 * rev}
     for g in ('seg', 'geo', 'new'):
         grp = 'seg' if g == 'new' else g

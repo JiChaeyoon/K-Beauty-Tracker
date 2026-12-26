@@ -61,9 +61,9 @@ def pick(ts):
         if sga or biz or da or seg or reg: keep.append({'s': t['s'], 'c': t['c'], 'g': g, 'k': ('g' if sga else '') + ('b' if biz else '') + ('d' if da else '') + ('s' if seg else '') + ('r' if reg else '')})
         if (seg or reg) and len(geo) >= 2: at[n] = 1
         elif sga or biz or da or seg or reg: at[n] = 0
-    for n in [n for n, v in at.items() if v and n and n - 1 not in at]:  # the table just before a region table of the notes is the segment table (SM: no caption, no word for revenue)
-        t = ts[n - 1]; g = t['g']
-        if t['s'] == ts[n]['s'] and 3 <= len(g) <= 14 and any(re.match(r'합\s*계|계$', r[0].replace(' ', '')) for r in g) and any(NUM.match(c.replace(' ', '')) for r in g for c in r) and not re.search(r'지분율|장부금액|채권|차입|리스|상각', ' '.join(sum(g, []))):
+    for n in sorted({m for n, v in at.items() if v for m in range(max(0, n - 6), n) if m not in at}):  # a small table shortly before a region table of the notes can be the segment table (SM: no caption, no word for revenue)
+        t = ts[n]; g = t['g']
+        if '주석' in t['s'] and any(v and t['s'] == ts[m]['s'] for m, v in at.items() if n < m <= n + 6) and 3 <= len(g) <= 14 and any(re.match(r'합\s*계|계$', r[0].replace(' ', '')) for r in g) and any(NUM.match(c.replace(' ', '')) for r in g for c in r) and not re.search(r'지분율|장부금액|채권|차입|리스|상각', ' '.join(sum(g, []))):
             keep.append({'s': t['s'], 'c': t['c'], 'g': g, 'k': 's'})
     return keep
 
@@ -92,6 +92,7 @@ def ensure(cache, rcepts, api, key):
     seen = set(cache.setdefault('_d2', []))  # reports already read with the depreciation tables kept (older cache entries lack them)
     seen &= set(cache.setdefault('_s1', []))  # ... and with the segment / region note tables kept
     seen &= set(cache.setdefault('_r1', []))  # ... and with the revenue-by-region tables of the revenue note kept
+    seen &= set(cache.setdefault('_r4', []))  # ... or up to six tables before it
     seen &= set(cache.setdefault('_r3', []))  # ... and with the segment table next to a region table
     seen &= set(cache.setdefault('_r2', []))  # ... and with region tables that do not name revenue in the table
     todo = [r for r in rcepts if r not in cache or r not in seen]
@@ -100,8 +101,8 @@ def ensure(cache, rcepts, api, key):
         return r, (pick(tables(x)) if x is not None else None)
     with ThreadPoolExecutor(3) as ex:
         for r, t in ex.map(one, todo):
-            if t is not None: cache[r] = t; cache['_d2'].append(r); cache['_s1'].append(r); cache['_r1'].append(r); cache['_r2'].append(r); cache['_r3'].append(r)
-    cache.pop('_d', None); cache['_d2'] = sorted(set(cache['_d2'])); cache['_s1'] = sorted(set(cache['_s1'])); cache['_r1'] = sorted(set(cache['_r1'])); cache['_r2'] = sorted(set(cache['_r2'])); cache['_r3'] = sorted(set(cache['_r3']))
+            if t is not None: cache[r] = t; cache['_d2'].append(r); cache['_s1'].append(r); cache['_r1'].append(r); cache['_r2'].append(r); cache['_r3'].append(r); cache['_r4'].append(r)
+    cache.pop('_d', None); cache['_d2'] = sorted(set(cache['_d2'])); cache['_s1'] = sorted(set(cache['_s1'])); cache['_r1'] = sorted(set(cache['_r1'])); cache['_r2'] = sorted(set(cache['_r2'])); cache['_r3'] = sorted(set(cache['_r3'])); cache['_r4'] = sorted(set(cache['_r4']))
     return len(todo)
 
 # ---------- reading the tables ----------
@@ -448,7 +449,7 @@ def da(rep, cache):
         if v: out[(y, k)] = v
     return out
 
-TOTW = re.compile(r'^(총?합계|총계|계|소계|누계|연결(후)?(금액|합계)?|연결재무제표|합계\(.*\)|부문합계|부문계|단순합계|조정전(합계)?|조정후(금액|합계)?|보고부문(합계|계)|총부문.*|전체)$')
+TOTW = re.compile(r'^(총?합계|지역합계|총계|계|소계|누계|연결(후)?(금액|합계)?|연결재무제표|합계\(.*\)|부문합계|부문계|단순합계|조정전(합계)?|조정후(금액|합계)?|보고부문(합계|계)|총부문.*|전체)$')
 ADJW = re.compile(r'조정|제거|내부거래|내부매출')
 REVW = re.compile(r'^(총?매출액?|영업수익|수익\(매출액\)|외부고객(으로부터의|에대한)?(매출|수익)(액)?|순매출액?|매출액\(외부\)|외부매출액?|총부문수익|부문수익)')
 OPW = re.compile(r'^(영업이익|영업손익|영업손실|부문영업|보고부문영업)')
@@ -535,7 +536,7 @@ N_KEYS = {'seg': [(r'조정|제거|내부거래|합계$', ['Adjustment']), (r'^�
           'geo': [(r'조정|제거|내부거래|합계$|^중단영업', ['Adjustment']), (r'^(미주|북미|아메리카).*유럽', ['AmericaEurope']), (r'^온라인', ['OnlineSales']), (r'^(한국|국내|대한민국|본사소재지)', ['CountryOfDomicile']), (r'^(국외|해외|외국|수출)', ['ForeignCountries']), (r'^아시아', ['Asia']),
                   (r'^북미', ['NorthAmerica']), (r'^중국', ['CN']), (r'^(미국|미주)', ['US']), (r'^유럽', ['Europe']), (r'^일본', ['JP']), (r'^러시아', ['RU']), (r'^홍콩', ['HK']),
                   (r'^싱가', ['SG']), (r'^대만', ['TW']), (r'^캐나다', ['Canada']), (r'^프랑스', ['France']), (r'^기타', ['AllOtherGeographicalAreas'])]}
-N_EN = {'독일': 'Germany', '임대사업': 'Rental', '영화,드라마등의VFX및VR,AR등특수영상제작': 'VFX and special video production for films and dramas', '방송드라마,영화및예능프로그램등의제작,방영및유통': 'Production and distribution of dramas, films and shows', '베트남': 'Vietnam', '상품': 'Merchandise', '제품': 'Finished goods', '금융': 'Finance', 'AmericaEurope': 'Americas & Europe', 'NotByRegion': 'Other revenue (not split by region)', 'OnlineSales': 'Online (not split by region)', 'Adjustment': 'Consolidation adjustment', 'Cosmetics': 'Cosmetics', 'Cosmetic': 'Cosmetic', 'HairAndBeauty': 'Hair & Beauty', 'MedicalItem': 'Medical Item', 'FoodService': 'Food Service',
+N_EN = {'독일': 'Germany', '동남아시아': 'Southeast Asia', '음반및음원사업': 'Records and music', '음반및음원': 'Records and music', '매니지먼트': 'Management', '매니지먼트사업': 'Management', '임대사업': 'Rental', '영화,드라마등의VFX및VR,AR등특수영상제작': 'VFX and special video production for films and dramas', '방송드라마,영화및예능프로그램등의제작,방영및유통': 'Production and distribution of dramas, films and shows', '베트남': 'Vietnam', '상품': 'Merchandise', '제품': 'Finished goods', '금융': 'Finance', 'AmericaEurope': 'Americas & Europe', 'NotByRegion': 'Other revenue (not split by region)', 'OnlineSales': 'Online (not split by region)', 'Adjustment': 'Consolidation adjustment', 'Cosmetics': 'Cosmetics', 'Cosmetic': 'Cosmetic', 'HairAndBeauty': 'Hair & Beauty', 'MedicalItem': 'Medical Item', 'FoodService': 'Food Service',
         'Packaging': 'Packaging', 'Fashion': 'Fashion', 'BabyCare': 'Baby care', 'PhotoBooth': 'Photo booths', 'Other': 'Other', 'CountryOfDomicile': 'Korea', 'ForeignCountries': 'Foreign Countries',
         'Asia': 'Asia', 'NorthAmerica': 'North America', 'CN': 'China', 'US': 'US', 'Europe': 'Europe', 'JP': 'Japan', 'RU': 'Russia', 'HK': 'Hong Kong', 'SG': 'Singapore', 'TW': 'Taiwan',
         'Canada': 'Canada', 'France': 'France', 'AllOtherGeographicalAreas': 'Other'}
@@ -571,8 +572,10 @@ def n_key(grp, label, have):
 
 def note_groups(ts, T, OP, have):
     """{'seg' | 'geo': ({key: KRW}, {key: op KRW} or None)} from the notes; the table with the most parts wins."""
-    res = {}
-    for kind, d, op in notes(ts, T, OP):
+    res = {}; found = notes(ts, T, OP)
+    if not any(kind == 'seg' for kind, _, _ in found):  # the segment table of the business overview, where the note leaves out the elimination column (Cosmax first half 2023)
+        found = found + [x for x in notes([{**t, 'k': 's', 's': '연결 ' + t['s']} for t in ts if 'b' in t['k'] and 's' not in t['k'] and '사업의 개요' in t['s']], T, OP) if x[0] == 'seg' and any(ADJW.search(l) for l in x[1])]
+    for kind, d, op in found:
         if KPOP and any(l.startswith('부문') for l in d): continue  # HYBE to 2023: segment total and inter-segment sales, not segments
         if KGAME and sum(bool(re.search(r'온라인|모바일|콘솔', l)) for l in d) >= 2: kind = 'seg'  # Pearl Abyss: platforms
         if op and kind == 'geo': kind = 'seg'   # operating segments that happen to be regions (they carry operating profit)
@@ -705,6 +708,7 @@ def add(P, rep, cache, have=()):
                 cur, pv = N.get(k, {}).get(grp), N.get(prev, {}).get(grp) if prev else None
                 if not cur or (prev and not pv and not (grp == 'geo' and k in Q and p[-1] == k)) or p not in P or any(x.startswith(grp + ':') for x in P[p]): continue
                 if KPOP and prev and set(cur[0]) != set(pv[0]): continue  # segments regrouped since the previous report: no comparable quarter
+                if prev and pv and os.environ.get('INDUSTRY', '').strip() != 'telco' and ('Adjustment' in cur[0]) != ('Adjustment' in pv[0]): continue  # one report before internal sales with an elimination line, the other after: no quarter can be read (Cosmax 2Q23, 4Q22)
                 now = cur[0]
                 if grp == 'geo' and prev and pv and 'ForeignCountries' in pv[0] and 'ForeignCountries' not in now and 'CountryOfDomicile' in now:  # abroad in one line until the previous report (Devsisters)
                     now = collections.OrderedDict([('CountryOfDomicile', now['CountryOfDomicile']), ('ForeignCountries', sum(v for x, v in now.items() if x != 'CountryOfDomicile'))])
