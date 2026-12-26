@@ -2030,6 +2030,8 @@ function isView(co){
   co.segments.filter(x => !DV_GROUPS.includes(x.group)).forEach(x => { segs.push(x); Object.keys(P).forEach(p => [x.key, x.key + ':op'].forEach(k => { if (P[p][k] !== undefined) put(p, k, P[p][k]); })); });
   return co.view[F] = {segs, per};
 }
+// a blank 4Q cell of an SG&A line the nine-month report has: the annual report names or splits the account differently (shown on hover)
+const isOdd = (co, p, k) => k.startsWith('sgaf:') && p.endsWith('Q4') && isVal(co, p.slice(0, 5) + '3', k) !== null;
 const isDetail = k => /^[a-z]+:/.test(k) && !k.startsWith('f:');
 function isRows(co){
   const out = [];
@@ -2122,7 +2124,7 @@ function renderIs(){
   const calc = co.calc || {};
   $('isTable').innerHTML = `<thead><tr><th>${U}</th>${all.map(p => `<th>${esc(isLab(p))}${calc[p] && st.tab === 'is' ? '†' : ''}</th>`).join('')}</tr></thead><tbody>`
     + rows.map(r => r.g ? `<tr class="g"><td>${esc(r.g)}</td>${all.map(() => '<td></td>').join('')}</tr>`
-      : `<tr class="it ${r.c || ''} ${r.k === K ? 'on' : ''}" data-k="${esc(r.k)}" tabindex="0"><td${r.tip ? ` title="${esc(r.tip)}"` : ''}>${esc(r.n)}</td>${all.map(p => { const x = isVal(co, p, r.k); return `<td class="${x !== null && x <= -.05 && r.k !== 'b_netdebt' ? 'kdn' : ''}">${x === null ? '' : isNum(x) + (r.u || '')}</td>`; }).join('')}</tr>`).join('') + '</tbody>';
+      : `<tr class="it ${r.c || ''} ${r.k === K ? 'on' : ''}" data-k="${esc(r.k)}" tabindex="0"><td${r.tip ? ` title="${esc(r.tip)}"` : ''}>${esc(r.n)}</td>${all.map(p => { const x = isVal(co, p, r.k); return `<td class="${x !== null && x <= -.05 && r.k !== 'b_netdebt' ? 'kdn' : ''}"${x === null && isOdd(co, p, r.k) ? ' title="Annual report account differs"' : ''}>${x === null ? '' : isNum(x) + (r.u || '')}</td>`; }).join('')}</tr>`).join('') + '</tbody>';
   stickyFit($('isTable'), true);
   grids.is = {src: isSrc(co), file: `${co.cik ? 'SEC' : 'DART'}_${co.name}_${S.file}${fullV ? '_as_reported' : ''}_${st.isF === 'A' ? 'annual' : 'quarterly'}${span(all.map(isLab))}`,
     head: [U, ...all.map(isLab)], rows: rows.filter(r => !r.g).map(r => [(r.c === 's' ? '  ' : '') + (r.ex || r.n) + (r.u ? ' (%)' : ''), ...all.map(p => { const x = isVal(co, p, r.k); return x === null ? null : {v: x, d: 1}; })])};

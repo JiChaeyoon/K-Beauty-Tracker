@@ -525,7 +525,7 @@ FIRST_FILED = {('Kakao', '2022Q4')}  # the year was corrected, its nine months n
 def first_filed(code, y):
     """The annual report of year y as first filed: {'is': {key: KRW}, 'parts': {'geo:..' | 'sga:..' | 'prod:..': KRW}}, read once. The statements API only knows the corrected version, so the XBRL file and the document of the first one are read."""
     kept, k = DOCS.setdefault('_first', {}), f'{code}|{y}'
-    if k in kept or RAW_IN: return kept.get(k)
+    if k in kept and any(x.startswith('sgaf:') for x in (kept[k] or {}).get('parts', ())) or RAW_IN: return kept.get(k)  # read again once for the lines as filed
     d = get_json('list.json', corp_code=code, bgn_de=f'{y + 1}0101', end_de=f'{y + 1}0831', pblntf_ty='A', last_reprt_at='N', page_count=100)
     no = min((x['rcept_no'] for x in d.get('list', []) if f'사업보고서 ({y}.12)' in x['report_nm']), default=None)
     if not no: print('  first annual report not found', k, flush=True); return None
@@ -686,6 +686,8 @@ def build(name, code, stock):
                 x = {g + NAMES.get(k[len(g):], k[len(g):]): v / 1e9 for k, v in f['parts'].items() if k.startswith(g)} if f else {}
                 x = {k: round(v - sum(a or 0 for a in three(k)), 2) for k, v in x.items()}
                 if x and t in d and abs(sum(x.values()) - d[t]) <= 0.01 * abs(d[t]): d.update(x)
+            x = {k: v / 1e9 for k, v in f['parts'].items() if k.startswith('sgaf:')} if f else {}
+            d.update({k: round(v - sum(three(k)), 2) for k, v in x.items() if None not in three(k) and (v >= sum(three(k)) or docs.re.search('대손|주식보상|환입|충당', k))})
         tidy_game(first)
         for d in first.values():
             for k in [k for k in d if ':' in k and k.split(':')[1] in NAMES]: g, n = k.split(':')[:2]; d[f'{g}:{NAMES[n]}'] = d.pop(k)
@@ -862,6 +864,10 @@ def restated_parts(name, rep, P, again, first):
                 now = {k: v * 1e9 for k, v in P[f'{y}FY'].items() if k.startswith(g)} if q == '4' else {k: v for k, v in cum[q].items() if k.startswith(g)}
                 old = {k: v for k, v in cum[prev].items() if k.startswith(g)}
                 if now and (old or q == '1'): P[p].update({k: round((now.get(k, 0) - old.get(k, 0)) / 1e9, 2) for k in {**now, **old}})
+            now = {k: v * 1e9 for k, v in P[f'{y}FY'].items() if k.startswith('sgaf:')} if q == '4' else {k: v for k, v in cum[q].items() if k.startswith('sgaf:')}
+            old = {k: v for k, v in cum[prev].items() if k.startswith('sgaf:')}
+            if now and (old or q == '1'):  # lines as filed: the ones named the same in both reports
+                P[p].update({k: round((v - old.get(k, 0)) / 1e9, 2) for k, v in now.items() if q == '1' or k in old and (v >= old[k] or docs.re.search('대손|주식보상|환입|충당', k))})
 
 def net_parts(name, rep, facts, P, segs):
     """Internet: revenue by segment and by region, worked out again from the year-to-date figures of each year's own reports. The next year's report repeats them on

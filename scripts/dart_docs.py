@@ -148,6 +148,7 @@ def sga_match(ts, target):
             if head and head < len(rows) - 6 and any(near(rows[head][1] * u, target) for u in (1, 1000, 1000000)):  # one table from revenue to operating profit (Devsisters): the lines below "operating expenses"
                 rows = [rows[head]] + [r for r in rows[head + 1:] if not re.match('영업(손익|이익|손실)', r[0])]
             tot = [v for l, v in rows if S_TOT.search(l)]; items = [(l, v) for l, v in rows if not S_TOT.search(l)]
+            if not tot and len(items) > 6 and items[-1][1] and abs(sum(v for _, v in items[:-1]) - items[-1][1]) <= abs(items[-1][1]) * 0.0005: tot = [items.pop()[1]]  # a total under a misspelt name (SM 2024: 판배비와관리비)
             for u in (1, 1000, 1000000):
                 if any(abs(x - target) <= max(abs(target) * (0.006 if NET else 0.001), 2 * u) for x in [x * u for x in tot] + [sum(v for _, v in items) * u]):
                     out = collections.OrderedDict()
@@ -587,6 +588,7 @@ def nine_months(ts, rev, opex):
     out = {f'geo:{k}': v for k, v in note_groups(ts, rev, None, ()).get('geo', ({},))[0].items()}
     m = sga_match(ts, opex) or {}
     for l, v in m.items(): out[f'sga:{s_cat(l)}'] = out.get(f'sga:{s_cat(l)}', 0) + v
+    for l, v in m.items(): out[f'sgaf:{s_lab(l)}'] = out.get(f'sgaf:{s_lab(l)}', 0) + v  # the same lines under the names as filed
     return out
 
 LESS = re.compile(r'조정|제거|내부|Adjustment|Eliminat')  # lines that are deductions by nature
