@@ -239,6 +239,7 @@ h1 a{color:inherit;text-decoration:none}
 .htab .link{margin:0 0 0 8px;font-size:13px}.htab td:last-child .link{margin:0}
 .hapi .htab th:nth-child(1){width:14%}.hapi .htab th:nth-child(2){width:23%}.hapi .htab th:nth-child(3){width:25%}.hapi .htab td{white-space:nowrap;text-align:left;width:auto;vertical-align:middle}.hapi .htab .link{margin:0}.hapi .htab td .kf{flex-wrap:nowrap}
 .hapi .khelp{padding:0 18px 14px}.hapi .hct{flex-wrap:wrap}.hapi{scroll-margin-top:64px}
+#dsTable tr.it{cursor:pointer}#dsTable tr.it:hover td,#dsTable tr.on td{background:linear-gradient(var(--hl),var(--hl)),var(--card)}#dsTable tr.on td:first-child{box-shadow:inset 3px 0 0 var(--acc)}#dsTable :is(th,td):is(:nth-child(-n+4),:last-child){text-align:left}
 #gmList tr.it{cursor:pointer}#gmList td:nth-child(2),#gmList th:nth-child(2){text-align:left}#gmList tr.on td{background:var(--hl)}
 #ctTable.txt td,#ctTable.txt th{text-align:left}#ctTable.txt .n{text-align:right}#ctTable.txt .w{white-space:normal;min-width:240px}#ctTable.txt .w2{white-space:normal;min-width:150px}
 #hCards .htab th:nth-child(1){width:17%}.htab th:nth-child(2){width:27%}.htab th:nth-child(3){width:11%}
@@ -339,7 +340,6 @@ thead th,#isTable th:first-child,#raTable th:first-child,#mfCoTable th{backgroun
   <nav id="tabs">
     <button data-tab="kp" data-sec="krx" class="on" type="button">Price</button><button data-tab="kf" data-sec="krx" type="button">Performance</button><button data-tab="ks" data-sec="krx" type="button">Snapshot</button>
     <button data-tab="dc" data-sec="trade" type="button">By company</button>
-    <button data-tab="dv" data-sec="trade" type="button">District vs DART</button>
     <button data-tab="trend" data-sec="trade" type="button">Trend</button>
     <button data-tab="compare" data-sec="trade" type="button">Compare</button>
     <button data-tab="data" data-sec="trade" type="button">Table</button>
@@ -379,30 +379,18 @@ thead th,#isTable th:first-child,#raTable th:first-child,#mfCoTable th{backgroun
   <section id="v-dc" hidden>
     <div class="card">
       <div class="bar"><div class="seg" data-s="dC"></div></div>
-      <div class="bar" id="dcBarH"><div class="seg" data-s="dH"></div></div>
-      <div class="bar">
-        <div class="seg" data-k="per"></div>
-        <div class="seg" data-k="freq"></div>
-        <div class="seg" data-k="unit"></div>
-      </div>
-      <h2 class="tttl" id="dcTtl"></h2>
-      <div class="sub" id="dcSub"></div>
-      <div class="legend" id="dcLeg"></div>
-      <div class="fig" id="dcFig"><div class="tip"></div></div>
-      <div class="scroll" style="margin-top:14px"><table id="dcTable"></table></div>
-      <button class="btn sm morebtn" id="dcMore" type="button" hidden></button>
-      <div class="note" id="dcNote"></div>
+      <h2 class="tttl" id="dsTtl"></h2>
+      <div class="sub">Correlation of quarterly exports and revenue · 1.00 = move exactly together, 0 = no relation · click a row to see it in the chart</div>
+      <div class="scroll"><table id="dsTable"></table></div>
+      <div class="note" id="dsNote"></div>
       <div class="tools">
-        <button class="btn sm" data-copy="dc" type="button">Copy table</button>
-        <button class="btn sm" data-xlsx="dc" type="button">Download Excel</button>
-        <span class="src">Source: Korea Customs Service</span>
+        <button class="btn sm" data-copy="ds" type="button">Copy table</button>
+        <button class="btn sm" data-xlsx="ds" type="button">Download Excel</button>
+        <span class="src">Source: Korea Customs Service, DART (FSS)</span>
       </div>
     </div>
-  </section>
-
-  <section id="v-dv" hidden>
     <div class="card">
-      <div class="bar"><div class="seg" data-s="dC2"></div></div>
+      <div class="bar"><div class="seg" data-s="dR"></div><div class="seg" data-s="dH"></div></div>
       <div class="bar"><div class="seg" data-s="dM"></div><div class="seg" data-k="per"></div><div class="seg" data-k="unit"></div></div>
       <h2 class="tttl" id="dvTtl"></h2>
       <div class="sub" id="dvSub"></div>
@@ -418,15 +406,18 @@ thead th,#isTable th:first-child,#raTable th:first-child,#mfCoTable th{backgroun
       </div>
     </div>
     <div class="card">
-      <h2>Correlation by company</h2>
-      <div class="sub">Quarterly, every quarter that has both figures · 1.00 = move exactly together, 0 = no relation</div>
-      <div class="scroll"><table id="dsTable"></table></div>
-      <button class="btn sm morebtn" id="dsMore" type="button" hidden></button>
-      <div class="note" id="dsNote"></div>
+      <h2 class="tttl" id="dcTtl"></h2>
+      <div class="sub" id="dcSub"></div>
+      <div class="bar" style="margin-top:12px"><div class="seg" data-k="freq"></div></div>
+      <div class="legend" id="dcLeg"></div>
+      <div class="fig" id="dcFig"><div class="tip"></div></div>
+      <div class="scroll" style="margin-top:14px"><table id="dcTable"></table></div>
+      <button class="btn sm morebtn" id="dcMore" type="button" hidden></button>
+      <div class="note" id="dcNote"></div>
       <div class="tools">
-        <button class="btn sm" data-copy="ds" type="button">Copy table</button>
-        <button class="btn sm" data-xlsx="ds" type="button">Download Excel</button>
-        <span class="src">Source: Korea Customs Service, DART (FSS)</span>
+        <button class="btn sm" data-copy="dc" type="button">Copy table</button>
+        <button class="btn sm" data-xlsx="dc" type="button">Download Excel</button>
+        <span class="src">Source: Korea Customs Service</span>
       </div>
     </div>
   </section>
@@ -863,13 +854,14 @@ let M = [];
 const ST_DEF = Object.assign({tab:'kp', flow:'exp', cn:'ALL', hs:'3304', per:'3Y', freq:'M', unit:'mn', cby:'cn', cmode:'amt', cpickHs:'3304', cpickCn:'ALL', metric:'exp', dby:'hs', dpickCn:'ALL', dpickHs:'3304', order:'desc', isC:'', isF:'Q', isP:'All', isK:'rev', bsK:'b_assets', cfK:'c_cfo', isV:'S', raC:'cmp', raK:'roe', raF:'Q', raP:'All'},
   {gtP:'K-beauty brands', gtG:'Worldwide', gtR:'month', gtN:'All', gtS:'raw', gtM:'y', sxC:'ALL', sxK:'kb', sxH:'3304', sxP:'All'},
   {kC: '', kV: 'P', kI: 'D', kR: '1Y', kFR: '1Y', kSort: ''},
-  {mV: 'claim', mF: 'Q', mP: '10Y', mS: 'n'}, {oF: 'M', oG: 'Q', oP: '5Y', oS: 'n', oC: 'all', oI: 'T1', oA: 'prod', oT: 'mobile'}, {dC: '', dH: '', dC2: '', dM: 'l', oR: '계', oX: '0'}, {pM: 'a', pF: 'M', pP: 'All', pR: 'd30', pRm: '', pS: '1000'}, {gS: '578080', gA: '', gC: 'kr', gF: 'M', gP: '3Y', gV: 'g'});
+  {mV: 'claim', mF: 'Q', mP: '10Y', mS: 'n'}, {oF: 'M', oG: 'Q', oP: '5Y', oS: 'n', oC: 'all', oI: 'T1', oA: 'prod', oT: 'mobile'}, {dC: '', dH: '', dR: 'x', dM: 'l', oR: '계', oX: '0'}, {pM: 'a', pF: 'M', pP: 'All', pR: 'd30', pRm: '', pS: '1000'}, {gS: '578080', gA: '', gC: 'kr', gF: 'M', gP: '3Y', gV: 'g'});
 const st = {};
 // what this browser remembers for the industry set by indSet(): view, selection and loaded customs data
 function stLoad(){
   Object.keys(st).forEach(k => delete st[k]);
   const first = {isC: ind.cos[0].k, kC: ind.cos[0].code, gtG: 'Worldwide', sxC: 'ALL'}; // every industry opens on its first company, and worldwide (Telco and Internet: Korea)
-  Object.assign(st, ST_DEF, first, ind.view, store.json(K('ch2_view'), {}), {more: false});
+  Object.assign(st, ST_DEF, first, ind.view, store.json(K('ch2_view'), {}), {more: false, more2: false});
+  ['tab', 'last_trade'].forEach(k => { if (st[k] === 'dv') st[k] = 'dc'; }); // District vs DART is part of By company now
   // one-time switch to the new defaults (Table tab newest first, Ratios all years)
   if (!st.v2){ st.order = 'desc'; st.raP = 'All'; st.v2 = 1; }
   if (!st.v3){ Object.assign(st, first, ind.view.gtG ? {gtG: ind.view.gtG} : {}); st.v3 = 1; } // the same once for views saved before
@@ -1101,15 +1093,17 @@ function dcVals(items, n){ // monthly exports of the items added up
 const DC_ALL = 'all';
 const dName = c => `${c.items[0].en} (${c.items[0].ko})`; // the company's district: Chuncheon, Gangwon (강원 춘천시)
 const dCity = c => `${c.items[0].en.split(',')[0]} ${c.items[0].ko.split(' ')[1]}`; // short: Chuncheon 춘천시
+const dCode = x => `HS ${x.hs} ${x.k}`;
 function renderDc(){
   const cos = ind.dist || [], lag = lagOf(st.freq);
   koSeg('dC', cos.map(c => [c.k, c.k, dCity(c)]));
   const co = cos.find(c => c.k === st.dC); if (!co) return;
-  const many = co.items.length > 1;
-  $('dcBarH').hidden = !many; koSeg('dH', many ? [[DC_ALL, 'Total'], ...co.items.map(x => [x.hs, x.k, x.hs])] : [[DC_ALL, 'Total']]);
-  const items = st.dH === DC_ALL ? co.items : co.items.filter(x => x.hs === st.dH), n = cache.d ? dcMonths() : 0, stack = items.length > 1;
-  $('dcTtl').textContent = `${co.k}: exports from ${dName(co)}`;
-  $('dcSub').textContent = 'Estimated by district · ' + items.map(x => `${x.k} (HS ${x.hs})`).join(' + ');
+  if (st.dCo !== st.dC){ st.dCo = st.dC; st.dH = DC_ALL; } // another company opens on all its codes
+  koSeg('dH', [...(co.items.length > 1 ? [[DC_ALL, 'All codes']] : []), ...co.items.map(x => [x.hs, x.k, 'HS ' + x.hs])]);
+  const items = st.dH === DC_ALL ? co.items : co.items.filter(x => x.hs === st.dH), n = cache.d ? dcMonths() : 0, stack = items.length > 1, many = co.items.length > 1;
+  renderDv(co, items, n);
+  $('dcTtl').textContent = `${co.k}: exports from ${dName(co)}, up to ${n ? M[n-1] : 'the latest month'}`;
+  $('dcSub').textContent = items.map(dCode).join(' + ') + ' · newer than DART, which is quarterly';
   $('dcNote').textContent = co.note + ' Customs counts exports by the postal code of the factory and gives them by district and 6-digit HS code, not by company, so other companies in the district are included. Published around the 15th for the month before; there is no split by destination country at district level (see Trend and Compare for countries, national totals).';
   const none = m => { noData('dcFig', m); $('dcTable').innerHTML = $('dcLeg').innerHTML = ''; $('dcMore').hidden = true; grids.dc = null; };
   if (!n){ none('No district data yet. Press Update.'); return; }
@@ -1126,41 +1120,57 @@ function renderDc(){
     head: [perName(), ...(stack ? items.map(x => `${co.k}, ${where}: ${x.k} HS ${x.hs} exports (${uLab()})`) : []), `${co.k}, ${where}: ${stack ? 'total' : `${items[0].k} HS ${items[0].hs}`} exports (${uLab()})`, 'YoY %', ...(showPop ? [`${popName()} %`] : [])],
     rows: lab.map((l, i) => [l, ...(stack ? ps.map(p => numCell(p[i])) : []), numCell(V[i]), pctCell(Y[i]), ...(showPop ? [pctCell(P[i])] : [])])};
 }
-// Does the estimate move with the company's own figures? Quarterly: district exports (all products) next to export revenue in DART
-function dvData(co, n){
-  const q = agg(dcVals(co.items, n), 'Q', M.slice(0, n)), D = DART.data && DART.data.companies.find(c => c.name === co.k); if (!D) return null;
-  const key = ['dx:수출', 'px'].find(k => Object.values(D.periods).some(p => p[k] !== undefined)) || 'rev', rows = []; // px = parent company only
-  q.labels.forEach((l, i) => { const p = D.periods[`20${l.slice(2)}Q${l[0]}`], r = p && p[key]; if (r !== undefined && r !== null) rows.push({l, i, x: q.v[i], r}); });
+// Do the exports of a code move with the company's own revenue? Quarterly, next to export or total revenue as filed in DART
+const DV_REV = [['x', 'Export revenue'], ['r', 'Total revenue']];
+function dvKey(co, rev){ // DART key of the revenue chosen; px = export revenue of the parent company alone, the only split L&C Bio files
+  const D = DART.data && DART.data.companies.find(c => c.name === co.k); if (!D) return null;
+  return rev === 'r' ? 'rev' : ['dx:수출', 'px'].find(k => Object.values(D.periods).some(p => p[k] !== undefined)) || null;
+}
+const dvName = key => key === 'rev' ? 'Total revenue' : key === 'px' ? 'Export revenue (parent)' : 'Export revenue';
+function dvData(co, items, key, n){
+  const D = DART.data && DART.data.companies.find(c => c.name === co.k); if (!D || !key || !n) return null;
+  const q = agg(dcVals(items, n), 'Q', M.slice(0, n)), parts = items.map(x => agg(dcVals([x], n), 'Q', M.slice(0, n)).v), rows = [];
+  q.labels.forEach((l, i) => { const p = D.periods[`20${l.slice(2)}Q${l[0]}`], r = p && p[key]; if (r !== undefined && r !== null) rows.push({l, i, x: q.v[i], p: parts.map(v => v[i]), r}); });
   const by = new Map(rows.map(o => [o.l, o])), back = l => by.get(`${l[0]}Q${String(+l.slice(2) - 1).padStart(2, '0')}`);
   rows.forEach(o => { const b = back(o.l); o.xy = b ? pctChg(o.x, b.x) : null; o.ry = b && b.r > 0 ? pctChg(o.r, b.r) : null; });
-  return {key, rows, lv: corLag(rows.map(o => o.x), rows.map(o => o.r), 0), yy: corLag(rows.map(o => o.xy), rows.map(o => o.ry), 0)};
+  return rows.length < 4 ? null : {key, rows, lv: corLag(rows.map(o => o.x), rows.map(o => o.r), 0), yy: corLag(rows.map(o => o.xy), rows.map(o => o.ry), 0)};
 }
-const dvName = d => d.key === 'rev' ? 'Total revenue' : d.key === 'px' ? 'Export revenue (parent)' : 'Export revenue';
-function renderDv(){
-  const cos = ind.dist || [], n = cache.d ? dcMonths() : 0; koSeg('dC2', cos.map(c => [c.k, c.k, dCity(c)])); koSeg('dM', [['l', 'Amount'], ['y', 'YoY growth']]);
-  const all = n && DART.data ? cos.map(c => [c, dvData(c, n)]).filter(x => x[1] && x[1].rows.length >= 4) : [], co = cos.find(c => c.k === st.dC2) || cos[0], d = (all.find(x => x[0] === co) || [])[1];
-  $('dvTtl').textContent = `${co.k}: exports from ${dName(co)} and ${d ? dvName(d).toLowerCase() : 'export revenue'} in DART`;
-  if (!d){ koNone(!n ? 'No district data yet. Press Update.' : !DART.data ? 'Loading DART data…' : 'Not enough quarters in DART.', 'dv'); $('dvSub').textContent = $('dvNote').textContent = ''; }
-  else {
-    const nm = dvName(d), dp = d.key === 'px' ? 2 : 1, keep = {'1Y': 4, '3Y': 12, '5Y': 20, '10Y': 40}[st.per] || 999, R = d.rows.slice(-keep), f2 = x => x[0] === null ? 'n/a' : x[0].toFixed(2), yo = st.dM === 'y';
-    $('dvSub').textContent = `${co.items.map(x => `${x.k} (HS ${x.hs})`).join(' + ')} · quarterly · correlation of amounts ${f2(d.lv)} (${d.lv[1]} quarters), of YoY growth ${f2(d.yy)} (${d.yy[1]} quarters)`;
-    $('dvLeg').innerHTML = yo ? `<span><i class="ln" style="background:${PAL[0]}"></i>${esc(dCity(co))} exports, YoY %</span><span><i class="ln" style="background:${PAL[1]}"></i>${nm}, YoY %</span>`
-      : `<span><i style="background:${PAL[0]}"></i>${esc(dCity(co))} exports (${esc(uLab())})</span><span><i class="ln" style="background:${PAL[1]}"></i>${nm} in DART (KRW bn, right axis)</span>`;
-    const tip = i => [`${dCity(co)} exports ${fmtV(R[i].x)} (YoY ${fmtP(R[i].xy)})`, `${nm} KRW ${koN(R[i].r, dp)} bn (YoY ${fmtP(R[i].ry)})`];
-    chart('dvFig', yo ? {labels: R.map(o => o.l), stacks: [], lines: [{color: PAL[0], v: R.map(o => o.xy), w: 2.2}, {color: PAL[1], v: R.map(o => o.ry), w: 2.2}], yUnit: 'YoY %', yFmt: t => t + '%', tipRows: tip}
-      : {labels: R.map(o => o.l), stacks: [{color: PAL[0], v: R.map(o => o.x)}], line: {color: PAL[1], v: R.map(o => o.r), unit: 'KRW bn', fmt: t => t.toLocaleString('en-US')}, yUnit: uLab(), yFmt, tipRows: tip});
-    koTable([['Quarter'], [esc(`${dCity(co)} exports`), uLab()], ['YoY'], [nm, 'KRW bn'], ['YoY']], R.map(o => [o.l, {t: fmtV(o.x)}, tdP(o.xy), tdN(o.r, dp), tdP(o.ry)]).reverse(), 12, 'dv');
-    grids.dv = {src: 'Korea Customs Service, DART (FSS)', file: `Customs_vs_DART_${co.k}${span(R.map(o => o.l))}`, head: ['Quarter', `${co.k}, ${dName(co)}: exports (${uLab()})`, 'YoY %', `${nm}, DART (KRW bn)`, 'YoY %'],
-      rows: R.map(o => [o.l, numCell(o.x), pctCell(o.xy), koC(o.r), pctCell(o.ry)])};
-    $('dvNote').textContent = 'Customs counts goods when they leave Korea, in US dollars at the declared price; DART counts sales when they are booked, in won' + (d.key === 'rev' ? '. This company gives no export figure, so total revenue, domestic sales included, is used.' : d.key === 'px' ? '. The export revenue here is the parent company alone, the only split its reports give.' : ', and can include sales made by overseas subsidiaries.') + ' Quarters whose report gives no figure are left out.';
-  }
-  const f = x => ({t: x[0] === null ? 'n/a' : x[0].toFixed(2)}), weak = all.filter(([, o]) => o.lv[0] !== null && o.yy[0] !== null && o.lv[0] - o.yy[0] > .3).map(x => x[0].k);
-  koTable([['Company'], ['District'], ['DART figure'], ['Amounts'], ['Quarters'], ['YoY growth'], ['Quarters']], all.map(([c, o]) => [c.k, {t: esc(dName(c))}, {t: dvName(o)}, f(o.lv), {t: o.lv[1]}, f(o.yy), {t: o.yy[1]}]), 12, 'ds');
-  $('dsNote').textContent = 'Two series that both grow over the years show a high correlation of amounts anyway, so the YoY column is the stricter test.' + (weak.length ? ` It is much weaker for ${weak.join(' and ')}: the district figure follows the size of the business there, not its quarterly growth rate.` : '');
-  grids.ds = all.length ? {src: 'Korea Customs Service, DART (FSS)', file: `Customs_vs_DART_correlation${span(all.flatMap(x => x[1].rows).sort((a, b) => a.i - b.i).map(o => o.l))}`, head: ['Company', 'District', 'DART figure', 'Correlation, amounts', 'Quarters', 'Correlation, YoY growth', 'Quarters'],
-    rows: all.map(([c, o]) => [c.k, dName(c), dvName(o), o.lv[0] === null ? null : {v: o.lv[0], d: 2}, {v: o.lv[1], d: 0}, o.yy[0] === null ? null : {v: o.yy[0], d: 2}, {v: o.yy[1], d: 0}])} : null;
+const dvRead = d => { const a = d.lv[0], y = d.yy[0]; return a === null || y === null ? '–' : a >= .7 && y >= .7 ? 'Strong' : a >= .7 && y >= .4 ? 'Medium' : a >= .7 ? 'Size only' : 'Weak'; };
+function renderDv(co, items, n){
+  koSeg('dR', DV_REV.map(([k, l]) => [k, dvKey(co, k) ? dvName(dvKey(co, k)) : l])); koSeg('dM', [['l', 'Amount'], ['y', 'YoY growth']]);
+  const f2 = x => x[0] === null ? 'n/a' : x[0].toFixed(2), src = 'Korea Customs Service, DART (FSS)';
+  // every code (and all codes together) against both revenues
+  const sets = [...(co.items.length > 1 ? [[DC_ALL, co.items]] : []), ...co.items.map(x => [x.hs, [x]])];
+  const T = sets.flatMap(([h, it]) => DV_REV.map(([k]) => ({h, it, k, d: dvData(co, it, dvKey(co, k), n)}))).filter(o => o.d);
+  const code = o => o.h === DC_ALL ? o.it.map(x => x.hs).join(' + ') : o.h, prod = o => o.h === DC_ALL ? 'All codes together' : o.it[0].k;
+  $('dsTtl').textContent = `${co.k}: which exports from ${dName(co)} go with its revenue`;
+  $('dsTable').innerHTML = !T.length ? '' : '<thead><tr><th>HS code</th><th>Product</th><th>District</th><th>Revenue in DART</th><th>Amounts</th><th>YoY growth</th><th>Quarters<small>amounts / YoY</small></th><th>Link</th></tr></thead><tbody>'
+    + T.map(o => `<tr class="it${o.h === st.dH && o.k === st.dR ? ' on' : ''}" data-h="${esc(o.h)}" data-r="${o.k}"><td>${esc(code(o))}</td><td>${esc(prod(o))}</td><td>${esc(dName(co))}</td><td>${dvName(o.d.key)}</td><td><b>${f2(o.d.lv)}</b></td><td><b>${f2(o.d.yy)}</b></td><td>${o.d.lv[1]} / ${o.d.yy[1]}</td><td>${dvRead(o.d)}</td></tr>`).join('') + '</tbody>';
+  $('dsNote').textContent = T.length ? 'Uses every quarter that has both figures, whatever period the chart shows. Two series that both grow over the years show a high correlation of amounts anyway, so YoY growth is the stricter test. Link: strong = both at least 0.70; medium = amounts at least 0.70, YoY 0.40 to 0.70; size only = YoY below 0.40.' : '';
+  const c2 = x => x[0] === null ? null : {v: x[0], d: 2}, c0 = v => ({v, d: 0});
+  grids.ds = T.length ? {src, file: `Customs_vs_DART_correlation_${co.k}${span(T.flatMap(o => o.d.rows).sort((a, b) => a.i - b.i).map(o => o.l))}`, head: ['HS code', 'Product', 'District', 'Revenue in DART', 'Correlation, amounts', 'Quarters', 'Correlation, YoY growth', 'Quarters', 'Link'],
+    rows: T.map(o => [code(o), prod(o), dName(co), dvName(o.d.key), c2(o.d.lv), c0(o.d.lv[1]), c2(o.d.yy), c0(o.d.yy[1]), dvRead(o.d)])} : null;
+  // the pair chosen
+  const key = dvKey(co, st.dR), nm = dvName(key), d = (T.find(o => o.h === st.dH && o.k === st.dR) || {}).d, stack = items.length > 1;
+  $('dvTtl').textContent = `${co.k}: ${stack ? items.map(x => 'HS ' + x.hs).join(' + ') : dCode(items[0])} from ${dCity(co)} and ${nm.toLowerCase()}`;
+  if (!d){ koNone(!n ? 'No district data yet. Press Update.' : !DART.data ? 'Loading DART data…' : 'Not enough quarters in DART.', 'dv'); $('dvSub').textContent = $('dvNote').textContent = ''; return; }
+  const dp = key === 'px' ? 2 : 1, keep = {'1Y': 4, '3Y': 12, '5Y': 20, '10Y': 40}[st.per] || 999, R = d.rows.slice(-keep), yo = st.dM === 'y', ex = `${dCity(co)} exports`, C = PAL[items.length];
+  $('dvSub').textContent = `Quarterly · correlation of amounts ${f2(d.lv)} (${d.lv[1]} quarters), of YoY growth ${f2(d.yy)} (${d.yy[1]} quarters)`;
+  $('dvLeg').innerHTML = yo ? `<span><i class="ln" style="background:${PAL[0]}"></i>${esc(ex)}, YoY %</span><span><i class="ln" style="background:${C}"></i>${nm}, YoY %</span>`
+    : items.map((x, j) => `<span><i style="background:${PAL[j]}"></i>${esc(dCode(x))}, ${esc(dCity(co))} (${esc(uLab())})</span>`).join('') + `<span><i class="ln" style="background:${C}"></i>${nm} in DART (KRW bn, right axis)</span>`;
+  const tip = i => [...(stack ? items.map((x, j) => `${x.k} ${fmtV(R[i].p[j])}`) : []), `${ex} ${fmtV(R[i].x)} (YoY ${fmtP(R[i].xy)})`, `${nm} KRW ${koN(R[i].r, dp)} bn (YoY ${fmtP(R[i].ry)})`];
+  chart('dvFig', yo ? {labels: R.map(o => o.l), stacks: [], lines: [{color: PAL[0], v: R.map(o => o.xy), w: 2.2}, {color: C, v: R.map(o => o.ry), w: 2.2}], yUnit: 'YoY %', yFmt: t => t + '%', tipRows: tip}
+    : {labels: R.map(o => o.l), stacks: items.map((x, j) => ({color: PAL[j], v: R.map(o => o.p[j])})), line: {color: C, v: R.map(o => o.r), unit: 'KRW bn', fmt: t => t.toLocaleString('en-US')}, yUnit: uLab(), yFmt, tipRows: tip});
+  koTable([['Quarter'], ...(stack ? items.map(x => [esc(x.k), `HS ${x.hs}, ${uLab()}`]) : []), [esc(stack ? `${dCity(co)} total` : ex), stack ? uLab() : `HS ${items[0].hs}, ${uLab()}`], ['YoY'], [nm, 'KRW bn'], ['YoY']],
+    R.map(o => [o.l, ...(stack ? o.p.map(v => ({t: fmtV(v)})) : []), {t: fmtV(o.x)}, tdP(o.xy), tdN(o.r, dp), tdP(o.ry)]).reverse(), 8, 'dv');
+  grids.dv = {src, file: `Customs_vs_DART_${co.k}_${stack ? 'all' : items[0].hs}_${key === 'rev' ? 'total' : 'export'}_revenue${span(R.map(o => o.l))}`,
+    head: ['Quarter', ...(stack ? items.map(x => `${co.k}, ${dName(co)}: ${dCode(x)} exports (${uLab()})`) : []), `${co.k}, ${dName(co)}: ${stack ? 'total' : dCode(items[0])} exports (${uLab()})`, 'YoY %', `${nm}, DART (KRW bn)`, 'YoY %'],
+    rows: R.map(o => [o.l, ...(stack ? o.p.map(v => numCell(v)) : []), numCell(o.x), pctCell(o.xy), koC(o.r), pctCell(o.ry)])};
+  $('dvNote').textContent = 'Customs counts goods when they leave Korea, in US dollars at the declared price; DART counts sales when they are booked, in won' + (key === 'rev' ? '. Total revenue includes domestic sales.' : key === 'px' ? '. This export revenue is the parent company alone, the only split its reports give.' : ', and can include sales made by overseas subsidiaries.') + ' Quarters whose report gives no figure are left out.';
 }
-$('dcMore').onclick = $('dvMore').onclick = () => { st.more = !st.more; st.tab === 'dv' ? renderDv() : renderDc(); };
+$('dsTable').onclick = e => { const t = e.target.closest('tr.it'); if (!t) return; st.dH = t.dataset.h; st.dR = t.dataset.r; render(); };
+$('dcMore').onclick = () => { st.more = !st.more; renderDc(); };
+$('dvMore').onclick = () => { st.more2 = !st.more2; renderDc(); };
 
 /* ---------- trend ---------- */
 const span = a => a.length ? `_${String(a[0]).replace('*', '')}_to_${String(a[a.length - 1]).replace('*', '')}` : ''; // the period in a file name: _first_to_last
@@ -1966,7 +1976,7 @@ async function dartLoad(){
   if (d && at.id === 'net') await secAdd(d);
   if (ind !== at) return;
   DART.data = d; DART.err = err;
-  if (DTABS.includes(st.tab) || st.tab.startsWith('k') || st.tab === 'dv') render(); // KRX valuation uses DART results too
+  if (DTABS.includes(st.tab) || st.tab.startsWith('k') || st.tab === 'dc') render(); // KRX valuation uses DART results too
 }
 // Coupang reports to the SEC, not DART: data/net/sec.json (scripts/fetch_sec.py), same form, in US$ mn
 async function secAdd(d, get = hGet){ const x = await get('data/net/sec.json'); if (x && x.companies) d.companies = [...d.companies.filter(c => !c.cik), ...x.companies.map(c => ({...c, unit: x.unit, updated: x.updated}))]; }
@@ -2879,10 +2889,10 @@ function koYoY(all, f){ const back = koBack(), m = new Map(); all.forEach((p, j)
 function koSeg(key, opts){ const el = document.querySelector(`.seg[data-s="${key}"]`); fix(key, opts.map(o => o[0])); el.innerHTML = segHtml(opts, st[key]); }
 const koLab = S => S.map(p => p.lab + (p.part ? '*' : ''));
 function koTable(head, rows, lim, id = 'ko'){ // rows newest first
-  const n = rows.length, show = st.more ? n : Math.min(n, lim || 12);
+  const n = rows.length, more = id === 'dv' ? st.more2 : st.more, show = more ? n : Math.min(n, lim || 12); // dv shares its tab with another table
   $(id + 'Table').innerHTML = `<thead><tr>${head.map((h, i) => `<th>${i ? h[0] + (h[1] ? `<small>${esc(h[1])}</small>` : '') : h[0]}</th>`).join('')}</tr></thead><tbody>`
     + rows.slice(0, show).map(r => `<tr>${r.map((c, i) => i ? `<td class="${c.c || ''}">${c.t}</td>` : `<td>${esc(c)}</td>`).join('')}</tr>`).join('') + '</tbody>';
-  $(id + 'More').hidden = n <= (lim || 12); $(id + 'More').textContent = st.more ? 'Show less' : `Show all ${n}`;
+  $(id + 'More').hidden = n <= (lim || 12); $(id + 'More').textContent = more ? 'Show less' : `Show all ${n}`;
 }
 const tdN = (v, d = 0) => ({t: koN(v, d)}), tdP = p => ({t: fmtP(p), c: cls(p)});
 const koNone = (msg, id = 'ko') => { noData(id + 'Fig', msg); $(id + 'Table').innerHTML = ''; $(id + 'More').hidden = true; $(id + 'Leg').innerHTML = ''; grids[id] = null; };
@@ -3550,7 +3560,7 @@ $('qEdit').onclick = () => qOpen(!$('qCard').classList.contains('open'));
 function applyTheme(){ $('themeBtn').textContent = document.documentElement.dataset.theme === 'light' ? 'Dark' : 'Light'; }
 $('themeBtn').onclick = () => { const r = document.documentElement; r.dataset.theme = r.dataset.theme === 'light' ? 'dark' : 'light'; store.set('ch_theme', r.dataset.theme); applyTheme(); Object.keys(charts).forEach(drawChart); if (!home && KX_TABS.includes(st.tab)) renderKx(); };
 const secOf = t => ['gt','sx'].includes(t) ? 'search' : DTABS.includes(t) ? 'dart' : KX_TABS.includes(t) ? 'krx' : MF_TABS.includes(t) ? 'mfds' : KO_TABS.includes(t) ? 'kosis' : CT_TABS.includes(t) ? 'concert' : GM_TABS.includes(t) ? (t === 'ga' ? 'appstore' : 'steam') : 'trade';
-const tabOk = t => ind.secs.includes(secOf(t)) && (secOf(t) !== 'kosis' || ind.ko.includes(t)) && (t !== 'sx' || ind.sx.length > 0) && (!['dc','dv'].includes(t) || !!ind.dist); // does this industry have the tab?
+const tabOk = t => ind.secs.includes(secOf(t)) && (secOf(t) !== 'kosis' || ind.ko.includes(t)) && (t !== 'sx' || ind.sx.length > 0) && (t !== 'dc' || !!ind.dist); // does this industry have the tab?
 $('tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; st.tab = b.dataset.tab; st['last_' + secOf(st.tab)] = st.tab; saveView(); render(); };
 const secTab = sec => st['last_' + sec] && tabOk(st['last_' + sec]) && st['last_' + sec] || (sec === 'search' ? 'gt' : sec === 'dart' ? 'is' : sec === 'krx' ? 'kp' : sec === 'mfds' ? 'mn' : sec === 'kosis' ? ind.ko[0] : sec === 'concert' ? 'ct' : sec === 'steam' ? 'gs' : sec === 'appstore' ? 'ga' : ind.dist ? 'dc' : 'trend');
 $('secs').onclick = e => { const b = e.target.closest('button'); if (!b) return; const sec = b.dataset.sec; if (secOf(st.tab) === sec) return;
@@ -3563,14 +3573,14 @@ function render(){
   $('inds').innerHTML = segHtml([['home', 'Home'], ...IND.map(x => [x.id, x.name])], home ? 'home' : ind.id).replace(' Aesthetics<', '<span class="wide"> Aesthetics</span><'); // short on a phone
   document.title = home ? 'TMT & Consumer Tracker' : `${ind.name} – TMT & Consumer Tracker`; document.documentElement.dataset.ind = home ? 'home' : ind.hash;
   $('secbar').hidden = $('tabs').hidden = home; $('v-home').hidden = !home; keysPlace();
-  if (home){ ['dc','dv','trend','compare','data','gt','sx','is','kx','mf','ko','ct','gm'].forEach(t => $('v-' + t).hidden = true); $('qCard').hidden = true; indShow(); return homeView(); }
+  if (home){ ['dc','trend','compare','data','gt','sx','is','kx','mf','ko','ct','gm'].forEach(t => $('v-' + t).hidden = true); $('qCard').hidden = true; indShow(); return homeView(); }
   document.querySelectorAll('#secs button').forEach(b => { b.classList.toggle('on', b.dataset.sec === sec); b.hidden = !ind.secs.includes(b.dataset.sec); if (b.dataset.sec === 'dart') b.textContent = dartName(ind); });
   document.querySelectorAll('#tabs button').forEach(b => { b.classList.toggle('on', b.dataset.tab === st.tab); b.hidden = b.dataset.sec !== sec || !tabOk(b.dataset.tab); if (b.dataset.tab === 'km' && ind.bok) b.textContent = ind.bok.tab; });
-  ['dc','dv','trend','compare','data','gt','sx'].forEach(t => $('v-' + t).hidden = t !== st.tab); $('v-ct').hidden = !CT_TABS.includes(st.tab); $('v-gm').hidden = !GM_TABS.includes(st.tab); $('v-is').hidden = !DTABS.includes(st.tab); $('v-kx').hidden = !KX_TABS.includes(st.tab); $('v-mf').hidden = !MF_TABS.includes(st.tab); $('v-ko').hidden = !KO_TABS.includes(st.tab);
+  ['dc','trend','compare','data','gt','sx'].forEach(t => $('v-' + t).hidden = t !== st.tab); $('v-ct').hidden = !CT_TABS.includes(st.tab); $('v-gm').hidden = !GM_TABS.includes(st.tab); $('v-is').hidden = !DTABS.includes(st.tab); $('v-kx').hidden = !KX_TABS.includes(st.tab); $('v-mf').hidden = !MF_TABS.includes(st.tab); $('v-ko').hidden = !KO_TABS.includes(st.tab);
   $('qCard').hidden = sec !== 'trade';
   indShow();
   syncSegs();
-  if (st.tab === 'dc') renderDc(); if (st.tab === 'dv') renderDv();
+  if (st.tab === 'dc') renderDc();
   if (st.tab === 'trend') renderTrend();
   if (st.tab === 'compare') renderCompare();
   if (st.tab === 'data') renderData();
