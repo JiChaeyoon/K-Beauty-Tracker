@@ -496,7 +496,7 @@ def notes(ts, T, OP):
                             if len(d) == len(cols): res = (d, op)
                             break
                 # B: segments down the rows of column c
-                if TOTW.match(nz(g[i][0])) or re.search('(매출액?|수익)합계$', nz(g[i][0])):  # also when the columns were read: a table can give regions across and kinds of revenue down (PharmaResearch)
+                if TOTW.match(nz(g[i][0])) or re.search('(매출액?|수익)합계$|^계속영업소계$', nz(g[i][0])):  # also when the columns were read: a table can give regions across and kinds of revenue down (PharmaResearch)
                     rows = [j for j in range(i) if c < len(V[j]) and V[j][c] is not None and nz(g[j][0]) and val(g[j][0]) is None and not TOTW.match(nz(g[j][0]))]
                     # keep only the rows after the last header row
                     if len(rows) >= 2 and near(sum(V[j][c] for j in rows), T, 2 * u):
