@@ -289,7 +289,28 @@ def step(dates):
     return (b - a).days
 
 
+def probe():
+    tr = Trends()
+    for q in ("Biodance", "biodance", "BIODANCE", "biodance us", "biodance korea", "biodance brand", "바이오던스", "바이오던스 콜라겐", "バイオダンス", "biodance collagen", "bio dance"):
+        try:
+            for t in tr.get("/trends/api/autocomplete/" + urllib.parse.quote(q), {"hl": "en-US", "tz": "0"}).get("default", {}).get("topics", []):
+                if len(t.get("title", "")) < 45: print("CAND", q, "|", t.get("title"), "|", t.get("type"), "|", t["mid"])
+        except Exception as e: print("CAND", q, e)
+        time.sleep(1.5)
+    for g in ("", "US", "KR", "JP"):
+        for tf in ("today 5-y",):
+            try:
+                ks = ["Biodance", "/g/11x_9x6vwy", "/g/11p7kchz61", "biodance + 바이오던스 + バイオダンス"]
+                d, v = tr.series(ks, g, tf)
+                print("SER", g or "WW", d[0], d[-1])
+                for k, x in zip(ks, v): print("SER   ", k, [round(sum(x[i:i+13]) / len(x[i:i+13]), 1) for i in range(0, len(x), 13)], "max", max(x))
+            except Exception as e: print("SER", g, e)
+            time.sleep(4)
+
+
 def main():
+    if INDUSTRY == "":
+        return probe()
     ap = argparse.ArgumentParser()
     ap.add_argument("--geos", default=None, help="comma list of region codes; WW or empty = Worldwide")
     ap.add_argument("--sleep", type=float, default=1.5, help="seconds between requests")
