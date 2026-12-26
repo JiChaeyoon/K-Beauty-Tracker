@@ -617,7 +617,7 @@ def add(P, rep, cache, have=()):
         if not d: return d
         size = abs(sum(d.values())) or 1
         moved = [k for k, v in d.items() if k not in ('bad', 'sbc', 'other') and not re.search('대손|주식보상|주식기준보상|환입', k) and (k not in a and abs(v) > 0.002 * size or v < -0.01 * size)]
-        if not fold: return None if moved or set(a) != set(b) and sum(abs(v) for k, v in d.items() if k not in a or k not in b) > 0.002 * size else d
+        if not fold: return collections.OrderedDict((k, v) for k, v in d.items() if k in a and k in b and (v >= 0 or re.search('대손|주식보상|주식기준보상|환입|충당|평가손실', k)))  # lines as filed: the ones named the same in both reports; a line that only one report has, or that comes out negative, stays blank
         if sum(abs(d[k]) for k in moved) > 0.05 * size: return None
         for k in moved: d['other'] = d.get('other', 0) + d.pop(k)  # a small one goes to "other"
         return d
@@ -643,7 +643,10 @@ def add(P, rep, cache, have=()):
                 if cum.get(k) is None and q.get(k) and cum.get(prev):
                     cum[k] = collections.OrderedDict((c, q[k].get(c, 0) + cum[prev].get(c, 0)) for c in list(cum[prev]) + [c for c in q[k] if c not in cum[prev]])
             q['4'] = sga_diff(cum.get('A'), cum.get('3'), kind == 'sga')
-            for k in '1234': put(f'{y}Q{k}', kind, q.get(k), P.get(f'{y}Q{k}', {}).get('sga'), 0.002)
+            for k in '1234':
+                if kind == 'sgaf' and k != '1' and q.get(k) and f'{y}Q{k}' in P and cum.get('A' if k == '4' else k) and cum.get(str(int(k) - 1)):  # both reports' tables add up to SG&A, so each line's difference stands by itself
+                    for x, v in q[k].items(): P[f'{y}Q{k}'][f'sgaf:{x}'] = v
+                else: put(f'{y}Q{k}', kind, q.get(k), P.get(f'{y}Q{k}', {}).get('sga'), 0.002)
             put(f'{y}FY', kind, cum.get('A'), P.get(f'{y}FY', {}).get('sga'), 0.002)
         # revenue breakdowns: the business section gives the year to date, so a quarter = this report minus the previous one
         G, GQ = {}, {}  # GQ: domestic / export of the three months alone, where the half-year or nine-month report gives the quarter and not the year to date (PharmaResearch 2Q23, Hugel 2Q18)
