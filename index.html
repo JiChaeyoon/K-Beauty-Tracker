@@ -239,7 +239,7 @@ h1 a{color:inherit;text-decoration:none}
 .htab .link{margin:0 0 0 8px;font-size:13px}.htab td:last-child .link{margin:0}
 .hapi .htab th:nth-child(1){width:14%}.hapi .htab th:nth-child(2){width:23%}.hapi .htab th:nth-child(3){width:25%}.hapi .htab td{white-space:nowrap;text-align:left;width:auto;vertical-align:middle}.hapi .htab .link{margin:0}.hapi .htab td .kf{flex-wrap:nowrap}
 .hapi .khelp{padding:0 18px 14px}.hapi .hct{flex-wrap:wrap}.hapi{scroll-margin-top:64px}
-#dsTable tr.it{cursor:pointer}#dsTable tr.it:hover td,#dsTable tr.on td{background:linear-gradient(var(--hl),var(--hl)),var(--card)}#dsTable tr.on td:first-child{box-shadow:inset 3px 0 0 var(--acc)}#dsTable :is(th,td):is(:nth-child(-n+4),:last-child){text-align:left}
+#dsTable tr.it{cursor:pointer}#dsTable tr.it:hover td,#dsTable tr.on td{background:linear-gradient(var(--hl),var(--hl)),var(--card)}#dsTable tr.on td:first-child{box-shadow:inset 3px 0 0 var(--acc)}#dsTable td:is(:nth-child(-n+4),:last-child),#dsTable tr:first-child th:is(:nth-child(-n+4),:last-child){text-align:left}#dsTable th.g[colspan]{text-align:center}#dsTable .g{border-left:1px solid var(--line)}
 #gmList tr.it{cursor:pointer}#gmList td:nth-child(2),#gmList th:nth-child(2){text-align:left}#gmList tr.on td{background:var(--hl)}
 #ctTable.txt td,#ctTable.txt th{text-align:left}#ctTable.txt .n{text-align:right}#ctTable.txt .w{white-space:normal;min-width:240px}#ctTable.txt .w2{white-space:normal;min-width:150px}
 #hCards .htab th:nth-child(1){width:17%}.htab th:nth-child(2){width:27%}.htab th:nth-child(3){width:11%}
@@ -380,7 +380,7 @@ thead th,#isTable th:first-child,#raTable th:first-child,#mfCoTable th{backgroun
     <div class="card">
       <div class="bar"><div class="seg" data-s="dC"></div></div>
       <h2 class="tttl" id="dsTtl"></h2>
-      <div class="sub">Correlation of quarterly exports and revenue · 1.00 = move exactly together, 0 = no relation · click a row to see it in the chart</div>
+      <div class="sub">Correlation of quarterly exports and revenue · Amt = amounts, YoY = growth on a year before · 1.00 = move exactly together, 0 = no relation · click a row to see it below</div>
       <div class="scroll"><table id="dsTable"></table></div>
       <div class="note" id="dsNote"></div>
       <div class="tools">
@@ -391,11 +391,13 @@ thead th,#isTable th:first-child,#raTable th:first-child,#mfCoTable th{backgroun
     </div>
     <div class="card">
       <div class="bar"><div class="seg" data-s="dR"></div><div class="seg" data-s="dH"></div></div>
-      <div class="bar"><div class="seg" data-s="dM"></div><div class="seg" data-k="per"></div><div class="seg" data-k="unit"></div></div>
+      <div class="bar"><div class="seg" data-k="per"></div><div class="seg" data-k="unit"></div></div>
       <h2 class="tttl" id="dvTtl"></h2>
       <div class="sub" id="dvSub"></div>
       <div class="legend" id="dvLeg"></div>
       <div class="fig" id="dvFig"><div class="tip"></div></div>
+      <div class="legend" id="dyLeg"></div>
+      <div class="fig" id="dyFig"><div class="tip"></div></div>
       <div class="scroll" style="margin-top:14px"><table id="dvTable"></table></div>
       <button class="btn sm morebtn" id="dvMore" type="button" hidden></button>
       <div class="note" id="dvNote"></div>
@@ -403,6 +405,29 @@ thead th,#isTable th:first-child,#raTable th:first-child,#mfCoTable th{backgroun
         <button class="btn sm" data-copy="dv" type="button">Copy table</button>
         <button class="btn sm" data-xlsx="dv" type="button">Download Excel</button>
         <span class="src">Source: Korea Customs Service, DART (FSS)</span>
+      </div>
+    </div>
+    <div class="card">
+      <h2 class="tttl" id="deTtl"></h2>
+      <div class="sub" id="deSub"></div>
+      <div class="scroll" style="margin-top:12px"><table id="deTable"></table></div>
+      <div class="note" id="deNote"></div>
+      <div class="tools">
+        <button class="btn sm" data-copy="de" type="button">Copy table</button>
+        <button class="btn sm" data-xlsx="de" type="button">Download Excel</button>
+        <span class="src">Source: Korea Customs Service, DART (FSS); estimates by this site</span>
+      </div>
+      <h2 class="tttl" style="margin-top:22px">Past estimates against filed revenue</h2>
+      <div class="sub" id="dbSub"></div>
+      <div class="legend" id="dbLeg"></div>
+      <div class="fig" id="dbFig"><div class="tip"></div></div>
+      <div class="scroll" style="margin-top:14px"><table id="dbTable"></table></div>
+      <button class="btn sm morebtn" id="dbMore" type="button" hidden></button>
+      <div class="note" id="dbNote"></div>
+      <div class="tools">
+        <button class="btn sm" data-copy="db" type="button">Copy table</button>
+        <button class="btn sm" data-xlsx="db" type="button">Download Excel</button>
+        <span class="src">Source: Korea Customs Service, DART (FSS); estimates by this site</span>
       </div>
     </div>
     <div class="card">
@@ -854,7 +879,7 @@ let M = [];
 const ST_DEF = Object.assign({tab:'kp', flow:'exp', cn:'ALL', hs:'3304', per:'3Y', freq:'M', unit:'mn', cby:'cn', cmode:'amt', cpickHs:'3304', cpickCn:'ALL', metric:'exp', dby:'hs', dpickCn:'ALL', dpickHs:'3304', order:'desc', isC:'', isF:'Q', isP:'All', isK:'rev', bsK:'b_assets', cfK:'c_cfo', isV:'S', raC:'cmp', raK:'roe', raF:'Q', raP:'All'},
   {gtP:'K-beauty brands', gtG:'Worldwide', gtR:'month', gtN:'All', gtS:'raw', gtM:'y', sxC:'ALL', sxK:'kb', sxH:'3304', sxP:'All'},
   {kC: '', kV: 'P', kI: 'D', kR: '1Y', kFR: '1Y', kSort: ''},
-  {mV: 'claim', mF: 'Q', mP: '10Y', mS: 'n'}, {oF: 'M', oG: 'Q', oP: '5Y', oS: 'n', oC: 'all', oI: 'T1', oA: 'prod', oT: 'mobile'}, {dC: '', dH: '', dR: 'x', dM: 'l', oR: '계', oX: '0'}, {pM: 'a', pF: 'M', pP: 'All', pR: 'd30', pRm: '', pS: '1000'}, {gS: '578080', gA: '', gC: 'kr', gF: 'M', gP: '3Y', gV: 'g'});
+  {mV: 'claim', mF: 'Q', mP: '10Y', mS: 'n'}, {oF: 'M', oG: 'Q', oP: '5Y', oS: 'n', oC: 'all', oI: 'T1', oA: 'prod', oT: 'mobile'}, {dC: '', dH: '', dR: 'x', oR: '계', oX: '0'}, {pM: 'a', pF: 'M', pP: 'All', pR: 'd30', pRm: '', pS: '1000'}, {gS: '578080', gA: '', gC: 'kr', gF: 'M', gP: '3Y', gV: 'g'});
 const st = {};
 // what this browser remembers for the industry set by indSet(): view, selection and loaded customs data
 function stLoad(){
@@ -1127,46 +1152,97 @@ function dvKey(co, rev){ // DART key of the revenue chosen; px = export revenue 
   return rev === 'r' ? 'rev' : ['dx:수출', 'px'].find(k => Object.values(D.periods).some(p => p[k] !== undefined)) || null;
 }
 const dvName = key => key === 'rev' ? 'Total revenue' : key === 'px' ? 'Export revenue (parent)' : 'Export revenue';
+const qNo = l => +l.slice(2) * 4 + +l[0], qLab = k => `${(k - 1) % 4 + 1}Q${String(Math.floor((k - 1) / 4)).padStart(2, '0')}`; // 3Q26 <-> number of the quarter
+const DV_LAGS = [0, 1, 2];
 function dvData(co, items, key, n){
   const D = DART.data && DART.data.companies.find(c => c.name === co.k); if (!D || !key || !n) return null;
-  const q = agg(dcVals(items, n), 'Q', M.slice(0, n)), parts = items.map(x => agg(dcVals([x], n), 'Q', M.slice(0, n)).v), rows = [];
-  q.labels.forEach((l, i) => { const p = D.periods[`20${l.slice(2)}Q${l[0]}`], r = p && p[key]; if (r !== undefined && r !== null) rows.push({l, i, x: q.v[i], p: parts.map(v => v[i]), r}); });
-  const by = new Map(rows.map(o => [o.l, o])), back = l => by.get(`${l[0]}Q${String(+l.slice(2) - 1).padStart(2, '0')}`);
-  rows.forEach(o => { const b = back(o.l); o.xy = b ? pctChg(o.x, b.x) : null; o.ry = b && b.r > 0 ? pctChg(o.r, b.r) : null; });
-  return rows.length < 4 ? null : {key, rows, lv: corLag(rows.map(o => o.x), rows.map(o => o.r), 0), yy: corLag(rows.map(o => o.xy), rows.map(o => o.ry), 0)};
+  const v = dcVals(items, n), parts = items.map(x => dcVals([x], n)), mon = new Map(), rows = []; // mon: quarter number -> its months so far
+  M.slice(0, n).forEach((m, i) => { const k = +m.slice(2, 4) * 4 + Math.ceil(+m.slice(5) / 3); if (!mon.has(k)) mon.set(k, []); mon.get(k).push(i); });
+  const X = new Map([...mon].filter(([, a]) => a.length === 3).map(([k, a]) => [k, a.reduce((t, i) => t + v[i], 0)]));
+  X.forEach((x, k) => { const l = qLab(k), p = D.periods[`20${l.slice(2)}Q${l[0]}`], r = p && p[key]; if (r !== undefined && r !== null) rows.push({l, k, x, p: parts.map(q => mon.get(k).reduce((t, i) => t + q[i], 0)), r}); });
+  const by = new Map(rows.map(o => [o.k, o])), xy = k => X.has(k) && X.get(k - 4) > 0 ? pctChg(X.get(k), X.get(k - 4)) : null, at = k => X.has(k) ? X.get(k) : null;
+  rows.forEach(o => { const b = by.get(o.k - 4); o.xy = xy(o.k); o.ry = b && b.r > 0 ? pctChg(o.r, b.r) : null; });
+  const lag = DV_LAGS.map(g => ({lv: corLag(rows.map(o => at(o.k - g)), rows.map(o => o.r), 0), yy: corLag(rows.map(o => xy(o.k - g)), rows.map(o => o.ry), 0)}));
+  return rows.length < 4 ? null : {key, rows, by, X, lag, lv: lag[0].lv, yy: lag[0].yy, months: k => (mon.get(k) || []).map(i => v[i]), last: Math.max(...mon.keys())};
+}
+/* Revenue of a quarter before it is filed: the last filed quarter, moved by the change in exports times what US$ 1 of exports has usually moved revenue
+   (least squares through zero on the quarter-to-quarter changes of the last 12 quarters). The same rule for every company; only data known at the time is used. */
+const DE_N = 12, DE_MIN = 6;
+function deEst(d, k, m){ // revenue of quarter k with m of its months known
+  const before = d.rows.filter(o => o.k < k), last = before[before.length - 1]; if (!last || k - last.k > 2) return null;
+  const ch = before.filter(o => d.X.has(o.k - 1) && d.by.has(o.k - 1)).slice(-DE_N).map(o => [o.x - d.X.get(o.k - 1), o.r - d.by.get(o.k - 1).r]); if (ch.length < DE_MIN) return null;
+  const xx = ch.reduce((t, c) => t + c[0] * c[0], 0); if (!xx) return null;
+  const sum = a => a.reduce((t, x) => t + x, 0); let x = sum(d.months(k).slice(0, m));
+  if (m < 3){ // the missing months: the share they had in the 8 quarters before
+    const h = []; for (let q = k - 8; q < k; q++) if (d.X.has(q)){ const p = sum(d.months(q).slice(0, m)); if (p > 0) h.push(d.X.get(q) / p); }
+    if (!h.length) return null; x *= sum(h) / h.length;
+  }
+  return {k, l: qLab(k), m, x, base: last, e: last.r + sum(ch.map(c => c[0] * c[1])) / xx * (x - last.x)};
+}
+function deAll(d){
+  const next = d.rows[d.rows.length - 1].k + 1, m = Math.min(3, d.months(next).length); if (!m && !d.rows.length) return null;
+  const mm = m || 3, test = z => d.rows.map(o => { const e = deEst(d, o.k, z); return e && e.e > 0 ? {...e, r: o.r, off: (o.r / e.e - 1) * 100, naive: (o.r / e.base.r - 1) * 100} : null; }).filter(Boolean).slice(-DE_N), past = test(mm); // judged with as many months known as now
+  if (past.length < 5) return {past: []};
+  const abs = past.map(o => Math.abs(o.off)).sort((a, b) => a - b), mean = a => a.reduce((t, x) => t + Math.abs(x), 0) / a.length;
+  const w = abs[Math.min(abs.length - 1, Math.ceil(.8 * (abs.length + 1)) - 1)], now = m ? deEst(d, next, m) : null;
+  return {past, m: mm, w, inside: abs.filter(x => x <= w).length, miss: mean(past.map(o => o.off)), naive: mean(past.map(o => o.naive)), full: mean(test(3).map(o => o.off)), now};
 }
 const dvRead = d => { const a = d.lv[0], y = d.yy[0]; return a === null || y === null ? '–' : a >= .7 && y >= .7 ? 'Strong' : a >= .7 && y >= .4 ? 'Medium' : a >= .7 ? 'Size only' : 'Weak'; };
 function renderDv(co, items, n){
-  koSeg('dR', DV_REV.map(([k, l]) => [k, dvKey(co, k) ? dvName(dvKey(co, k)) : l])); koSeg('dM', [['l', 'Amount'], ['y', 'YoY growth']]);
+  koSeg('dR', DV_REV.map(([k, l]) => [k, dvKey(co, k) ? dvName(dvKey(co, k)) : l]));
   const f2 = x => x[0] === null ? 'n/a' : x[0].toFixed(2), src = 'Korea Customs Service, DART (FSS)';
   // every code (and all codes together) against both revenues
   const sets = [...(co.items.length > 1 ? [[DC_ALL, co.items]] : []), ...co.items.map(x => [x.hs, [x]])];
   const T = sets.flatMap(([h, it]) => DV_REV.map(([k]) => ({h, it, k, d: dvData(co, it, dvKey(co, k), n)}))).filter(o => o.d);
   const code = o => o.h === DC_ALL ? o.it.map(x => x.hs).join(' + ') : o.h, prod = o => o.h === DC_ALL ? 'All codes together' : o.it[0].k;
   $('dsTtl').textContent = `${co.k}: which exports from ${dName(co)} go with its revenue`;
-  $('dsTable').innerHTML = !T.length ? '' : '<thead><tr><th>HS code</th><th>Product</th><th>District</th><th>Revenue in DART</th><th>Amounts</th><th>YoY growth</th><th>Quarters<small>amounts / YoY</small></th><th>Link</th></tr></thead><tbody>'
-    + T.map(o => `<tr class="it${o.h === st.dH && o.k === st.dR ? ' on' : ''}" data-h="${esc(o.h)}" data-r="${o.k}"><td>${esc(code(o))}</td><td>${esc(prod(o))}</td><td>${esc(dName(co))}</td><td>${dvName(o.d.key)}</td><td><b>${f2(o.d.lv)}</b></td><td><b>${f2(o.d.yy)}</b></td><td>${o.d.lv[1]} / ${o.d.yy[1]}</td><td>${dvRead(o.d)}</td></tr>`).join('') + '</tbody>';
-  $('dsNote').textContent = T.length ? 'Uses every quarter that has both figures, whatever period the chart shows. Two series that both grow over the years show a high correlation of amounts anyway, so YoY growth is the stricter test. Link: strong = both at least 0.70; medium = amounts at least 0.70, YoY 0.40 to 0.70; size only = YoY below 0.40.' : '';
+  const lagN = g => g ? `Exports ${g}Q earlier` : 'Same quarter', top = o => o.d.lag.reduce((b, x, i) => x.yy[0] !== null && (b < 0 || x.yy[0] > o.d.lag[b].yy[0]) ? i : b, -1);
+  $('dsTable').innerHTML = !T.length ? '' : '<thead><tr><th rowspan="2">HS code</th><th rowspan="2">Product</th><th rowspan="2">District</th><th rowspan="2">Revenue in DART</th>' + DV_LAGS.map(g => `<th colspan="2" class="g">${lagN(g)}</th>`).join('') + '<th rowspan="2">Quarters<small>Amt / YoY</small></th><th rowspan="2">Link</th></tr><tr>' + DV_LAGS.map(() => '<th class="g">Amt</th><th>YoY</th>').join('') + '</tr></thead><tbody>'
+    + T.map(o => { const t = top(o); return `<tr class="it${o.h === st.dH && o.k === st.dR ? ' on' : ''}" data-h="${esc(o.h)}" data-r="${o.k}"><td>${esc(code(o))}</td><td>${esc(prod(o))}</td><td>${esc(dCity(co))}</td><td>${dvName(o.d.key)}</td>`
+      + o.d.lag.map((x, i) => `<td class="g">${f2(x.lv)}</td><td>${i === t ? `<b>${f2(x.yy)}</b>` : f2(x.yy)}</td>`).join('') + `<td>${o.d.lv[1]} / ${o.d.yy[1]}</td><td>${dvRead(o.d)}</td></tr>`; }).join('') + '</tbody>';
+  $('dsNote').textContent = T.length ? 'Bold = the timing with the highest YoY correlation. Uses every quarter that has both figures, whatever period the chart shows. Two series that both grow over the years show a high correlation of amounts anyway, so YoY is the stricter test. Link (same quarter): strong = both at least 0.70; medium = amounts at least 0.70, YoY 0.40 to 0.70; size only = YoY below 0.40.' : '';
   const c2 = x => x[0] === null ? null : {v: x[0], d: 2}, c0 = v => ({v, d: 0});
-  grids.ds = T.length ? {src, file: `Customs_vs_DART_correlation_${co.k}${span(T.flatMap(o => o.d.rows).sort((a, b) => a.i - b.i).map(o => o.l))}`, head: ['HS code', 'Product', 'District', 'Revenue in DART', 'Correlation, amounts', 'Quarters', 'Correlation, YoY growth', 'Quarters', 'Link'],
-    rows: T.map(o => [code(o), prod(o), dName(co), dvName(o.d.key), c2(o.d.lv), c0(o.d.lv[1]), c2(o.d.yy), c0(o.d.yy[1]), dvRead(o.d)])} : null;
+  grids.ds = T.length ? {src, file: `Customs_vs_DART_correlation_${co.k}${span(T.flatMap(o => o.d.rows).sort((a, b) => a.k - b.k).map(o => o.l))}`, head: ['HS code', 'Product', 'District', 'Revenue in DART', ...DV_LAGS.flatMap(g => [`${lagN(g)}, amounts`, `${lagN(g)}, YoY growth`]), 'Quarters, amounts', 'Quarters, YoY growth', 'Link'],
+    rows: T.map(o => [code(o), prod(o), dName(co), dvName(o.d.key), ...o.d.lag.flatMap(x => [c2(x.lv), c2(x.yy)]), c0(o.d.lv[1]), c0(o.d.yy[1]), dvRead(o.d)])} : null;
   // the pair chosen
   const key = dvKey(co, st.dR), nm = dvName(key), d = (T.find(o => o.h === st.dH && o.k === st.dR) || {}).d, stack = items.length > 1;
   $('dvTtl').textContent = `${co.k}: ${stack ? items.map(x => 'HS ' + x.hs).join(' + ') : dCode(items[0])} from ${dCity(co)} and ${nm.toLowerCase()}`;
-  if (!d){ koNone(!n ? 'No district data yet. Press Update.' : !DART.data ? 'Loading DART data…' : 'Not enough quarters in DART.', 'dv'); $('dvSub').textContent = $('dvNote').textContent = ''; return; }
-  const dp = key === 'px' ? 2 : 1, keep = {'1Y': 4, '3Y': 12, '5Y': 20, '10Y': 40}[st.per] || 999, R = d.rows.slice(-keep), yo = st.dM === 'y', ex = `${dCity(co)} exports`, C = PAL[items.length];
+  if (!d){ koNone(!n ? 'No district data yet. Press Update.' : !DART.data ? 'Loading DART data…' : 'Not enough quarters in DART.', 'dv'); $('dvSub').textContent = $('dvNote').textContent = $('dyLeg').innerHTML = ''; noData('dyFig', ''); renderDe(co, null); return; }
+  const dp = key === 'px' ? 2 : 1, keep = {'1Y': 4, '3Y': 12, '5Y': 20, '10Y': 40}[st.per] || 999, R = d.rows.slice(-keep), ex = `${dCity(co)} exports`, C = PAL[items.length];
   $('dvSub').textContent = `Quarterly · correlation of amounts ${f2(d.lv)} (${d.lv[1]} quarters), of YoY growth ${f2(d.yy)} (${d.yy[1]} quarters)`;
-  $('dvLeg').innerHTML = yo ? `<span><i class="ln" style="background:${PAL[0]}"></i>${esc(ex)}, YoY %</span><span><i class="ln" style="background:${C}"></i>${nm}, YoY %</span>`
-    : items.map((x, j) => `<span><i style="background:${PAL[j]}"></i>${esc(dCode(x))}, ${esc(dCity(co))} (${esc(uLab())})</span>`).join('') + `<span><i class="ln" style="background:${C}"></i>${nm} in DART (KRW bn, right axis)</span>`;
+  $('dvLeg').innerHTML = items.map((x, j) => `<span><i style="background:${PAL[j]}"></i>${esc(dCode(x))}, ${esc(dCity(co))} (${esc(uLab())})</span>`).join('') + `<span><i class="ln" style="background:${C}"></i>${nm} in DART (KRW bn, right axis)</span>`;
+  $('dyLeg').innerHTML = `<span><i class="ln" style="background:${PAL[0]}"></i>${esc(ex)}, YoY %</span><span><i class="ln" style="background:${C}"></i>${nm}, YoY %</span>`;
   const tip = i => [...(stack ? items.map((x, j) => `${x.k} ${fmtV(R[i].p[j])}`) : []), `${ex} ${fmtV(R[i].x)} (YoY ${fmtP(R[i].xy)})`, `${nm} KRW ${koN(R[i].r, dp)} bn (YoY ${fmtP(R[i].ry)})`];
-  chart('dvFig', yo ? {labels: R.map(o => o.l), stacks: [], lines: [{color: PAL[0], v: R.map(o => o.xy), w: 2.2}, {color: C, v: R.map(o => o.ry), w: 2.2}], yUnit: 'YoY %', yFmt: t => t + '%', tipRows: tip}
-    : {labels: R.map(o => o.l), stacks: items.map((x, j) => ({color: PAL[j], v: R.map(o => o.p[j])})), line: {color: C, v: R.map(o => o.r), unit: 'KRW bn', fmt: t => t.toLocaleString('en-US')}, yUnit: uLab(), yFmt, tipRows: tip});
+  chart('dvFig', {labels: R.map(o => o.l), stacks: items.map((x, j) => ({color: PAL[j], v: R.map(o => o.p[j])})), line: {color: C, v: R.map(o => o.r), unit: 'KRW bn', fmt: t => t.toLocaleString('en-US')}, yUnit: uLab(), yFmt, tipRows: tip});
+  chart('dyFig', {labels: R.map(o => o.l), stacks: [], lines: [{color: PAL[0], v: R.map(o => o.xy), w: 2.2}, {color: C, v: R.map(o => o.ry), w: 2.2}], yUnit: 'YoY %', yFmt: t => t + '%', tipRows: tip});
   koTable([['Quarter'], ...(stack ? items.map(x => [esc(x.k), `HS ${x.hs}, ${uLab()}`]) : []), [esc(stack ? `${dCity(co)} total` : ex), stack ? uLab() : `HS ${items[0].hs}, ${uLab()}`], ['YoY'], [nm, 'KRW bn'], ['YoY']],
     R.map(o => [o.l, ...(stack ? o.p.map(v => ({t: fmtV(v)})) : []), {t: fmtV(o.x)}, tdP(o.xy), tdN(o.r, dp), tdP(o.ry)]).reverse(), 8, 'dv');
   grids.dv = {src, file: `Customs_vs_DART_${co.k}_${stack ? 'all' : items[0].hs}_${key === 'rev' ? 'total' : 'export'}_revenue${span(R.map(o => o.l))}`,
     head: ['Quarter', ...(stack ? items.map(x => `${co.k}, ${dName(co)}: ${dCode(x)} exports (${uLab()})`) : []), `${co.k}, ${dName(co)}: ${stack ? 'total' : dCode(items[0])} exports (${uLab()})`, 'YoY %', `${nm}, DART (KRW bn)`, 'YoY %'],
     rows: R.map(o => [o.l, ...(stack ? o.p.map(v => numCell(v)) : []), numCell(o.x), pctCell(o.xy), koC(o.r), pctCell(o.ry)])};
   $('dvNote').textContent = 'Customs counts goods when they leave Korea, in US dollars at the declared price; DART counts sales when they are booked, in won' + (key === 'rev' ? '. Total revenue includes domestic sales.' : key === 'px' ? '. This export revenue is the parent company alone, the only split its reports give.' : ', and can include sales made by overseas subsidiaries.') + ' Quarters whose report gives no figure are left out.';
+  renderDe(co, d, nm, stack ? items.map(x => 'HS ' + x.hs).join(' + ') : dCode(items[0]), stack ? 'all' : items[0].hs);
+}
+function renderDe(co, d, nm, what, id){
+  const a = d && deAll(d), src = 'Korea Customs Service, DART (FSS); estimates by this site', dp = d && d.key === 'px' ? 2 : 1, kr = v => `KRW ${koN(v, dp)} bn`, pc = v => `${v.toFixed(1)}%`;
+  if (!a || !a.past.length){
+    $('deTtl').textContent = `${co.k}: revenue estimate`; $('deSub').textContent = d ? 'Not enough past quarters to judge an estimate.' : 'No data yet.';
+    ['deTable','deNote','dbSub','dbNote'].forEach(x => $(x).innerHTML = ''); koNone('Not enough quarters.', 'db'); grids.de = null; return;
+  }
+  const P = a.past, E = a.now, mo = a.m === 3 ? 'all three months' : a.m === 2 ? 'the first two months' : 'the first month', yb = E && d.by.get(E.k - 4), y = v => yb ? pctChg(v, yb.r) : null, lo = E && E.e * (1 - a.w / 100), hi = E && E.e * (1 + a.w / 100);
+  $('deTtl').textContent = E ? `${co.k}: estimated ${nm.toLowerCase()}, ${E.l}` : `${co.k}: revenue estimate`;
+  $('deSub').textContent = E ? `From ${what} exports of ${dCity(co)} in ${mo} of ${E.l} · not a filed figure` : `Every quarter with customs data is already filed. The next estimate comes with the first month of ${qLab(P[P.length - 1].k + 1)}.`;
+  const line = E ? [['Low', lo], ['Estimate', E.e], ['High', hi]] : [];
+  $('deTable').innerHTML = E ? `<thead><tr><th>${E.l}</th><th>${nm}<small>KRW bn</small></th><th>YoY</th><th>vs ${E.base.l}</th></tr></thead><tbody>` + line.map(([l, v]) => { const f = l === 'Estimate' ? x => `<b>${x}</b>` : x => x; return `<tr><td>${f(l)}</td><td>${f(koN(v, dp))}</td><td class="${cls(y(v))}">${fmtP(y(v))}</td><td class="${cls(pctChg(v, E.base.r))}">${fmtP(pctChg(v, E.base.r))}</td></tr>`; }).join('') + '</tbody>' : '';
+  $('deNote').textContent = (E ? `Low and high are ${pc(a.w)} either side: ${a.inside} of the last ${P.length} estimates were that close or closer. ` : '') + `How it works: the last filed quarter${E ? ` (${E.base.l}, ${kr(E.base.r)})` : ''} is moved by the change in exports, times what a change in exports has usually moved revenue over the last ${DE_N} quarters.` + (a.m < 3 ? ' The months still missing are filled in with their usual share of a quarter.' : '');
+  grids.de = E ? {src, file: `Revenue_estimate_${co.k}_${id}_${d.key === 'rev' ? 'total' : 'export'}_${E.l}`, head: [E.l, `${co.k}: ${nm}, estimate (KRW bn)`, 'YoY %', `vs ${E.base.l} %`], rows: line.map(([l, v]) => [l, koC(v), pctCell(y(v)), pctCell(pctChg(v, E.base.r))])} : null;
+  $('dbSub').textContent = `Average miss ${pc(a.miss)} over the last ${P.length} quarters${a.m < 3 ? ` (${pc(a.full)} once all three months are known)` : ''} · simply repeating the quarter before would have missed by ${pc(a.naive)}` + (a.miss >= a.naive ? ' · so exports did not improve the estimate here' : '');
+  $('dbLeg').innerHTML = `<span><i style="background:${PAL[0]}"></i>${nm} filed (KRW bn)</span><span><i class="ln" style="background:${PAL[1]}"></i>Estimate</span>`;
+  const F = [...P, ...(E ? [E] : [])];
+  chart('dbFig', {labels: F.map(o => o.l), stacks: [{color: PAL[0], v: F.map(o => o.r || 0)}], lines: [{color: PAL[1], v: F.map(o => o.e), w: 2.2}], yUnit: 'KRW bn', yFmt: t => t.toLocaleString('en-US'), tipRows: i => [`Estimate ${kr(F[i].e)}`, F[i].r === undefined ? 'Not filed yet' : `Filed ${kr(F[i].r)}`, F[i].r === undefined ? '' : `Filed vs estimate ${fmtP(F[i].off)}`].filter(Boolean)});
+  koTable([['Quarter'], ['Estimate', 'KRW bn'], ['Filed', 'KRW bn'], ['Filed vs estimate']], P.map(o => [o.l, tdN(o.e, dp), tdN(o.r, dp), tdP(o.off)]).reverse(), 12, 'db');
+  $('dbNote').textContent = `Each estimate uses only the quarters before it and ${mo} of its own exports, the same as is known now. Customs figures are today's version, so later corrections are included.`;
+  grids.db = {src, file: `Revenue_estimate_check_${co.k}_${id}_${d.key === 'rev' ? 'total' : 'export'}${span(P.map(o => o.l))}`, head: ['Quarter', `${co.k}: ${nm}, estimate (KRW bn)`, `${nm} filed (KRW bn)`, 'Filed vs estimate %'], rows: P.map(o => [o.l, koC(o.e), koC(o.r), pctCell(o.off)])};
 }
 $('dsTable').onclick = e => { const t = e.target.closest('tr.it'); if (!t) return; st.dH = t.dataset.h; st.dR = t.dataset.r; render(); };
 $('dcMore').onclick = () => { st.more = !st.more; renderDc(); };
